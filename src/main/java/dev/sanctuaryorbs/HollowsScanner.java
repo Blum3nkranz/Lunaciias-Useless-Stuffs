@@ -1,0 +1,96 @@
+package dev.sanctuaryorbs;
+
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import static dev.sanctuaryorbs.HollowsPatterns.*;
+
+public final class HollowsScanner {
+    private static final HollowsScan scan=new HollowsScan();
+    private static final GrottoPaneCounter grotto=new GrottoPaneCounter();
+    private static final Set<Type> reported=EnumSet.noneOf(Type.class);
+    private static final Map<String,Long> visited=new LinkedHashMap<>();
+    private static boolean active;
+    private static long visitGeneration=-1;
+    public static void init(){
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level,chunk)->changed(chunk.getPos().x(),chunk.getPos().z()));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((level,chunk)->changed(chunk.getPos().x(),chunk.getPos().z()));
+    }
+    public static void changed(int x,int z){if(active)scan.chunkChanged(x,z);}
+    public static void reset(){scan.clear();grotto.clear();reported.clear();active=false;}
+    public static void tick(Minecraft mc){
+        var c=OrbHudClient.config.hollows;
+        if(!c.enabled||mc.level==null||mc.player==null||!AdventureLocation.is("crystal_hollows")){if(active)reset();return;}
+        if(!active){
+            active=true;
+            if(visitGeneration!=AdventureLocation.generation()){
+                visitGeneration=AdventureLocation.generation();
+                String server=AdventureLocation.server();Long previous=visited.put(server,System.currentTimeMillis());
+                if(previous!=null&&c.repeatLobby)AdventureFeatures.message("hollows.revisited",server,(System.currentTimeMillis()-previous)/60000);
+                if(visited.size()>128)visited.remove(visited.keySet().iterator().next());
+            }
+        }
+        var enabled=EnumSet.noneOf(Type.class);for(var type:Type.values())if(c.targets.get(type.name()).enabled)enabled.add(type);
+        reported.retainAll(enabled);
+        scan.update(enabled,new Pos(mc.player.getBlockX(),mc.player.getBlockY(),mc.player.getBlockZ()));
+        var world=mc.level;var pos=new BlockPos.MutableBlockPos();
+        scan.tick(new HollowsScan.World(){
+            public boolean loaded(int x,int z){return world.hasChunk(x,z);}
+            public boolean mayContain(Type type,Pos p){
+                return world.getChunk(p.x()>>4,p.z()>>4).getSection(world.getSectionIndex(p.y())).maybeHas(s->anchor(type,s.getBlock()));
+            }
+            public Block at(Pos p){
+                if(!loaded(p.x()>>4,p.z()>>4))return null;
+                var b=world.getBlockState(pos.set(p.x(),p.y(),p.z())).getBlock();
+                if(b==Blocks.BARRIER)return Block.BARRIER;if(b==Blocks.LAVA)return Block.LAVA;
+                if(b==Blocks.MAGENTA_STAINED_GLASS||b==Blocks.MAGENTA_STAINED_GLASS_PANE)return Block.MAGENTA;
+                if(b==Blocks.RED_WOOL)return Block.RED_WOOL;if(b==Blocks.STONE_BRICKS)return Block.STONE_BRICKS;
+                if(b==Blocks.OAK_PLANKS)return Block.OAK_PLANKS;if(b==Blocks.FIRE)return Block.FIRE;
+                if(b==Blocks.COBBLESTONE_WALL)return Block.COBBLESTONE_WALL;if(b==Blocks.RED_TERRACOTTA)return Block.RED_TERRACOTTA;
+                if(b==Blocks.SMOOTH_SANDSTONE)return Block.SMOOTH_SANDSTONE;if(b==Blocks.CYAN_TERRACOTTA)return Block.CYAN_TERRACOTTA;
+                return Block.OTHER;
+            }
+        },4096,2_000_000);
+        for(var type:scan.results().keySet())if(reported.add(type))AdventureFeatures.message("hollows.found",UiText.of(type.key()).getString());
+        scan.results().forEach((type,p)->{
+            var target=c.targets.get(type.name());
+            var discovery=target.effectiveDiscovery(c.discovery);
+            if(!discovery.sendCoordinates&&!discovery.localCoordinates)return;
+            DiscoveryChat.found(new DiscoveryMessages.Key(target,p),()->target.effectiveDiscovery(c.discovery),UiText.of(type.key()).getString(),p.x(),p.y(),p.z(),
+                ()->OrbHudClient.config.hollows==c&&c.enabled&&target.enabled&&active&&p.equals(scan.results().get(type)));
+        });
+        grotto.start(scan.results().get(Type.FAIRY_GROTTO));
+        grotto.tick(new GrottoPaneCounter.World(){
+            public boolean loaded(int x,int z){return world.hasChunk(x,z);}
+            public boolean hasPanes(int x,int y,int z){
+                if(y<world.getMinSectionY()||y>=world.getMaxSectionY())return false;
+                return world.getChunk(x,z).getSection(world.getSectionIndexFromSectionY(y)).maybeHas(s->s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)||s.is(Blocks.MAGENTA_STAINED_GLASS));
+            }
+            public boolean pane(Pos p){var block=world.getBlockState(pos.set(p.x(),p.y(),p.z()));return block.is(Blocks.MAGENTA_STAINED_GLASS_PANE)||block.is(Blocks.MAGENTA_STAINED_GLASS);}
+        },4096,1_000_000);
+    }
+    private static boolean anchor(Type type,net.minecraft.world.level.block.Block block){return switch(type){
+        case BLUE,PURPLE,YELLOW,ORANGE,GREEN->block==Blocks.BARRIER;
+        case GOBLIN_KING->block==Blocks.STONE_BRICKS||block==Blocks.RED_WOOL;
+        case DRAGON_LAIR->block==Blocks.SMOOTH_SANDSTONE||block==Blocks.RED_TERRACOTTA;
+        case WORM_FISH_SPOT->block==Blocks.LAVA;
+        case CORLEONE->block==Blocks.CYAN_TERRACOTTA;
+        case FAIRY_GROTTO->block==Blocks.MAGENTA_STAINED_GLASS||block==Blocks.MAGENTA_STAINED_GLASS_PANE;
+        case BEAR3->block==Blocks.OAK_PLANKS;
+    };}
+    public static String status(Type type){
+        var c=OrbHudClient.config.hollows;
+        String key=!c.enabled?"hollows.master_off":!c.targets.get(type.name()).enabled?"hollows.target_off":!active?"adventure.wrong_area":"scan."+scan.status(type).name().toLowerCase(Locale.ROOT);
+        String text=UiText.of(key).getString();
+        return type==Type.FAIRY_GROTTO&&c.enabled&&active&&c.targets.get(type.name()).enabled&&scan.results().containsKey(type)?text+" · "+grottoLabel():text;
+    }
+    private static String grottoLabel(){return UiText.of("hollows.grotto_count",grotto.count(),UiText.of("hollows.count."+grotto.status().name().toLowerCase(Locale.ROOT)).getString()).getString();}
+    public static List<LocalWaypoint> waypoints(){
+        var c=OrbHudClient.config.hollows;if(!c.enabled||!active)return List.of();
+        var result=new ArrayList<LocalWaypoint>();scan.results().forEach((type,p)->{
+            var style=c.targets.get(type.name());if(style.enabled)result.add(new LocalWaypoint(new Vec3(p.x()+.5,p.y(),p.z()+.5),UiText.of(type.key()).getString()+(type==Type.FAIRY_GROTTO?" · "+grottoLabel():""),style.color|0xff000000,c.tracers,c.distance,c.coordinates));
+        });return result;
+    }
+}

@@ -1,0 +1,129 @@
+package dev.sanctuaryorbs;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.network.chat.Component;
+import org.slf4j.LoggerFactory;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
+
+public final class OrbHudClient implements ClientModInitializer {
+    public static final OrbState STATE = new OrbState();
+    public static OrbConfig config;
+    public static boolean preview;
+    private static boolean openSettings;
+    public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("sanctuary_orbs", path); }
+
+    @Override public void onInitializeClient() {
+        config = OrbConfig.load();
+// #if CHEAT
+        ManualLeap.init();
+// #endif
+        dev.sanctuaryorbs.fontengine.FontRuntime.init();
+        EspRenderer.init();
+        NvgUiRenderer.init();
+        var category=KeyMapping.Category.register(id("settings"));
+        var openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.settings",
+            GLFW.GLFW_KEY_RIGHT_SHIFT,category));
+        EspShortcut.init(category);
+        AdventureFeatures.init(category);
+        ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
+            ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->NotificationHud.render(graphics)));
+        // Observe the original message before other mods can remove its stats.
+        var phase = id("observe_original_actionbar");
+        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
+        ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
+// #if CHEAT
+            if (!overlay) ManualLeap.chat(message.getString());
+// #endif
+            if (overlay && onSkyblock()) {
+                var update = ActionBarParser.parse(message.getString());
+                STATE.update(update, System.currentTimeMillis());
+                var player = Minecraft.getInstance().player;
+                if (update.health() != null && player != null)
+                    STATE.resolvedHealth = ResourceMath.health(update.health(), player.getHealth(), player.getMaxHealth());
+            }
+            return true;
+        });
+        // DISCONNECT can originate on Netty (observed in the user's log). State and GL texture
+        // cleanup must both run on the client/render thread, including during quick reconnects.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(OrbHudClient::reset));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(OrbHudClient::reset));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            DiscoveryChat.begin(client);
+            CustomEsp.tick(client);
+// #if CHEAT
+            ManualLeap.tick(client);
+// #endif
+            AdventureFeatures.tick(client);
+            DiscoveryChat.tick(client);
+            if (client.level == null || !onSkyblock()) STATE.clear();
+            while(openKey.consumeClick())if(client.screen==null)openSettings=true;
+            if (openSettings) { openSettings = false; client.setScreen(new OrbSettingsScreen()); }
+        });
+        for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
+                VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
+            HudElementRegistry.replaceElement(element, original -> (graphics, delta) -> {
+                if (!active() || !config.hideVanillaBars) original.extractRenderState(graphics, delta);
+            });
+        }
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("orbs"), (graphics, delta) -> {
+            if (active()) OrbRenderer.render(graphics, preview);
+        });
+        HudElementRegistry.addLast(id("notifications"),(graphics,delta)->{
+            if(Minecraft.getInstance().screen==null)NotificationHud.render(graphics);
+        });
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
+            var command=dispatcher.register(literal("lus")
+            .executes(ctx -> { openSettings = true; return 1; })
+            .then(literal("preview").executes(ctx -> {
+                preview = !preview;if(preview){config.enabled=true;config.save();}return 1;
+            }))
+            .then(literal("toggle").executes(ctx -> { config.enabled = !config.enabled; config.save(); OrbRenderer.reset(); NotificationHud.show("lus.feature",config.enabled);return 1; }))
+            .then(literal("reload").executes(ctx -> { 
+// #if CHEAT
+ManualLeap.cancel();
+// #endif
+AdventureFeatures.cancel(); config = OrbConfig.load(); OrbRenderer.reset(); CustomEsp.invalidate(); GlobalFonts.reload();return 1; }))
+            .then(literal("status").executes(ctx -> {
+                var status=UiText.of("lus.status",config.enabled,preview,onSkyblock(),STATE.fresh(System.currentTimeMillis()),active());
+                ctx.getSource().sendFeedback(status);
+                LoggerFactory.getLogger("sanctuary_orbs").info(status.getString());
+                return 1;
+            })));
+            dispatcher.register(literal("orbhud").executes(ctx->{openSettings=true;return 1;}).redirect(command));
+        });
+    }
+    private static void reset() { DiscoveryChat.reset();AdventureFeatures.disconnect();
+// #if CHEAT
+ManualLeap.reset();
+// #endif
+NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; OrbRenderer.reset(); CustomEsp.reset(); }
+    public static boolean active() {
+        var mc = Minecraft.getInstance();
+        return config != null && SkyblockContext.canShow(config.enabled,preview,mc.player!=null,
+            mc.player!=null&&mc.player.isSpectator(),mc.getCurrentServer()!=null,sidebarTitle(),STATE.fresh(System.currentTimeMillis()));
+    }
+    static boolean onSkyblock() {
+        return SkyblockContext.hasSkyblockSidebar(Minecraft.getInstance().getCurrentServer()!=null,sidebarTitle());
+    }
+    private static String sidebarTitle(){
+        var mc=Minecraft.getInstance();
+        if(mc.level==null)return null;
+        var sidebar = mc.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+        return sidebar==null?null:sidebar.getDisplayName().getString();
+    }
+}
+

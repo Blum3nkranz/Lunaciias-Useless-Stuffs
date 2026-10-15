@@ -1,0 +1,54 @@
+package dev.sanctuaryorbs;
+
+import java.util.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import org.joml.Matrix3x2f;
+
+/** One immutable vector background per screen; native widgets retain input, text and narration. */
+public final class NvgUi {
+    private static Frame collecting;
+    public static boolean available=true;
+    public static boolean active(){return collecting!=null;}
+    public static void begin(GuiGraphicsExtractor g){
+        UiTheme.apply();
+        if(!available)return;
+        if(collecting!=null)throw new IllegalStateException("Nested LUS vector frame");
+        collecting=new Frame(g.guiWidth(),g.guiHeight());
+        g.guiRenderState.addPicturesInPictureState(collecting);
+        // All native text, edit fields and scrollbars are above the shared vector layer.
+        g.nextStratum();
+    }
+    public static void end(){if(collecting!=null){collecting.commands=List.copyOf(collecting.commands);collecting=null;}}
+    public static void rect(GuiGraphicsExtractor g,int x,int y,int x1,int y1,int color){rounded(g,x,y,x1-x,y1-y,UiTheme.rounding,color);}
+    public static void rounded(GuiGraphicsExtractor g,float x,float y,float w,float h,float radius,int color){
+        if(!active()){NativeUi.rounded(g,(int)x,(int)y,(int)w,(int)h,radius,color,false);return;}
+        add(g,0,x,y,w,h,radius,0,color,color);
+    }
+    public static void border(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){
+        if(active())add(g,1,x+.5f,y+.5f,w-1,h-1,UiTheme.rounding,1,color,color);
+        else NativeUi.rounded(g,x,y,w,h,UiTheme.rounding,color,true);
+    }
+    public static void gradient(GuiGraphicsExtractor g,float x,float y,float w,float h,int a,int b,boolean vertical){add(g,vertical?3:2,x,y,w,h,0,0,a,b);}
+    public static void palette(GuiGraphicsExtractor g,int x,int y,int w,int h,double hue){
+        gradient(g,x,y,w,h,0xffffffff,ColorMath.rgb(hue,1,1),false);
+        gradient(g,x,y,w,h,0x00000000,0xff000000,true);
+    }
+    public static void hue(GuiGraphicsExtractor g,int x,int y,int w,int h){
+        for(int i=0;i<6;i++)gradient(g,x,y+h*i/6f,w,h/6f+.25f,ColorMath.rgb(i/6d,1,1),ColorMath.rgb((i+1)/6d,1,1),true);
+    }
+    private static void add(GuiGraphicsExtractor g,int kind,float x,float y,float w,float h,float radius,float stroke,int a,int b){
+        if(w<=0||h<=0)return;
+        collecting.commands.add(new Shape(kind,x,y,w,h,Math.min(radius,Math.min(w,h)/2),stroke,UiOpacity.color(a),UiOpacity.color(b),new Matrix3x2f(g.pose()),g.scissorStack.peek()));
+    }
+    public record Shape(int kind,float x,float y,float w,float h,float radius,float stroke,int a,int b,Matrix3x2f pose,ScreenRectangle clip){}
+    public static final class Frame implements PictureInPictureRenderState {
+        private final int width,height;
+        List<Shape> commands=new ArrayList<>();
+        Frame(int width,int height){this.width=width;this.height=height;}
+        public int x0(){return 0;}public int y0(){return 0;}public int x1(){return width;}public int y1(){return height;}
+        public float scale(){return 1;}public ScreenRectangle scissorArea(){return null;}
+        public ScreenRectangle bounds(){return new ScreenRectangle(0,0,width,height);}
+    }
+}

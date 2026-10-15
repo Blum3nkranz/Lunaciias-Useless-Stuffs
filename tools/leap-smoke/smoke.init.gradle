@@ -1,0 +1,46 @@
+// Production-JAR smoke in an isolated offline world; no user instance is touched.
+allprojects {
+    afterEvaluate { p ->
+        if (p.plugins.hasPlugin('net.fabricmc.fabric-loom')) {
+            def smokeDir = "work/leap-${p.version}/run"
+            p.sourceSets.create('smoke') {
+                java.srcDir 'tools/leap-smoke/java'
+                resources.srcDir 'tools/leap-smoke/resources'
+                compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+            }
+            p.loom.mods.clear()
+            p.loom.mods { lus_leap_smoke { sourceSet p.sourceSets.smoke } }
+            p.loom.runs.client {
+                runDir smokeDir
+                programArgs '--assetsDir', 'D:/skb 高版本/.minecraft/assets', '--assetIndex', '30', '--width', '1100', '--height', '740'
+            }
+            p.tasks.register('stageLeapSmokeJar', Copy) {
+                dependsOn p.tasks.named('jar')
+                from p.tasks.named('jar').flatMap { it.archiveFile }
+                into p.file("${smokeDir}/mods")
+            }
+            p.tasks.register('silenceLeapSmoke') {
+                doLast {
+                    def options=p.file("${smokeDir}/options.txt")
+                    options.parentFile.mkdirs()
+                    def lines=options.exists()?options.readLines('UTF-8'):[]
+                    lines.removeAll { it.startsWith('soundCategory_master:') || it.startsWith('pauseOnLostFocus:') }
+                    lines.add('soundCategory_master:0.0');lines.add('pauseOnLostFocus:false')
+                    options.setText(lines.join('\n')+'\n','UTF-8')
+                }
+            }
+            p.tasks.matching { it.name == 'downloadAssets' }.configureEach { enabled=false }
+            p.tasks.named('runClient').configure {
+                dependsOn p.tasks.named('silenceLeapSmoke')
+                dependsOn p.tasks.named('smokeClasses'), p.tasks.named('stageLeapSmokeJar')
+                classpath += p.sourceSets.smoke.output
+                classpath = classpath.filter { f ->
+                    !(f.absolutePath.replace('\\','/').contains('/build/classes/java/main') ||
+                      f.absolutePath.replace('\\','/').contains('/build/resources/main') ||
+                      f.name.startsWith('modernui-core-') || f.name.startsWith('arc3d-') ||
+                      f.name.startsWith('lwjgl-nanovg-'))
+                }
+            }
+        }
+    }
+}

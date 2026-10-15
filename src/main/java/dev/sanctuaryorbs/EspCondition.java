@@ -1,0 +1,51 @@
+package dev.sanctuaryorbs;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+/** Persisted expression tree. Invalid/incomplete trees never match, even under NOT. */
+public final class EspCondition {
+    public enum Type { NAME_CONTAINS, DISTANCE_GT, DISTANCE_LT, AND, OR, NOT }
+    public Type type=Type.NAME_CONTAINS;
+    public String text="";
+    public double distance=30;
+    public List<EspCondition> children=new ArrayList<>();
+    public record Subject(List<String> names,double distance) {}
+    private static final Pattern FORMAT=Pattern.compile("(?i)§[0-9a-fk-orx]");
+    public static String normalizeName(String text) { return FORMAT.matcher(text==null?"":text).replaceAll("").toLowerCase(Locale.ROOT); }
+    public boolean valid() { return valid(0); }
+    private boolean valid(int depth) {
+        if(type==null||depth>32)return false;
+        return switch(type) {
+            case NAME_CONTAINS -> text!=null&&!normalizeName(text).isBlank();
+            case DISTANCE_GT,DISTANCE_LT -> Double.isFinite(distance)&&distance>=0;
+            case AND,OR -> children!=null&&!children.isEmpty()&&children.stream().allMatch(c->c!=null&&c.valid(depth+1));
+            case NOT -> children!=null&&children.size()==1&&children.getFirst()!=null&&children.getFirst().valid(depth+1);
+        };
+    }
+    public Predicate<Subject> compile() { return valid()?compileValid():s->false; }
+    private Predicate<Subject> compileValid() {
+        return switch(type) {
+            case NAME_CONTAINS -> {String term=normalizeName(text);yield s->s.names.stream().anyMatch(n->n.contains(term));}
+            case DISTANCE_GT -> {double threshold=distance;yield s->s.distance>threshold;}
+            case DISTANCE_LT -> {double threshold=distance;yield s->s.distance<threshold;}
+            case AND -> {var tests=children.stream().map(EspCondition::compileValid).toList();yield s->tests.stream().allMatch(p->p.test(s));}
+            case OR -> {var tests=children.stream().map(EspCondition::compileValid).toList();yield s->tests.stream().anyMatch(p->p.test(s));}
+            case NOT -> compileChild().negate();
+        };
+    }
+    private Predicate<Subject> compileChild() { return children.getFirst().compileValid(); }
+    public void changeType(Type next) {
+        type=next;
+        if(children==null)children=new ArrayList<>();
+        if(next==Type.NOT) {
+            if(children.size()>1) {
+                var group=new EspCondition();group.type=Type.AND;group.children=new ArrayList<>(children);
+                children.clear();children.add(group);
+            } else if(children.isEmpty())children.add(new EspCondition());
+        }
+    }
+}

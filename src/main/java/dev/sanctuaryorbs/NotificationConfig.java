@@ -1,0 +1,18 @@
+package dev.sanctuaryorbs;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class NotificationConfig {
+    public static final List<String> MODULES=List.of("hud","esp","leap","fishing","hollows","corpses","screens","fonts","clickgui").stream().filter(BuildEdition::feature).toList();
+    public int maxVisible=3;
+    public Map<String,Integer> seconds=new LinkedHashMap<>();
+    public NotificationConfig(){normalize();}
+    public void normalize(){
+        maxVisible=Math.clamp(maxVisible,1,7);
+        if(seconds==null)seconds=new LinkedHashMap<>();
+        for(String id:MODULES){Integer value=seconds.get(id);seconds.put(id,value==null?10:Math.clamp(value,1,60));}
+    }
+    public int duration(String module){Integer value=seconds.get(module);return value==null?10:Math.clamp(value,1,60);}
+}

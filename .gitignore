@@ -1,0 +1,15 @@
+.gradle/
+build/
+run/
+.idea/
+*.iml
+work/
+logs/
+knowledge/hypixel-skyblock-wiki/data/
+tools/__pycache__/
+
+# Local knowledge corpus, game fixtures, releases and user-specific installers.
+output/
+knowledge/
+tools/Install-Mod.ps1
+*.log

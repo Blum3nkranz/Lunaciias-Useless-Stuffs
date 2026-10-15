@@ -1,0 +1,25 @@
+{
+  "minVersion": "0.8.5",
+  "required": true,
+  "mixinPriority": 3,
+  "compatibilityLevel": "JAVA_25",
+  "package": "dev.sanctuaryorbs.fontengine.text.mixin",
+  "client": [
+    "AccessBufferSource",
+    "AccessFontManager",
+    "MixinActiveTextCollector",
+    "MixinBidiReorder",
+    "MixinClientLanguage",
+    "MixinContextualBar",
+    "MixinEditBox",
+    "MixinFontManager",
+    "MixinFontRenderer",
+    "MixinFormattedCharSequence",
+    "MixinGameRenderer",
+    "MixinGuiRenderer",
+    "MixinGuiTextRenderState",
+    "MixinLanguage",
+    "MixinPreparedTextSizes",
+    "MixinPreparedTextMetrics"
+  ]
+}

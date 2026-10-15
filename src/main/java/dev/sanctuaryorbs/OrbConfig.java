@@ -1,0 +1,86 @@
+package dev.sanctuaryorbs;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.LoggerFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public final class OrbConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    // Retain the existing config and mod ID so upgrades preserve all settings.
+    private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve(BuildEdition.CHEAT?"sanctuary-orbs.json":"lus-legit.json"); }
+    public boolean enabled = true;
+    public boolean hideVanillaBars = true;
+    public boolean showNumbers = true;
+    public boolean animate = true;
+    public boolean lifeOrb = true, manaOrb = true, showOverflow = true, showVitality = true;
+    public boolean experienceBar=true;
+    public int experienceColor=0; // Zero inherits the ClickGUI accent. Custom colors are opaque ARGB.
+    public int lifeColor=0xffe92743, shieldColor=0xffebf4fa, manaColor=0xff347be7, overflowColor=0xff20ddd7, vitalityColor=0xff700f24;
+    public double orbScale = 1;
+    public double orbGap=39,orbBorderWidth=3;
+    public int orbBorderColor=0; // Zero follows ClickGUI; custom colors are opaque ARGB.
+    public HudStyle style = HudStyle.GOTHIC;
+    public UiLanguage language = UiLanguage.AUTO;
+    public EspConfig esp = new EspConfig();
+    public AdventureConfig.Fishing fishing=new AdventureConfig.Fishing();
+// #if CHEAT
+    public AdventureConfig.Hollows hollows=new AdventureConfig.Hollows();
+// #endif
+    public AdventureConfig.Corpses corpses=new AdventureConfig.Corpses();
+    public ScreenTweaksConfig screens=new ScreenTweaksConfig();
+// #if CHEAT
+    public LeapConfig leap=new LeapConfig();
+// #endif
+    public ClickGuiConfig clickGui=new ClickGuiConfig();
+    public NotificationConfig notifications=new NotificationConfig();
+    public FontSettings fonts=new FontSettings();
+    public HudTextSettings hudText=new HudTextSettings();
+    public static OrbConfig load() {
+        Path target=path();
+        return load(!BuildEdition.CHEAT&&!Files.exists(target)?target.resolveSibling("sanctuary-orbs.json"):target);
+    }
+    static OrbConfig load(Path path) {
+        try {
+            if (Files.exists(path)) {
+                var json=com.google.gson.JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+                EspConfig.migrate(json);
+                var config = GSON.fromJson(json, OrbConfig.class);
+                if (config != null) {
+                    config.orbScale = Double.isFinite(config.orbScale) ? Math.clamp(config.orbScale, .65, 1.25) : 1;
+                    config.orbGap=Double.isFinite(config.orbGap)?Math.clamp(config.orbGap,0,80):39;
+                    config.orbBorderWidth=Double.isFinite(config.orbBorderWidth)?Math.clamp(config.orbBorderWidth,0,8):3;
+                    if(config.style==null)config.style=HudStyle.GOTHIC;
+                    if(config.language==null)config.language=UiLanguage.AUTO;
+                    if(config.esp==null)config.esp=new EspConfig();
+                    config.esp.normalize();
+                    if(config.fishing==null)config.fishing=new AdventureConfig.Fishing();config.fishing.normalize();
+// #if CHEAT
+                    if(config.hollows==null)config.hollows=new AdventureConfig.Hollows();config.hollows.normalize();
+// #endif
+                    if(config.corpses==null)config.corpses=new AdventureConfig.Corpses();config.corpses.normalize();
+                    if(config.screens==null)config.screens=new ScreenTweaksConfig();
+                    config.screens.normalize();
+// #if CHEAT
+                    if(config.leap==null)config.leap=new LeapConfig();config.leap.normalize();
+// #endif
+                    if(config.clickGui==null)config.clickGui=new ClickGuiConfig();config.clickGui.normalize();
+                    if(config.notifications==null)config.notifications=new NotificationConfig();config.notifications.normalize();
+                    if(config.fonts==null)config.fonts=new FontSettings();config.fonts.normalize();
+                    if(config.hudText==null)config.hudText=new HudTextSettings();config.hudText.normalize();
+                    return config;
+                }
+            }
+        } catch (Exception e) { LoggerFactory.getLogger("sanctuary_orbs").warn("Cannot read orb config; using defaults", e); }
+        return new OrbConfig();
+    }
+    public void save() {
+        save(path());
+    }
+    void save(Path path) {
+        try { Files.createDirectories(path.getParent()); Files.writeString(path, GSON.toJson(this)); }
+        catch (Exception e) { LoggerFactory.getLogger("sanctuary_orbs").warn("Cannot save orb config", e); }
+    }
+}

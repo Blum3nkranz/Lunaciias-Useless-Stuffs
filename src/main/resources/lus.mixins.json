@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "package": "dev.sanctuaryorbs.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "HollowsPacketMixin",
+    "FishingPacketMixin",
+    "LeapKeyboardMixin",
+    "LeapMouseMixin",
+    "LeapScreenMixin",
+    "ServerCloseScreenMixin",
+    "ClientPacketHandlerMixin",
+    "MouseHandlerMixin",
+    "PauseScreenMixin",
+    "JoinMultiplayerScreenAccessor",
+    "OnlineServerEntryAccessor",
+    "JoinMultiplayerScreenMixin",
+    "DirectJoinServerScreenMixin",
+    "LusEditBoxMixin",
+    "UiOpacityMixin",
+    "UiTextOpacityMixin",
+    "ChatFontSizeMixin",
+    "ChatInputSizeMixin",
+    "TooltipFontSizeMixin",
+    "FontLineHeightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

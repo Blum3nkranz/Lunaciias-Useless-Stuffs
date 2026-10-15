@@ -1,0 +1,88 @@
+package dev.sanctuaryorbs;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.Locale;
+
+public final class SettingsSearch {
+    public record Entry(String section,String key,EspConfig.Rule rule,String extra) {}
+    public static List<Entry> entries(OrbConfig config) {
+        var entries=new ArrayList<Entry>();
+        for(String id:NotificationConfig.MODULES)entries.add(new Entry(id,"notifications.duration."+id,null,"通知 时长 notification duration seconds"));
+        entries.add(new Entry("clickgui","notifications.limit",null,"通知 数量 上限 notification maximum limit"));
+        for(String key:List.of("title","enabled","binding","auto","status","reel_delay","recast_delay","hotspots","hotspot_color","big_mobs","big_alerts","big.send_coords","big.coords_channel","big.local_coords","big_color","lotus_jumpers","jumper_color","jump","move","rotate","lotus_keep_jump"))entries.add(new Entry("fishing","fishing."+key,null,BuildEdition.CHEAT?"钓鱼 自动钓鱼 Fishing Auto Fish Lotus Atoll":"钓鱼 Fishing Lotus Atoll"));
+// #if CHEAT
+        for(String key:List.of("title","enabled","binding","tracers","distance","coordinates","repeat_lobby","rescan","send_coords","coords_channel","local_coords"))entries.add(new Entry("hollows","hollows."+key,null,"水晶洞窟 Crystal Hollows"));
+        for(var type:HollowsPatterns.Type.values()){
+            for(String suffix:List.of("",".enabled",".color",".status",".discovery_override"))entries.add(new Entry("hollows",type.key()+suffix,null,"水晶洞窟 Crystal Hollows "+type.name()+(suffix.equals(".discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
+            if(config.hollows.targets.get(type.name()).discoveryOverride)for(String suffix:List.of(".send_coords",".coords_channel",".local_coords"))entries.add(new Entry("hollows",type.key()+suffix,null,"水晶洞窟 Crystal Hollows "+type.name()));
+        }
+
+// #endif
+        for(String key:List.of("title","enabled","binding","status","tracers","distance","send_coords","coords_channel","local_coords"))entries.add(new Entry("corpses","corpses."+key,null,"矿井 尸体 Mineshaft Frozen Corpse"));
+        for(var type:CorpseIdentity.values()){
+            for(String suffix:List.of("",".enabled",".color",".discovery_override"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()+(suffix.equals(".discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
+            if(config.corpses.types.get(type.name()).discoveryOverride)for(String suffix:List.of(".send_coords",".coords_channel",".local_coords"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()));
+        }
+        for(String key:List.of("hud.gap","hud.border_width","hud.color.border","hud.border_theme"))entries.add(new Entry("hud",key,null,"资源球 Resource Orb HUD"));
+        for(String key:List.of("lus.feature","orbhud.enabled","lus.style","orbhud.numbers","orbhud.animate","orbhud.vanilla","lus.size","orbhud.preview","hud.life_enabled","hud.mana_enabled","hud.overflow","hud.vitality","hud.color.life","hud.color.shield","hud.color.mana","hud.color.overflow","hud.color.vitality","hud.experience","hud.color.experience"))entries.add(new Entry("hud",key,null,""));
+        for(String key:List.of("hud.defense","hud.reduction","hud.text.defense","hud.text.reduction","hud.text.life","hud.text.life_max",
+            "hud.text.shield","hud.text.mana","hud.text.mana_max","hud.text.overflow","hud.text.vitality","hud.text.vitality_max","hud.text.level"))
+            entries.add(new Entry("hud",key,null,key.startsWith("hud.text.")?"字体大小 字号 font size text size":""));
+        for(String key:List.of("esp.title","esp.enabled","esp.binding","esp.through_walls","esp.add_rule","esp.send_coords","esp.coords_channel","esp.local_coords"))entries.add(new Entry("esp",key,null,key.equals("esp.binding")?"快捷键 按键 keybind hotkey shortcut":""));
+// #if CHEAT
+        for(String key:List.of("leap.title","leap.enabled","leap.menu_only","leap.binding","leap.mode","leap.blood","leap.melody","leap.preset"))entries.add(new Entry("leap",key,null,"Spirit Leap InfiniLeap 手动 传送 快捷键 更合法"));
+        for(var context:LeapConfig.Context.values())entries.add(new Entry("leap",context.key(),null,config.leap.targets.get(context).name+" "+context.name()));
+
+// #endif
+        for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));
+        for(String key:List.of("ui.fonts.title","ui.fonts.chinese","ui.fonts.latin","ui.fonts.chinese_size","ui.fonts.latin_size","ui.fonts.reset_sizes","ui.fonts.apply"))entries.add(new Entry("fonts",key,null,"Modern UI HarmonyOS 字体 font 字号 font size"));
+        entries.add(new Entry("clickgui","lus.language",null,"language 中文 English 通用设置 General settings"));
+        for(String key:List.of("clickgui.title","clickgui.binding","clickgui.style","clickgui.accent","clickgui.background","clickgui.panel","clickgui.text","clickgui.opacity","clickgui.rounding","clickgui.reset"))
+            entries.add(new Entry("clickgui",key,null,"ClickGUI 下拉 侧栏 dropdown sidebar 颜色 color 样式 style"+(key.equals("clickgui.binding")?" 快捷键 按键 hotkey keybind":"")));
+        for(var rule:config.esp.rules) {
+            for(String key:List.of("esp.rule_name","esp.rule_enabled","esp.color","esp.width","esp.tracer","esp.edit_conditions","esp.simple","esp.discovery_override"))
+                entries.add(new Entry("esp",key,rule,rule.name+(key.equals("esp.discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
+            if(rule.discoveryOverride)for(String key:List.of("esp.send_coords","esp.coords_channel","esp.local_coords"))entries.add(new Entry("esp",key,rule,rule.name));
+            if(rule.simpleMode){entries.add(new Entry("esp","esp.name_contains",rule,rule.name+" "+rule.nameContains));entries.add(new Entry("esp","esp.max_distance",rule,rule.name+" 距离 范围 distance range"));}
+            else conditions(entries,rule,rule.condition,0);
+        }
+        entries.removeIf(e->!BuildEdition.feature(e.section())||!BuildEdition.CHEAT&&Set.of("esp.through_walls","fishing.auto","fishing.reel_delay","fishing.recast_delay","fishing.jump","fishing.move","fishing.rotate","fishing.lotus_keep_jump").contains(e.key()));
+        return entries;
+    }
+    private static void conditions(List<Entry> entries,EspConfig.Rule rule,EspCondition node,int depth) {
+        if(node==null||node.type==null||depth>32)return;
+        entries.add(new Entry("esp","esp.edit_conditions",rule,rule.name+" "+node.text+" "+node.type.name()+" "+
+            UiStrings.text(UiLanguage.ZH_CN,"zh_cn","esp.type."+node.type.name().toLowerCase(Locale.ROOT))+" "+
+            UiStrings.text(UiLanguage.EN_US,"en_us","esp.type."+node.type.name().toLowerCase(Locale.ROOT))));
+        if(node.children!=null)for(var child:node.children)conditions(entries,rule,child,depth+1);
+    }
+    public static List<Entry> find(OrbConfig config,String query) {
+        String normalized=query.strip().toLowerCase(Locale.ROOT);
+        if(normalized.isEmpty())return List.of();
+        String[] terms=normalized.split("\\s+");var result=new ArrayList<Entry>();
+        for(var entry:entries(config)) {
+            String owner=entry.section.equals("hud")?"lus.feature":entry.section.equals("esp")?"esp.title":entry.section.equals("leap")?"leap.title":entry.section.equals("screens")?"screens.title":entry.section.equals("fonts")?"ui.fonts.title":entry.section.equals("clickgui")?"clickgui.title":entry.section+".title";
+            String haystack=(entry.extra+" "+(entry.section.equals("hud")?"资源球 血条 Resource Orb HUD Better Health Bar ":"")+hudAliases(entry.key)+" "+entry.key+" "+UiStrings.text(UiLanguage.EN_US,"en_us",entry.key)+" "+
+                UiStrings.text(UiLanguage.ZH_CN,"zh_cn",entry.key)+" "+UiStrings.text(UiLanguage.EN_US,"en_us",owner)+" "+
+                UiStrings.text(UiLanguage.ZH_CN,"zh_cn",owner)).toLowerCase(Locale.ROOT);
+            boolean all=true;for(String term:terms)if(!haystack.contains(term)){all=false;break;}
+            if(all&&result.stream().noneMatch(e->e.rule==entry.rule&&e.key.equals(entry.key)&&e.section.equals(entry.section)))result.add(entry);
+        }
+        return result;
+    }
+    private static String hudAliases(String key){
+        if(!key.startsWith("hud."))return "";
+        if(key.contains("overflow"))return "溢出魔力 溢出法力 Overflow Mana";
+        if(key.contains("mana"))return "魔力 法力 Mana";
+        if(key.contains("life"))return "生命 血量 Health Life";
+        if(key.contains("shield"))return "护盾 Shield";
+        if(key.contains("defense"))return "防御 DEF Defense";
+        if(key.contains("reduction"))return "折算减伤 减伤率 Damage Reduction";
+        if(key.contains("vitality"))return "Vitality";
+        if(key.contains("experience"))return "经验 经验条 等级 等级条 Experience Level";
+        if(key.contains("level"))return "等级 Level";
+        return "";
+    }
+}

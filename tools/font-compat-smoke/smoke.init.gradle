@@ -1,0 +1,34 @@
+// Run: gradlew.bat -I tools/font-compat-smoke/smoke.init.gradle runClient
+allprojects {
+    afterEvaluate { p ->
+        if (p.plugins.hasPlugin('net.fabricmc.fabric-loom')) {
+            def smokeDir = "work/font-compat-${p.version}/run"
+            p.sourceSets.create('smoke') {
+                java.srcDir 'tools/font-compat-smoke/java'
+                resources.srcDir 'tools/font-compat-smoke/resources'
+                compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+            }
+            p.loom.mods.clear()
+            p.loom.mods { lus_ui_smoke { sourceSet p.sourceSets.smoke } }
+            p.loom.runs.client {
+                runDir smokeDir
+                programArgs '--width', '1100', '--height', '740'
+            }
+            p.tasks.register('stageFontSmokeJar', Copy) {
+                dependsOn p.tasks.named('jar')
+                from p.tasks.named('jar').flatMap { it.archiveFile }
+                into p.file("${smokeDir}/mods")
+            }
+            p.tasks.named('runClient').configure {
+                dependsOn p.tasks.named('smokeClasses'), p.tasks.named('stageFontSmokeJar')
+                classpath += p.sourceSets.smoke.output
+                classpath = classpath.filter { f ->
+                    !(f.absolutePath.replace('\\','/').contains('/build/classes/java/main') ||
+                      f.absolutePath.replace('\\','/').contains('/build/resources/main') ||
+                      f.name.startsWith('modernui-core-') || f.name.startsWith('arc3d-') ||
+                      f.name.startsWith('lwjgl-nanovg-'))
+                }
+            }
+        }
+    }
+}

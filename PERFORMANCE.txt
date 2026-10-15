@@ -1,0 +1,20 @@
+0.8.10 current design (not a new FPS benchmark):
+HUD composition cache is 640 x 128 x 4 = 327680 bytes, reused, capped at 20 rebuilds/s.
+The additional width accommodates maximum configurable orb spacing and scale without clipping. Border, spacing and palette changes invalidate the cache immediately.
+Circular frames use code-native geometry. Initial-version liquid veining and shading run only on cached artwork updates; no source PNGs or aperture masks need loading.
+Dropdown windows and notification backgrounds use stretched native atlas geometry; no animated full-screen texture rebuild. Existing notification movement/fades and widget hover transitions remain.
+No new runtime libraries. Native smoke checks confirm the stationary NanoVG background stays cached.
+Opening/closing updates alpha and transforms only during 180/150 ms transitions; the existing vector render target is reused and returns to its static cache afterward. No additional fullscreen texture is allocated. Category widths are measured during layout, not continuously every frame.
+
+The following older CPU measurements describe the former high-resolution implementation, not 0.8.9:
+
+Unbatched preview pixel calls: 6720
+Runtime artwork texture submissions per frame: 1 (native text excluded from both counts)
+GOTHIC CPU raster rebuild median: 2.585 ms; p95: 3.856 ms
+VANILLA CPU raster rebuild median: 2.775 ms; p95: 3.627 ms
+PINK CPU raster rebuild median: 2.887 ms; p95: 3.755 ms
+SILVER_LACE CPU raster rebuild median: 2.757 ms; p95: 3.805 ms
+Static cache checks: 100000 skipped; average 0.337 us
+300 simulated game frames over one second: 20 texture rebuilds
+Texture allocation: 2304 x 512 x 4 = 4718592 bytes; reused, not allocated per frame.
+These are CPU-side measurements, not a measured in-game FPS improvement.

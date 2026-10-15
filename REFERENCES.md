@@ -1,0 +1,85 @@
+# References and artwork
+
+- Hypixel SkyBlock Wiki: https://hypixelskyblock.minecraft.wiki/ (community reference,
+  CC BY-NC-SA 3.0, with additional site terms). User-designated game knowledge source.
+  Local corpus, provenance, scope, search and update instructions:
+  `knowledge/hypixel-skyblock-wiki/README.md`. Downloaded Wiki content remains separate
+  from project source licensing and is not included in the mod JAR.
+
+- Skyblocker: https://github.com/SkyblockerMod/Skyblocker (LGPL-3.0).
+  Inspected StatusBarTracker.java, SkyBlockIcons.java and fancybars/FancyStatusBars.java
+  to understand public Actionbar glyphs, resource values, absorption estimation, defense reduction and experience data.
+  This mod contains an independently implemented parser and HUD. No Skyblocker
+  source files or artwork are redistributed by that HUD implementation, and Skyblocker is not a dependency.
+  Version 0.9.0 separately adapts the four corpse helmet IDs/colours through
+  SkyDiao; its LGPL provenance is recorded in THIRD_PARTY_NOTICES.md.
+- Fabric example project and API documentation: https://github.com/FabricMC/fabric-example-mod/tree/26.1.2
+  and https://github.com/FabricMC/fabric-api/tree/26.1.2.
+  Gradle wrapper bootstrap files originate from the Fabric example project.
+- Diablo IV inspired the paired resource-vessel composition. Version 0.6.0 uses newly generated ornate frame sprites, based on the user's visual references, plus independently coded dynamic liquids and layout.
+  No extracted Blizzard textures, logos or game assets are included. This is an unofficial fan mod.
+- Additional configuration UI references requested by the user (read for structure,
+  not copied or bundled):
+  - NoammAddons (CC0-1.0), commit 4164abc38500e041a805e03ca0f01b46e37bd8a5:
+    https://github.com/Noamm9/NoammAddons/blob/4164abc38500e041a805e03ca0f01b46e37bd8a5/src/main/kotlin/com/github/noamm9/ui/clickgui/components/FeatureConfigWindow.kt
+    Feature/settings separation, toggle and dropdown persistence.
+  - Odin (BSD-3-Clause), commit b0058000511ef755dfc6379330a1d23404e08df2:
+    https://github.com/odtheking/Odin/blob/b0058000511ef755dfc6379330a1d23404e08df2/src/main/kotlin/com/odtheking/odin/clickgui/ui/ModuleView.kt
+    Module entry and per-module settings organization.
+  - Devonian (GPL-3.0), commit 1eee3a10c5bbde5acf92d15127605a408b7dd009:
+    https://github.com/Synnerz/devonian/blob/1eee3a10c5bbde5acf92d15127605a408b7dd009/src/main/kotlin/com/github/synnerz/devonian/config/ui/talium/ConfigGui.kt
+    Screen navigation and scrollable configuration categories. Version 0.5.0 uses an independently
+    written sidebar, global bilingual option search, charcoal/lavender palette and flat controls.
+    No Devonian source or visual assets are copied.
+  Our UI is independently written with Minecraft's native Screen, Button,
+  ContainerObjectSelectionList and AbstractSliderButton. No third-party UI library
+  is required. These referenced mods are not dependencies.
+- Custom ESP (0.4.0) additionally references NoammAddons at the same commit:
+  - `features/impl/dungeon/StarMobESP.kt`: handling separate armor-stand name tags
+    and resolving nearby mob entities.
+  - `features/impl/dev/Box3D.kt`: loaded-entity iteration and bounding-box highlights.
+  - `utils/render/world/Render3D.kt`, `RenderBatcher.kt`, `NoammRenderPipelines.kt`:
+    interpolated camera-relative boxes, camera-forward tracers, batched lines,
+    per-vertex line widths and depth/no-depth pipelines.
+  Implementation uses Fabric and Minecraft APIs directly, without UniversalCraft,
+  Kotlin or a NoammAddons runtime dependency. Expression trees and rule editors are new.
+- Scratch inspired the condition editor's block palette, nesting and drag-to-container interaction.
+  The blocks are independent code-native Minecraft widgets, with no Scratch code or assets bundled.
+- The four 0.6.0 themes use five image-generated RGBA source frames, archived in
+  assets/sanctuary_orbs/textures/hud/sculpted/. Prompts and provenance are in ARTWORK.md.
+  Silver Lace follows the user-supplied silver lace / charcoal / cool-blue reference.
+  BakeHudArt creates code-native liquid/glass materials; HdHudArt composites these
+  with normalized frame sprites into HudFrameCache.
+
+- Manual Quick Leap (0.8.4): Quoi AutoLeap, Floor7, Dungeon and LeapManager,
+  GPL-3.0, commit 51c1eb006ff33ce537d9e1a227afa65779af5cb3:
+  https://github.com/jcnlk/quoi/blob/51c1eb006ff33ce537d9e1a227afa65779af5cb3/src/main/kotlin/quoi/module/impl/floor7/AutoLeap.kt
+  https://github.com/jcnlk/quoi/blob/51c1eb006ff33ce537d9e1a227afa65779af5cb3/src/main/kotlin/quoi/api/skyblock/dungeon/Floor7.kt
+  Position-based manual selection ported to Java; all automatic triggers removed.
+  Item/menu reference from the local wiki snapshot generated 2026-10-13 UTC:
+  Spirit Leap, revision 849721 (2026-10-01), https://hypixelskyblock.minecraft.wiki/?oldid=849721;
+  InfiniLeap, revision 855029 (2026-10-09), https://hypixelskyblock.minecraft.wiki/?oldid=855029.
+  Both use the Spirit Leap player-head menu. Cooldowns remain server-controlled;
+  the 250 ms local press debounce is not an item cooldown implementation.
+
+Offline previews export the same cached artwork used in the mod; their background,
+inventory contents and font are illustrative. Separately labeled native smoke screenshots
+show Minecraft rendering with demo values, not a connected Hypixel gameplay scene.
+
+- Screen improvements (0.7.0) adapt Better Screens (GPL-3.0), commit
+  3c6f994162b2075be2130dea96dea01075c9b878:
+  https://codeberg.org/MicrocontrollersDev/Better-Screens
+  Cursor logic originates in Firmament (GPL-3.0-or-later), screen protection in
+  MoulberrysTweaks (MIT). Ported to Minecraft 26.1.2 and native LUS settings.
+  Full attribution, changes and license terms are in THIRD_PARTY_NOTICES.md.
+  The combined release is GPL-3.0-only and includes corresponding source.
+
+- Rounded settings renderer (0.8.0): NVGRenderer, Unlicense, commit
+  f4e8272a83964a3760e6d8a739c70e8274cc14b7, https://github.com/Noamm9/NVGRenderer.
+  Java adaptation, state restoration, cached PiP texture and native widgets.
+- Standalone text engine (0.8.0): ModernUI-MC, LGPL-3.0-or-later, commit
+  4724428a0be612accbc596025e2620ab3e6522fb, https://github.com/BloCamLimb/ModernUI-MC.
+  Ported font module and shaders; Modern UI Core 3.13.0 / Arc3D 2026.2.0 libraries
+  embedded. Full attribution and changes: THIRD_PARTY_NOTICES.md.
+
+- ClickGUI 0.8.6: independently implemented collapsible setting columns plus a separate Noamm-style category view with draggable/resizable feature windows, per-window scrolling and global search, visually informed by NoammAddons FeatureConfigWindow at commit 4164abc38500e041a805e03ca0f01b46e37bd8a5 (link above). No Kotlin source was copied.
