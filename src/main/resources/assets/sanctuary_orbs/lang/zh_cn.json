@@ -177,7 +177,7 @@
   "hud.text.vitality": "当前 Vitality 字号",
   "hud.text.vitality_max": "Vitality 上限字号",
   "hud.text.level": "Level 字号",
-  "screens.title": "界面增强",
+  "screens.title": "界面优化",
   "screens.protect": "防止服务器关闭界面",
   "screens.protect.hint": "保护聊天、设置与 LUS 界面；真实容器仍遵循服务器关闭指令。",
   "screens.cursor": "保留鼠标位置",

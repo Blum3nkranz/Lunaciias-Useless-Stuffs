@@ -177,7 +177,7 @@
   "hud.text.vitality": "Current Vitality text size",
   "hud.text.vitality_max": "Maximum Vitality text size",
   "hud.text.level": "Level text size",
-  "screens.title": "Screen improvements",
+  "screens.title": "Optimizations",
   "screens.protect": "Prevent server closing screens",
   "screens.protect.hint": "Protect chat, settings and LUS screens. Real containers still follow server close requests.",
   "screens.cursor": "Keep cursor position",

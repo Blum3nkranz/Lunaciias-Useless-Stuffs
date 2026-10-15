@@ -234,12 +234,14 @@ public final class FishingHelper {
                 else if(e.distanceTo(mc.player)>20||lavaExcluded.contains(e.getUUID())){lavaExcluded.add(e.getUUID());big=false;}
             }
             if(big&&(c.bigMobs||c.bigAlerts)){
+                // Keep discovery history while out of view: re-entering must not repeat the toast.
+                if(!BuildEdition.CHEAT&&!TargetVisibility.visible(mc,l))continue;
                 if(bigSeen.add(e.getUUID())&&c.bigAlerts)AdventureFeatures.message("fishing.big_found",AdventureFeatures.clean(name));
                 if(c.bigAlerts){
                     observedBig.add(e.getUUID());
                     if(c.bigDiscovery.sendCoordinates||c.bigDiscovery.localCoordinates)
                         DiscoveryChat.found(new DiscoveryMessages.Key(c,e.getUUID()),()->c.bigDiscovery,AdventureFeatures.clean(name),e.getBlockX(),e.getBlockY(),e.getBlockZ(),
-                            ()->OrbHudClient.config.fishing==c&&c.enabled&&c.bigAlerts&&active&&observedBig.contains(e.getUUID())&&e.isAlive()&&valid(mc,e));
+                            ()->OrbHudClient.config.fishing==c&&c.enabled&&c.bigAlerts&&active&&observedBig.contains(e.getUUID())&&e.isAlive()&&valid(mc,e)&&(BuildEdition.CHEAT||TargetVisibility.visible(mc,e)));
                 }
                 if(c.bigMobs&&!jumper)marks.add(new LocalWaypoint(e.position(),e.getBoundingBox(),AdventureFeatures.clean(name),c.bigColor|0xff000000,true,true,false));
             }else if(AdventureLocation.water())bigSeen.remove(e.getUUID());

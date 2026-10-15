@@ -1,14 +1,14 @@
 package dev.sanctuaryorbs;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Legit discovery requires an on-screen, unobstructed sample of the corpse. */
-final class CorpseVisibility {
-    static boolean visible(Minecraft mc,ArmorStand stand){
+/** Legit discovery requires an on-screen, unobstructed sample of the target. */
+final class TargetVisibility {
+    static boolean visible(Minecraft mc,Entity stand){
         if(mc.level==null||mc.player==null||mc.screen!=null||mc.getOverlay()!=null||stand.level()!=mc.level||!stand.isAlive())return false;
         var camera=mc.gameRenderer.getMainCamera();
         if(!camera.isInitialized()||camera.entity()==null||camera.entity().level()!=mc.level)return false;
@@ -25,5 +25,5 @@ final class CorpseVisibility {
         }
         return false;
     }
-    private CorpseVisibility(){}
+    private TargetVisibility(){}
 }
