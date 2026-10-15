@@ -21,7 +21,7 @@ public class LusScreen extends Screen {
     private int left,top,panelWidth,panelHeight,side,contentX,contentWidth,navHeight=22;
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.dungeon","dropdown.skyblock","dropdown.visual","dropdown.client");
-    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses"),List.of("hud","esp"),List.of("screens","fonts","clickgui")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
+    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","fonts","clickgui")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
     private final List<SidebarGroup> sidebarGroups=new ArrayList<>();
     private final Set<GuiEventListener> sidebarButtons=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<String> foldedSidebar=new HashSet<>();
@@ -172,7 +172,7 @@ public class LusScreen extends Screen {
         }
         buildSection(section);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses"->section+".title";case "screens"->"screens.title";case "fonts"->"ui.fonts.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur"->section+".title";case "screens"->"screens.title";case "fonts"->"ui.fonts.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
@@ -181,7 +181,7 @@ case "corpses"->corpses();
 // #if CHEAT
 case "leap"->leap();
 // #endif
-case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}if(rule==null)notificationDuration(id);}
+case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}if(rule==null)notificationDuration(id);}
     private void notificationDuration(String id){
         if(!NotificationConfig.MODULES.contains(id))return;
         var c=OrbHudClient.config.notifications;
@@ -372,6 +372,20 @@ case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case
     }
 
 // #endif
+    private void scoreboard(){
+        var c=OrbHudClient.config.scoreboard;
+        toggle("scoreboard.enabled",()->c.enabled,()->c.enabled=!c.enabled);
+        toggle("scoreboard.hide_date",()->c.hideDate,()->c.hideDate=!c.hideDate);
+        toggle("scoreboard.hide_server_id",()->c.hideServerId,()->c.hideServerId=!c.hideServerId);
+        toggle("scoreboard.replace_ip",()->c.replaceIp,()->c.replaceIp=!c.replaceIp);
+        rows.add("scoreboard.server_ip",UiText.of("scoreboard.server_ip"),List.of(input(c.serverIp,80,s->true,s->c.serverIp=s,"scoreboard.server_ip")));
+    }
+    private void motionBlur(){
+        var c=OrbHudClient.config.motionBlur;
+        toggle("motionblur.enabled",()->c.enabled,()->{c.enabled=!c.enabled;MotionBlur.reset();});
+        var slider=new Slider(0,99,()->c.strength,v->c.strength=(int)Math.round(v),v->Math.round(v)+"%");slider.keyboardStep=1;
+        rows.add("motionblur.strength",UiText.of("motionblur.strength"),List.of(slider));
+    }
     private void screens(){
         var c=OrbHudClient.config.screens;
         rows.heading("ui.group.behavior");
@@ -699,7 +713,7 @@ case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case
         if(!focusKey.isEmpty())for(var w:windows)if(w.section.equals(section))w.list.reveal(focusKey);
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
-    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses").contains(id);}
+    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur").contains(id);}
     private static int featureReserve(String id){return toggleable(id)?49:27;}
     private String fitLabel(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
     private void clampCategory(CategoryPanel c){c.x=Math.clamp(c.x,4,Math.max(4,width-c.w-4));c.y=Math.clamp(c.y,4,Math.max(4,height-64-c.features.size()*categoryRowHeight()));}
@@ -731,14 +745,14 @@ case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case
         if(existing!=null){windows.remove(existing);windows.add(existing);return;}
         windows.add(new FloatingWindow(id));rebuildWidgets();
     }
-    private boolean featureOn(String id){return switch(id){case "hud"->OrbHudClient.config.enabled;case "esp"->OrbHudClient.config.esp.enabled;
+    private boolean featureOn(String id){return switch(id){case "hud"->OrbHudClient.config.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled;case "motionblur"->OrbHudClient.config.motionBlur.enabled;case "esp"->OrbHudClient.config.esp.enabled;
 // #if CHEAT
 case "leap"->OrbHudClient.config.leap.enabled;
 // #endif
 default->AdventureFeatures.enabled(id);};}
     private void featureClick(String id){
         if(Set.of("fishing","hollows","corpses").contains(id)){AdventureFeatures.toggle(id);return;}
-        switch(id){case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
+        switch(id){case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
 // #if CHEAT
 case "leap"->{OrbHudClient.config.leap.enabled=!OrbHudClient.config.leap.enabled;ManualLeap.cancel();}
 // #endif

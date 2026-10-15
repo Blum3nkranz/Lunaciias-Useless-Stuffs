@@ -34,6 +34,7 @@ public final class OrbHudClient implements ClientModInitializer {
         dev.sanctuaryorbs.fontengine.FontRuntime.init();
         EspRenderer.init();
         NvgUiRenderer.init();
+        MotionBlur.init();
         var category=KeyMapping.Category.register(id("settings"));
         var openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.settings",
             GLFW.GLFW_KEY_RIGHT_SHIFT,category));
@@ -96,7 +97,7 @@ public final class OrbHudClient implements ClientModInitializer {
 // #if CHEAT
 ManualLeap.cancel();
 // #endif
-AdventureFeatures.cancel(); config = OrbConfig.load(); OrbRenderer.reset(); CustomEsp.invalidate(); GlobalFonts.reload();return 1; }))
+AdventureFeatures.cancel(); config = OrbConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); GlobalFonts.reload();return 1; }))
             .then(literal("status").executes(ctx -> {
                 var status=UiText.of("lus.status",config.enabled,preview,onSkyblock(),STATE.fresh(System.currentTimeMillis()),active());
                 ctx.getSource().sendFeedback(status);
@@ -106,7 +107,7 @@ AdventureFeatures.cancel(); config = OrbConfig.load(); OrbRenderer.reset(); Cust
             dispatcher.register(literal("orbhud").executes(ctx->{openSettings=true;return 1;}).redirect(command));
         });
     }
-    private static void reset() { DiscoveryChat.reset();AdventureFeatures.disconnect();
+    private static void reset() { MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
 // #if CHEAT
 ManualLeap.reset();
 // #endif

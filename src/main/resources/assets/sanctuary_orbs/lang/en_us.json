@@ -462,5 +462,16 @@
   "corpses.type.vanguard.local_coords": "Vanguard Corpse · Show coordinates in chat",
   "esp.coordinate_warning": "Use coordinate sending cautiously for common mobs!",
   "discovery.found_count": "Found %s mobs",
-  "fishing.visual_only": "Fishing visuals only"
+  "fishing.visual_only": "Fishing visuals only",
+  "scoreboard.title": "Scoreboard",
+  "scoreboard.enabled": "Scoreboard",
+  "scoreboard.hide_date": "Hide date",
+  "scoreboard.hide_server_id": "Hide server ID",
+  "scoreboard.replace_ip": "Replace server IP",
+  "scoreboard.server_ip": "Server IP",
+  "motionblur.title": "Motion Blur",
+  "motionblur.enabled": "Motion Blur",
+  "motionblur.strength": "Strength",
+  "notifications.duration.scoreboard": "Message notification duration",
+  "notifications.duration.motionblur": "Message notification duration"
 }

@@ -1,0 +1,54 @@
+allprojects {
+    afterEvaluate { p ->
+        if (p.plugins.hasPlugin('net.fabricmc.fabric-loom')) {
+            def smokeDir = "work/visual-${p.version}/run"
+            p.sourceSets.create('smoke') {
+                java.srcDir 'tools/visual-smoke/java'
+                resources.srcDir 'tools/visual-smoke/resources'
+                compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+            }
+            p.loom.mods.clear()
+            p.loom.mods { lus_visual_smoke { sourceSet p.sourceSets.smoke } }
+            p.loom.runs.client {
+                runDir smokeDir
+                if (p.hasProperty('uiOnly')) vmArg '-Dlus.smoke.uiOnly=true'
+                programArgs '--assetsDir', 'D:/skb 高版本/.minecraft/assets', '--assetIndex', '30', '--width', '1100', '--height', '740'
+            }
+            p.tasks.register('stagePixelSmokeJar', Copy) {
+                dependsOn p.tasks.named('jar')
+                from p.tasks.named('jar').flatMap { it.archiveFile }
+                into p.file("${smokeDir}/mods")
+            }
+            // Always run before launch, including when the runtime JAR is up to date.
+            // Only the isolated fixture's options.txt is touched.
+            p.tasks.register('silencePixelSmokeClient') {
+                doLast {
+                    def fixtureConfig = p.file("${smokeDir}/config/sanctuary-orbs.json")
+                    fixtureConfig.parentFile.mkdirs()
+                    fixtureConfig.setText('{"orbScale":0.9,"esp":{"depthCheck":false},"fishing":{"autoFish":true},"leap":{"enabled":true},"hollows":{"enabled":true}}','UTF-8')
+                    def legitConfig = p.file("${smokeDir}/config/lus-legit.json")
+                    if (legitConfig.exists()) legitConfig.delete()
+                    def options = p.file("${smokeDir}/options.txt")
+                    options.parentFile.mkdirs()
+                    def lines = options.exists() ? options.readLines('UTF-8') : []
+                    lines.removeAll { it.startsWith('soundCategory_master:') }
+                    lines.add('soundCategory_master:0.0')
+                    lines.removeAll { it.startsWith('pauseOnLostFocus:') }
+                    lines.add('pauseOnLostFocus:false')
+                    options.setText(lines.join('\n')+'\n','UTF-8')
+                }
+            }
+            p.tasks.named('runClient').configure {
+                dependsOn p.tasks.named('smokeClasses'), p.tasks.named('stagePixelSmokeJar'), p.tasks.named('silencePixelSmokeClient')
+                classpath += p.sourceSets.smoke.output
+                classpath = classpath.filter { f ->
+                    !(f.absolutePath.replace('\\','/').contains('/classes/java/main') ||
+                      f.absolutePath.replace('\\','/').contains('/resources/main') ||
+                      f.name.startsWith('modernui-core-') || f.name.startsWith('arc3d-') ||
+                      f.name.startsWith('lwjgl-nanovg-'))
+                }
+            }
+            p.tasks.matching { it.name == 'downloadAssets' }.configureEach { enabled = false }
+        }
+    }
+}

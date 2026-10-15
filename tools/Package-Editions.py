@@ -1,4 +1,4 @@
-"""Package the two tested 0.9.8 editions and their complete corresponding source.
+"""Package the two tested 0.9.9 editions and their complete corresponding source.
 
 Run both Gradle builds and their isolated smoke fixtures first. Git's index is the
 source allow-list: local game data, credentials, Wiki data and past releases are
@@ -14,20 +14,20 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.9.8"
+VERSION = "0.9.9"
 OUT = ROOT / "output" / f"lus-{VERSION}"
 OUT.mkdir(parents=True, exist_ok=True)
 summary = {"version": VERSION, "minecraft": "26.1.2", "java": 25,
-           "live_server_tested": False, "devonian_retested": False, "editions": {}}
+           "live_server_tested": False, "devonian_retested": True, "editions": {}}
 assets = []
 for edition, tests, checks, marker, fixture in [
-    ("cheat", 204, 254, "LUS_PIXEL_SMOKE_COMPLETE", "pixel-hud"),
-    ("legit", 147, 102, "LUS_EDITION_SMOKE_COMPLETE", "edition"),
+    ("cheat", 211, 256, "LUS_PIXEL_SMOKE_COMPLETE", "pixel-hud"),
+    ("legit", 154, 102, "LUS_EDITION_SMOKE_COMPLETE", "edition"),
 ]:
     version = f"{VERSION}-{edition}+26.1.2"
     build = ROOT / "build" / edition
     jar = build / "libs" / f"lunaciias-useless-stuffs-{version}.jar"
-    log = (ROOT / "work" / f"native-098-{edition}.log").read_text(encoding="utf-8", errors="replace")
+    log = (ROOT / "work" / f"native-099-{edition}.log").read_text(encoding="utf-8", errors="replace")
     assert f"{marker} checks={checks}" in log and "SMOKE_FAILED" not in log
     totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
     for path in (build / "test-results/test").glob("TEST-*.xml"):
@@ -52,9 +52,16 @@ for edition, tests, checks, marker, fixture in [
             fishing = final.read("dev/sanctuaryorbs/FishingHelper.class")
             for symbol in (b"useItem", b"setDown", b"setXRot", b"setYRot", b"FishingCycle", b"scheduleOptional"):
                 assert symbol not in fishing, symbol
+    visual_log=(ROOT / "work" / f"visual-099-{edition}{'-devonian' if edition=='cheat' else ''}.log").read_text(encoding="utf-8",errors="replace")
+    assert "LUS_VISUAL_SMOKE_COMPLETE checks=32" in visual_log and "SMOKE_FAILED" not in visual_log
+    visual_jar=ROOT / "work" / f"visual-{version}" / "run/mods" / jar.name
+    with zipfile.ZipFile(jar) as final,zipfile.ZipFile(visual_jar) as tested_visual:
+        assert set(final.namelist())==set(tested_visual.namelist())
+        for name in final.namelist():
+            assert final.read(name)==tested_visual.read(name), name
     shutil.copy2(jar, OUT / jar.name)
     assets.append(OUT / jar.name)
-    summary["editions"][edition] = {"junit": totals, "native_checks": checks,
+    summary["editions"][edition] = {"junit": totals, "native_checks": checks, "visual_checks":32,
         "sha256": hashlib.sha256(jar.read_bytes()).hexdigest()}
 
 source = OUT / f"lunaciias-useless-stuffs-source-v{VERSION}.zip"

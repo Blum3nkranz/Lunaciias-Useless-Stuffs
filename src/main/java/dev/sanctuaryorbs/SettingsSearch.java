@@ -9,6 +9,8 @@ public final class SettingsSearch {
     public record Entry(String section,String key,EspConfig.Rule rule,String extra) {}
     public static List<Entry> entries(OrbConfig config) {
         var entries=new ArrayList<Entry>();
+        for(String key:List.of("title","enabled","hide_date","hide_server_id","replace_ip","server_ip"))entries.add(new Entry("scoreboard","scoreboard."+key,null,"计分板 日期 服务器 IP scoreboard date server id"));
+        for(String key:List.of("title","enabled","strength"))entries.add(new Entry("motionblur","motionblur."+key,null,"动态模糊 运动模糊 motion blur strength"));
         for(String id:NotificationConfig.MODULES)entries.add(new Entry(id,"notifications.duration."+id,null,"通知 时长 notification duration seconds"));
         entries.add(new Entry("clickgui","notifications.limit",null,"通知 数量 上限 notification maximum limit"));
         for(String key:List.of("title","enabled","binding","auto","status","reel_delay","recast_delay","hotspots","hotspot_color","big_mobs","big_alerts","big.send_coords","big.coords_channel","big.local_coords","big_color","lotus_jumpers","jumper_color","jump","move","rotate","lotus_keep_jump"))entries.add(new Entry("fishing","fishing."+key,null,BuildEdition.CHEAT?"钓鱼 自动钓鱼 Fishing Auto Fish Lotus Atoll":"钓鱼 Fishing Lotus Atoll"));

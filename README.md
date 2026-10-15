@@ -14,4 +14,6 @@
 | Mineshaft 尸体定位 / Mineshaft Corpses | 支持 | 目标进入视野且无遮挡才报告 |
 | 界面优化 / Optimizations | 支持 | 支持 |
 | 全局字体 / Global Fonts | 支持 | 支持 |
+| 计分板 / Scoreboard | 隐藏日期、服务器 ID，修改服务器 IP | 隐藏日期、服务器 ID，修改服务器 IP |
+| 动态模糊 / Motion Blur | 支持 | 支持 |
 | ClickGUI | 支持 | 支持 |

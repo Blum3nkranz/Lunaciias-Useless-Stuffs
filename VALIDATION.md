@@ -1,3 +1,16 @@
+# 0.9.9 shared visual modules and animated orb rims
+
+- Cheat: 211 JUnit tests; Legit: 154. New cases cover independent date/server-ID filtering, footer-only IP replacement, unchanged unrelated components, defaults/config round trips, bilingual search, rim movement bounds, custom border colors and the existing 20 Hz cache limit.
+- Existing packaged-client regression: Cheat 256 checks, Legit 102 checks. Separate new-feature fixtures pass 32 checks per edition, including Cheat with Devonian 1.34.9 and Legit without Devonian.
+- Both UI layouts and both languages expose the new settings; actual pointer input toggles each module. An offline client scoreboard exercises the production sidebar Mixin and verifies that hidden header/IP strings disappear while its original server score entries remain unchanged.
+- Native GPU fixture: first red frame stays red, 50% blending with a blue frame produces approximately (127,0,127); reset and resize discard history. In-world checks cover active rendering before the HUD, GUI pause/resume, zero strength, resource reload, disable and disconnect. Runtime screenshots were inspected.
+- The reported HUD font-size bug was withdrawn by the user. No font-size behavior was changed; actual rendered glyph-pixel growth from 50% to 200% was confirmed both with and without Devonian.
+- Rim drift reuses the existing cached raster and animation switch. No image-generation assets or extra draw calls were added. Motion Blur uses two full-resolution reusable color targets, one blend pass and a GPU copy per active frame; this is not a measured FPS/performance claim.
+- Scoreboard recognition targets the supplied SkyBlock date/ID header and Hypixel address footer, not arbitrary scoreboard rows. The wiki Display disambiguation page (revision 817363, snapshot 2026-10-14) only links to the vanilla scoreboard; the concrete header format is based on the user's screenshot, not asserted as a Wiki specification.
+- Tests launch with fixture master volume zero; normal client volume is untouched. No Hypixel login or live-server testing. Release notes contain only the user's two new-feature lines; the retracted font bug is omitted.
+
+---
+
 # 0.9.8 Cheat / Legit editions
 
 - Cheat: 204 JUnit tests; Legit: 147 JUnit tests. No failures, errors or skipped tests. Tests specific to removed features are excluded from the Legit compilation; shared config, fonts, HUD, ESP and messaging tests remain.

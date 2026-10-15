@@ -1,4 +1,4 @@
-# Third-party notices for LUS 0.9.8
+# Third-party notices for LUS 0.9.9
 
 The combined 0.9.8 distribution is licensed under GPL-3.0-only (LICENSE).
 Existing independently authored LUS code retains its original MIT grant (LICENSE-MIT).
@@ -143,3 +143,14 @@ as a recoverable .jar.disabled backup; existing font files/configuration remain.
 LUS 0.8.1: StandardFontSet retains the routed collection and tries the selected
 script font before fallback when baking compatibility glyphs. This fixes
 callers of Font.prepareText that bypass the shaped-text renderer.
+
+## Motion Blur (0.9.9)
+
+The temporal blend shader/algorithm is adapted from Noryea's motionblur-fabric,
+https://github.com/Noryea/motionblur-fabric at commit
+bf73386fe24932b9e09a973fa459be82f2ef1843 (1.21-fabric), GPL-3.0.
+Copyright remains with Noryea and upstream contributors. The upstream license is
+included at licenses/motionblur-fabric-GPL-3.0.txt. LUS replaces the Satin/legacy
+post-chain integration with native Minecraft 26.1.2 GPU passes, two reusable frame
+targets, configurable strength, world-only rendering and explicit history reset.
+No upstream configuration or command framework is bundled.

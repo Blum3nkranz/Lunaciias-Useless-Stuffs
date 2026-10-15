@@ -1,0 +1,69 @@
+package dev.sanctuaryorbs;
+
+import java.util.Optional;
+import java.util.OptionalInt;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.*;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import org.lwjgl.system.MemoryStack;
+
+/** Noryea's temporal frame blend, adapted to the native 26.1.2 GPU API.
+ * Reference: motionblur-fabric bf73386fe24932b9e09a973fa459be82f2ef1843 (GPL-3.0).
+ * World-only: executed before the GUI; history never contains text or menus.
+ */
+public final class MotionBlur {
+    private static RenderPipeline pipeline;
+    private static TextureTarget history,scratch;
+    private static GpuBuffer uniform;
+    private static Object world;
+    private static boolean seeded;
+    private static long lastFrame;
+    public static void init(){
+        pipeline=RenderPipelines.register(RenderPipeline.builder().withLocation(OrbHudClient.id("pipeline/motion_blur"))
+            .withVertexShader("core/screenquad").withFragmentShader(OrbHudClient.id("core/motion_blur"))
+            .withSampler("InSampler").withSampler("HistorySampler").withUniform("BlurSettings",UniformType.UNIFORM_BUFFER)
+            .withVertexFormat(DefaultVertexFormat.EMPTY,VertexFormat.Mode.TRIANGLES).withCull(false)
+            .withDepthStencilState(Optional.empty()).withColorTargetState(ColorTargetState.DEFAULT).build());
+    }
+    public static void reset(){
+        if(history!=null)history.destroyBuffers();if(scratch!=null)scratch.destroyBuffers();if(uniform!=null)uniform.close();
+        history=null;scratch=null;uniform=null;world=null;seeded=false;lastFrame=0;
+    }
+    public static void render(boolean renderLevel){
+        var mc=Minecraft.getInstance();var config=OrbHudClient.config;
+        if(config==null||!config.motionBlur.enabled||config.motionBlur.factor()==0||!renderLevel||mc.level==null||mc.player==null||mc.screen!=null||mc.getOverlay()!=null){if(history!=null)reset();return;}
+        if(world!=mc.level){reset();world=mc.level;}
+        apply(mc.getMainRenderTarget(),config.motionBlur.factor());
+    }
+    static void apply(RenderTarget target,float factor){
+        long now=System.nanoTime();
+        if(history==null||history.width!=target.width||history.height!=target.height){
+            var currentWorld=world;reset();world=currentWorld;history=new TextureTarget("LUS blur history",target.width,target.height,false);
+            scratch=new TextureTarget("LUS blur blend",target.width,target.height,false);
+            uniform=RenderSystem.getDevice().createBuffer(()->"LUS blur strength",GpuBuffer.USAGE_UNIFORM|GpuBuffer.USAGE_COPY_DST,16);
+        }
+        if(now-lastFrame>500_000_000L)seeded=false;lastFrame=now;
+        blend(target,factor);
+    }
+    // Package-visible for deterministic GPU fixture checks, including first-frame and resize reset.
+    static void blend(RenderTarget target,float factor){
+        var encoder=RenderSystem.getDevice().createCommandEncoder();
+        if(!seeded){encoder.copyTextureToTexture(target.getColorTexture(),history.getColorTexture(),0,0,0,0,0,target.width,target.height);seeded=true;return;}
+        try(var stack=MemoryStack.stackPush()){
+            var data=stack.calloc(16);data.putFloat(0,factor);encoder.writeToBuffer(uniform.slice(),data);
+        }
+        try(var pass=encoder.createRenderPass(()->"LUS motion blur",scratch.getColorTextureView(),OptionalInt.empty())){
+            pass.setPipeline(pipeline);var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+            pass.bindTexture("InSampler",target.getColorTextureView(),sampler);pass.bindTexture("HistorySampler",history.getColorTextureView(),sampler);
+            pass.setUniform("BlurSettings",uniform);pass.draw(0,3);
+        }
+        encoder.copyTextureToTexture(scratch.getColorTexture(),target.getColorTexture(),0,0,0,0,0,target.width,target.height);
+        var old=history;history=scratch;scratch=old;
+    }
+    private MotionBlur(){}
+}

@@ -22,7 +22,9 @@
     "ChatFontSizeMixin",
     "ChatInputSizeMixin",
     "TooltipFontSizeMixin",
-    "FontLineHeightMixin"
+    "FontLineHeightMixin",
+    "ScoreboardMixin",
+    "MotionBlurMixin"
   ],
   "injectors": {
     "defaultRequire": 1

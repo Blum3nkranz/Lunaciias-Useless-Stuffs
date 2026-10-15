@@ -19,6 +19,13 @@ public final class HdHudArt {
     private static void orb(PixelArt.Canvas c,int width,int height,int d,double cx,double cy,double scale,boolean mana,boolean split,double base,double total,double vitality,double phase,Skin p,HudOptions.Palette palette,HudStyle style,HudOptions.Layout layout){
         int[] colors=palette.atlasColors();
         double radius=42-layout.borderWidth();
+        // Smooth, independently seeded drift instead of fresh random values each frame.
+        // Calculate the moving arc centres once per cached frame, not once per pixel.
+        double seed=style.ordinal()*1.79+(mana?4.13:.71);
+        double flowA=phase*.24+Math.sin(phase*.11+seed)*.7+seed;
+        double flowB=-phase*.15+Math.sin(phase*.08+seed+2)*.8+seed+2.4;
+        double flowC=phase*.10+Math.sin(phase*.17+seed+4)*.5+seed+4.7;
+        double track=Math.max(radius,40);
         int x1=Math.max(0,(int)Math.floor(width/2+cx-42*scale)),x2=Math.min(width,(int)Math.ceil(width/2+cx+42*scale));
         int y1=Math.max(0,(int)Math.floor(height+cy-42*scale)),y2=Math.min(height,(int)Math.ceil(height+cy+42*scale));
         for(int y=y1;y<y2;y++)for(int x=x1;x<x2;x++){
@@ -37,6 +44,12 @@ public final class HdHudArt {
                 };
                 if(r2<41*41&&r2>=40*40&&accent)color=p.accent;
                 if(layout.borderColor()!=0)color=layout.borderColor()|0xff000000;
+                if(r2>=track*track&&(r2<41*41||layout.borderWidth()<2)){
+                    double angle=Math.atan2(ly,lx);
+                    double glow=Math.max(arc(angle,flowA,.52),Math.max(.8*arc(angle,flowB,.36),.6*arc(angle,flowC,.24)));
+                    int tint=layout.borderColor()==0?p.accent:layout.borderColor()|0xff000000;
+                    color=mix(color,mix(tint,0xffffffff,.22*glow),glow*.88);
+                }
             }else{
                 boolean right=split&&lx>=0;double bottom=right?vitality:base,top=right?vitality:total;
                 double wave=Math.round(Math.sin(lx*.13+phase)*.7),line=radius-top*radius*2+wave;
@@ -51,6 +64,10 @@ public final class HdHudArt {
             }
             rect(c,d,x,y,1,1,color);
         }
+    }
+    private static double arc(double angle,double center,double width){
+        double distance=Math.abs(Math.IEEEremainder(angle-center,Math.PI*2));
+        double t=Math.max(0,1-distance/width);return t*t*(3-2*t);
     }
     private static int liquid(int color,int kind,double x,double y,double phase){
         // Reuse the original liquid's veining, broad currents and spherical shading,

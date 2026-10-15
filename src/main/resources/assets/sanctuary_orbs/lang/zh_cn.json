@@ -462,5 +462,16 @@
   "corpses.type.vanguard.local_coords": "Vanguard Corpse · 发现时在聊天框显示坐标",
   "esp.coordinate_warning": "常见怪物慎用发送坐标！",
   "discovery.found_count": "发现 %s 只",
-  "fishing.visual_only": "仅显示钓鱼提示"
+  "fishing.visual_only": "仅显示钓鱼提示",
+  "scoreboard.title": "计分板",
+  "scoreboard.enabled": "计分板",
+  "scoreboard.hide_date": "隐藏日期",
+  "scoreboard.hide_server_id": "隐藏服务器 ID",
+  "scoreboard.replace_ip": "修改服务器 IP",
+  "scoreboard.server_ip": "服务器 IP",
+  "motionblur.title": "动态模糊",
+  "motionblur.enabled": "动态模糊",
+  "motionblur.strength": "强度",
+  "notifications.duration.scoreboard": "消息通知时长",
+  "notifications.duration.motionblur": "消息通知时长"
 }
