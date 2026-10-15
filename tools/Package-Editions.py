@@ -22,7 +22,7 @@ summary = {"version": VERSION, "minecraft": "26.1.2", "java": 25,
 assets = []
 for edition, tests, checks, marker, fixture in [
     ("cheat", 204, 254, "LUS_PIXEL_SMOKE_COMPLETE", "pixel-hud"),
-    ("legit", 147, 76, "LUS_EDITION_SMOKE_COMPLETE", "edition"),
+    ("legit", 147, 89, "LUS_EDITION_SMOKE_COMPLETE", "edition"),
 ]:
     version = f"{VERSION}-{edition}+26.1.2"
     build = ROOT / "build" / edition

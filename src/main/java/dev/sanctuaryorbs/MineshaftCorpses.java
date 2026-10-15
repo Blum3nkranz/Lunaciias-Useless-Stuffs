@@ -20,13 +20,14 @@ public final class MineshaftCorpses {
         for(var entity:mc.level.entitiesForRendering())if(entity instanceof ArmorStand stand){
             var type=CorpseIdentity.identify(AdventureFeatures.itemId(stand.getItemBySlot(EquipmentSlot.HEAD)));
             if(type!=null){
+                if(!BuildEdition.CHEAT&&!CorpseVisibility.visible(mc,stand))continue;
                 boolean first=corpses.observe(stand.getUUID(),type.helmet,stand.getX(),stand.getY(),stand.getZ());
                 var target=config.types.get(type.name());
                 if(first&&target.enabled)AdventureFeatures.message("corpses.found",UiText.of(type.key()).getString());
                 var discovery=target.effectiveDiscovery(config.discovery);
                 if(target.enabled&&(discovery.sendCoordinates||discovery.localCoordinates))
                     DiscoveryChat.found(new DiscoveryMessages.Key(target,stand.getUUID()),()->target.effectiveDiscovery(config.discovery),UiText.of(type.key()).getString(),stand.getBlockX(),stand.getBlockY(),stand.getBlockZ(),
-                        ()->OrbHudClient.config.corpses==config&&config.enabled&&target.enabled&&active&&AdventureLocation.is("mineshaft")&&stand.isAlive()&&mc.level!=null&&mc.level.getEntity(stand.getId())==stand&&CorpseIdentity.identify(AdventureFeatures.itemId(stand.getItemBySlot(EquipmentSlot.HEAD)))==type);
+                        ()->OrbHudClient.config.corpses==config&&config.enabled&&target.enabled&&active&&AdventureLocation.is("mineshaft")&&stand.isAlive()&&mc.level!=null&&mc.level.getEntity(stand.getId())==stand&&CorpseIdentity.identify(AdventureFeatures.itemId(stand.getItemBySlot(EquipmentSlot.HEAD)))==type&&(BuildEdition.CHEAT||CorpseVisibility.visible(mc,stand)));
             }
         }
         corpses.finish(mc.level::hasChunk);

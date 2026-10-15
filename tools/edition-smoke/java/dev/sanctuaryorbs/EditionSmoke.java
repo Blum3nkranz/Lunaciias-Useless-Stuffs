@@ -15,6 +15,10 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /** Runs only against the packaged Legit JAR, in an offline muted fixture. */
 public final class EditionSmoke implements ClientModInitializer {
+    public static final List<String> localMessages=new ArrayList<>(),commands=new ArrayList<>();
+    net.minecraft.world.entity.decoration.ArmorStand corpse;
+    net.minecraft.world.phys.Vec3 corpseFront,corpseBehind;
+    final List<net.minecraft.core.BlockPos> wall=new ArrayList<>();
     interface Step { boolean run() throws Exception; }
     interface Action { void run() throws Exception; }
     final ArrayDeque<Step> steps=new ArrayDeque<>();
@@ -81,6 +85,7 @@ public final class EditionSmoke implements ClientModInitializer {
             check(CustomEsp.targets().size()==1,"Custom ESP still finds loaded entities");
         });
         action(()->shot("legit-world-esp.png"));
+        corpseVisibilityChecks();
         action(()->{
             mc.disconnectFromWorld(Component.empty());});
         action(()->{check(CustomEsp.targets().isEmpty(),"disconnect clears ESP after client-thread reset");
@@ -91,4 +96,57 @@ public final class EditionSmoke implements ClientModInitializer {
             catch(Throwable e){System.err.println("LUS_EDITION_SMOKE_FAILED");e.printStackTrace();try{Files.writeString(out.resolve("result.txt"),"FAIL "+e);}catch(Exception ignored){}mc.stop();}
         });
     }
+    void corpseVisibilityChecks(){
+        action(()->{
+            OrbHudClient.config.esp.enabled=false;CustomEsp.tick(mc);OrbHudClient.config.fishing.enabled=false;
+            AdventureLocation.update("SkyBlock","mineshaft","edition-visibility-fixture");AdventureFeatures.tick(mc);
+            DiscoveryChat.begin(mc);NotificationHud.clear();localMessages.clear();commands.clear();
+            mc.player.setYRot(0);mc.player.yRotO=0;mc.player.setXRot(0);mc.player.xRotO=0;
+            corpseFront=mc.player.position().add(0,0,6);corpseBehind=mc.player.position().add(0,0,-6);
+            corpse=new net.minecraft.world.entity.decoration.ArmorStand(mc.level,corpseBehind.x,corpseBehind.y,corpseBehind.z);corpse.setId(-29810);
+            var helmet=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET);
+            var tag=new net.minecraft.nbt.CompoundTag();tag.putString("id",CorpseIdentity.LAPIS.helmet);
+            helmet.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,net.minecraft.world.item.component.CustomData.of(tag));
+            corpse.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,helmet);mc.level.addEntity(corpse);
+            var config=OrbHudClient.config.corpses;config.enabled=true;config.discovery.localCoordinates=true;config.discovery.sendCoordinates=true;
+        });
+        action(()->{
+            check(!CorpseVisibility.visible(mc,corpse),"corpse behind camera is not visible");
+            check(MineshaftCorpses.waypoints().isEmpty()&&localMessages.isEmpty()&&commands.isEmpty(),"behind-camera corpse creates no marker or coordinate report");
+            check(((NotificationStack)staticField(NotificationHud.class,"STACK")).frames(System.nanoTime()).isEmpty(),"no hidden-corpse toast");
+            corpse.setPos(corpseFront);
+            var origin=net.minecraft.core.BlockPos.containing(mc.player.position().add(0,0,3));
+            for(int dx=-2;dx<=2;dx++)for(int dy=0;dy<=3;dy++){
+                var at=origin.offset(dx,dy,0);wall.add(at);mc.level.setBlock(at,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
+            }
+        });
+        action(()->{
+            check(!CorpseVisibility.visible(mc,corpse),"front corpse behind solid wall is not visible");
+            check(MineshaftCorpses.waypoints().isEmpty()&&localMessages.isEmpty()&&commands.isEmpty(),"wall prevents discovery and both outputs");
+            for(var at:wall)mc.level.setBlock(at,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
+        });
+        action(()->{
+            check(CorpseVisibility.visible(mc,corpse),"front corpse becomes visible after removing wall");
+            check(MineshaftCorpses.waypoints().size()==1,"visible corpse is located");
+            check(localMessages.size()==1&&commands.size()==1,"visible corpse reports once locally and to channel sink");
+            check(((NotificationStack)staticField(NotificationHud.class,"STACK")).frames(System.nanoTime()).size()==1,"visible corpse has one discovery toast");
+            corpse.setPos(corpseBehind);
+        });
+        action(()->{
+            check(localMessages.size()==1&&commands.size()==1,"turning out of view does not repeat reports");
+            DiscoveryChat.reset();DiscoveryChat.begin(mc);localMessages.clear();commands.clear();
+            corpse.setPos(corpseFront);for(int i=0;i<5;i++)MineshaftCorpses.tick(mc);
+            corpse.setPos(corpseBehind);
+            DiscoveryChat.messages.tick(System.nanoTime(),commands::add);
+            check(commands.isEmpty(),"queued corpse coordinates cancelled if target leaves view before delivery");
+            corpse.setPos(corpseFront);
+        });
+        action(()->{
+            check(commands.size()==1&&localMessages.size()==1,"reappearing corpse can deliver cancelled network output without duplicating local report");
+            mc.setScreen(new LusScreen("corpses",null,false,""));
+            check(!CorpseVisibility.visible(mc,corpse),"covered game view does not count as seeing a corpse");
+            mc.setScreen(null);OrbHudClient.config.corpses.enabled=false;DiscoveryChat.reset();
+        });
+    }
+
 }

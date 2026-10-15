@@ -18,12 +18,13 @@ Minecraft **26.1.2 / Fabric / Java 25** 客户端模组，版本 **0.9.8**。
 | 钓鱼热点、大型海怪提示、Lotus Jumper 显示 | 保留 | 保留，仅显示 |
 | Quick Leap | 保留 | 不打包 |
 | Crystal Hollows 扫描/路标 | 保留 | 不打包 |
-| Mineshaft 尸体定位 | 保留 | 保留 |
+| Mineshaft 尸体定位 | 保留 | 进入视野且无遮挡后才报告 |
 
 Legit 是本项目的功能裁剪版本名称，不表示获得服务器官方认证。这里的深度限制只针对 Custom ESP，其他保留功能沿用现有行为。
 
 - Cheat 配置：`config/sanctuary-orbs.json`，兼容原版 LUS。
 - Legit 配置：`config/lus-legit.json`。首次启动且独立配置不存在时，从旧配置导入可用设置；不改写 Cheat 配置。不导入已移除功能，ESP 穿墙值强制关闭。
+- Legit 尸体必须位于当前相机视锥内，且头部或躯干采样点通过方块遮挡检测，才记为发现、提示或输出坐标；排队发送前再次检查。已实际看见的历史坐标仍按原逻辑保留，换矿井或断线清空。
 - 两个版本的功能名、搜索、快捷键和通知时长设置与可用功能保持一致。Legit 隐藏移除功能后为空的 Dungeon 分类，其他分类顺序不变。
 - Minecraft 26.1.2、Java 25、Fabric Loader >= 0.19.5、Fabric API >= 0.155.3。Hypixel Mod API 随包提供。内嵌字体引擎，不与 Modern UI 同时安装。
 
