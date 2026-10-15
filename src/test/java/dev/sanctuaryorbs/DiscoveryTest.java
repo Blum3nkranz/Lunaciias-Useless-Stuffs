@@ -67,25 +67,24 @@ class DiscoveryTest {
     }
     @Test void fishingAndCorpseOldConfigsGainDisabledOutputsWithoutLosingStyles()throws Exception{
         var path=dir.resolve("old-adventure.json");Files.writeString(path,"{\"fishing\":{\"bigAlerts\":false,\"bigColor\":123},\"corpses\":{\"enabled\":true,\"types\":{\"LAPIS\":{\"enabled\":false,\"color\":456}}}}");
-        var c=OrbConfig.load(path);assertFalse(c.fishing.bigAlerts);assertEquals(123,c.fishing.bigColor);assertFalse(c.fishing.bigDiscovery.sendCoordinates);assertFalse(c.fishing.bigDiscovery.localCoordinates);
+        var c=OrbConfig.load(path);assertTrue(c.fishing.hotspots);
         assertTrue(c.corpses.enabled);assertFalse(c.corpses.discovery.sendCoordinates);assertFalse(c.corpses.discovery.localCoordinates);
         assertFalse(c.corpses.types.get("LAPIS").enabled);assertEquals(456,c.corpses.types.get("LAPIS").color);
         for(var type:CorpseIdentity.values()){var mark=c.corpses.types.get(type.name());assertFalse(mark.discoveryOverride);assertNotNull(mark.discovery);assertSame(c.corpses.discovery,mark.effectiveDiscovery(c.corpses.discovery));}
     }
     @Test void corpseTypeOverridesAndFishingOutputsPersistIndependently()throws Exception{
-        var c=new OrbConfig();c.fishing.bigDiscovery.sendCoordinates=true;c.fishing.bigDiscovery.channel=DiscoveryConfig.Channel.ALL;
+        var c=new OrbConfig();
         c.corpses.discovery.localCoordinates=true;c.corpses.discovery.sendCoordinates=true;c.corpses.discovery.channel=DiscoveryConfig.Channel.PARTY;
         var lapis=c.corpses.types.get("LAPIS");lapis.discoveryOverride=true;lapis.discovery.channel=DiscoveryConfig.Channel.COOP;
         assertFalse(lapis.effectiveDiscovery(c.corpses.discovery).sendCoordinates);assertFalse(lapis.effectiveDiscovery(c.corpses.discovery).localCoordinates);
         var path=dir.resolve("new-adventure.json");c.save(path);var saved=OrbConfig.load(path);
-        assertTrue(saved.fishing.bigDiscovery.sendCoordinates);assertEquals(DiscoveryConfig.Channel.ALL,saved.fishing.bigDiscovery.channel);assertFalse(saved.fishing.bigDiscovery.localCoordinates);
         var restored=saved.corpses.types.get("LAPIS");assertTrue(restored.discoveryOverride);assertEquals(DiscoveryConfig.Channel.COOP,restored.discovery.channel);
         assertTrue(saved.corpses.types.get("UMBER").effectiveDiscovery(saved.corpses.discovery).localCoordinates);
         restored.discoveryOverride=false;assertTrue(restored.effectiveDiscovery(saved.corpses.discovery).sendCoordinates);assertEquals(DiscoveryConfig.Channel.COOP,restored.discovery.channel);
     }
     @Test void adventureCoordinateSearchFindsGlobalsAndCorpseOverrides(){
         var c=new OrbConfig();
-        for(String query:List.of("大型海怪 发送频道","sea creature channel","尸体 自动发送坐标","corpse local coordinates","Vanguard channel"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
+        for(String query:List.of("尸体 自动发送坐标","corpse local coordinates","Vanguard channel"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
         assertTrue(SettingsSearch.find(c,"Vanguard channel").stream().anyMatch(e->e.key().equals("corpses.type.vanguard.discovery_override")));
         assertFalse(SettingsSearch.entries(c).stream().anyMatch(e->e.key().equals("corpses.type.vanguard.send_coords")));
         c.corpses.types.get("VANGUARD").discoveryOverride=true;

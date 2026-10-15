@@ -77,6 +77,22 @@ public final class HudPainter {
         // Keep the level centred in its compact tab when its font size changes.
         if(options.experience())scaledText(text,Integer.toString(d.level),width/2-81,height-29,.7,18,sizes.level,0xffefdbb4);
     }
+    /** The movable path keeps the original glyph metrics; only component origins change. */
+    public static void paintText(Text text,boolean numbers,Data d,HudOptions options,HudTextSettings sizes,HudLayout layout){
+        double s=layout.orbScale();
+        if(layout.enabled(HudComponent.HEALTH)){
+            var r=layout.bounds(HudComponent.HEALTH);double x=r.x()+42*s,cy=r.y()+layout.defensePadding()+42*s;
+            defenseText(text,x,cy,s,d.defense,sizes);
+            if(numbers){valueText(text,x,cy,s,d.life,0xffffe5dc,0xffb6b3bd,sizes.life,sizes.lifeMax,true,43,39);scaledText(text,"+"+NUM.format(d.shield),x,cy-9*s,.65*s,37*s,sizes.shield,0xffffffff);}
+        }
+        if(numbers&&layout.enabled(HudComponent.MANA)){
+            var r=layout.bounds(HudComponent.MANA);double x=r.x()+42*s,cy=r.y()+42*s,manaX=options.vitality()?x-13*s:x;
+            valueText(text,manaX,cy,s,d.mana,0xffb2cfff,0xffc2bcc5,sizes.mana,sizes.manaMax,false,options.vitality()?21:43,options.vitality()?21:39);
+            if(options.vitality())valueText(text,x+13*s,cy,s,d.vitality,0xffd7a09e,0xffc2bcc5,sizes.vitality,sizes.vitalityMax,false,21,21);
+            if(options.overflow())scaledText(text,"+"+NUM.format(d.overflow),manaX,cy-9*s,.6*s,(options.vitality()?21:37)*s,sizes.overflow,0xff4cf3ed);
+        }
+        if(layout.enabled(HudComponent.EXPERIENCE)){var r=layout.bounds(HudComponent.EXPERIENCE);scaledText(text,Integer.toString(d.level),r.x()+13,r.y()+3,.7,18,sizes.level,0xffefdbb4);}
+    }
     private static void defenseText(Text text,double x,double cy,double s,double defense,HudTextSettings sizes){
         if(!sizes.showDefense&&!sizes.showReduction)return;
         String value=sizes.showDefense?NUM.format(defense)+" DEF":"";

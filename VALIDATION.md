@@ -1,3 +1,15 @@
+# 0.9.10 movable HUD, Inventory HUD and targeted optimizations
+
+- Final JUnit suites: Cheat 256 tests; Legit 203 tests. Zero failures, errors or skipped tests. Coverage includes component selection, independent/manual and automatic layout, opacity, themed experience bar, message offsets, equipment/pet identity separation, retained observations, HOTSPOT-only fishing, scan scheduling and notification layout caching.
+- Final packaged-client runs: Cheat 216 checks with Devonian and NoammAddons; Legit 193 checks without either. The fixtures exercise actual GUI input, HUD movement, item rendering, equipment/pet snapshots, both settings layouts and languages, HOTSPOT markers, scoped ESP invalidation and notification cache refresh. Both fixture master volumes are set to zero before startup; the normal client's volume is unchanged.
+- Final release JAR entries are identical to the JAR entries loaded by those fixtures. Removed automatic-fishing implementation classes, test harness classes and the wiki corpus are absent from both runtime JARs.
+- Equipment and pet observations are retained for the current JVM across world changes, disconnects and account/profile/environment switches. Contexts remain isolated; actual server observations may update the selected pet or occupied equipment slots. This is not disk persistence across game restarts.
+- Raster-only benchmark (300 measured samples after 100 warmup samples): static liquid with animated rim falls from 687.2 to 76.5 microseconds median; animated liquid falls from 672.8 to 522.9 microseconds median. Pixel equivalence is asserted. These timings exclude GPU upload and do not establish an in-game FPS improvement. The existing single HUD atlas remains in use.
+- Crystal Hollows job creation, retries and dirty-chunk handling now share the scan tick budget. Section palette checks are cached and invalidated by chunk updates; existing source pattern fixtures still pass. Notification text layout is reused during animation, and unrelated settings no longer invalidate ESP matching.
+- No Hypixel login, live-server acceptance test or multiplayer FPS benchmark was performed. The release description contains only the user's supplied changelog; detailed validation files are not uploaded as release assets.
+
+---
+
 # 0.9.9 shared visual modules and animated orb rims
 
 - Cheat: 211 JUnit tests; Legit: 154. New cases cover independent date/server-ID filtering, footer-only IP replacement, unchanged unrelated components, defaults/config round trips, bilingual search, rim movement bounds, custom border colors and the existing 20 Hz cache limit.

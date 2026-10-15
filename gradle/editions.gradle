@@ -8,7 +8,7 @@ version = project.version.toString().replace('+', "-${edition}+")
 
 def cheatFiles = ['ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
                   'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java',
-                  'FishingCycle.java', 'HollowsPacketMixin.java', 'FishingPacketMixin.java', 'LeapScreenMixin.java'] as Set
+                  'HollowsPacketMixin.java', 'LeapScreenMixin.java'] as Set
 def cheatTests = ['AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java',
                   'NotificationRevisionTest.java', 'Regression092Test.java'] as Set
 def preprocess = { String text ->
@@ -56,12 +56,12 @@ tasks.named('processResources').configure {
         def metadata = new groovy.json.JsonSlurper().parse(metadataFile, 'UTF-8')
         metadata.name = "Lunaciia's Useless Stuffs (${edition.capitalize()})"
         metadata.custom = [lusEdition: edition]
-        metadata.description = lusCheat ? 'Full LUS edition: HUD, ESP, fishing, Quick Leap, Crystal Hollows, corpses and fonts.' : 'Reduced LUS edition: HUD, depth-tested Custom ESP, fishing visuals, corpses and fonts. No auto fishing, Quick Leap or Crystal Hollows scanner.'
+        metadata.description = lusCheat ? 'Full LUS edition: HUD, ESP, HOTSPOT, Quick Leap, Crystal Hollows, corpses and fonts.' : 'Reduced LUS edition: HUD, depth-tested Custom ESP, HOTSPOT markers, corpses and fonts. No Quick Leap or Crystal Hollows scanner.'
         metadataFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
         if (!lusCheat) {
             def mixinsFile = new File(root, 'lus.mixins.json')
             def mixins = new groovy.json.JsonSlurper().parse(mixinsFile, 'UTF-8')
-            mixins.client.removeAll { it in ['HollowsPacketMixin','FishingPacketMixin','LeapScreenMixin'] }
+            mixins.client.removeAll { it in ['HollowsPacketMixin','LeapScreenMixin'] }
             mixinsFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
         }
     }

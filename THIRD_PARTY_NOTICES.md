@@ -1,7 +1,25 @@
-# Third-party notices for LUS 0.9.9
+# Third-party notices for LUS 0.9.10
 
 The combined 0.9.8 distribution is licensed under GPL-3.0-only (LICENSE).
 Existing independently authored LUS code retains its original MIT grant (LICENSE-MIT).
+
+## HUD editor and inventory presentation (0.9.10)
+
+NoammAddons HUD editor interaction was inspected as a behavioral reference
+(Noamm9 and contributors, CC0-1.0). The installed 1.3.0+26.1.2 Cheat JAR inspected
+has SHA256 4132f92993981b7791f5480136f0d8d2846534b66bb8e8031f3023b88fae15e8.
+LUS implements its own normalized placements, group dragging and marquee selection;
+no Noamm HUD editor source or artwork is bundled.
+
+schrumboHUD 1.4.1+26.1, https://github.com/schrumbo/schrumboHUD (AGPL-3.0),
+was an appearance/behavior reference for the three inventory rows. LUS uses its
+own native GUI/item rendering implementation and does not copy or bundle
+schrumboHUD's renderer, PiP implementation, schimgui or other AGPL code.
+
+The optional rarity bridge calls the user's already-installed Devonian 1.34.9
+(Synnerz and contributors, GPL-3.0) or NoammAddons 1.3.0 (CC0-1.0). Neither mod
+nor any of its code/artwork is embedded in LUS. Their own configuration controls
+their rarity style; LUS only selects one enabled provider per item.
 
 ## Edition scope (0.9.8)
 
@@ -17,9 +35,7 @@ Legit. No upstream license or copyright notice has been removed.
 - SkyDiao, Copyright (c) 2026 Super_Shadiao, MIT.
   https://github.com/SuperShadiao/skydiao
   Fixed source commit: 7a0776fb219f200852f15da0d6796b8ca574e02e, branch 26.1.2.
-  Complete notice: licenses/SkyDiao-MIT.txt. Adapted AutoFishListener,
-  AbstractFishingListener, FishingHotSpotListener, FishingBigMobRenderListener,
-  LotusAtollHelper, E2AMappingListener, CrystalHollowHelperListener and
+  Complete notice: licenses/SkyDiao-MIT.txt. Adapted FishingHotSpotListener, CrystalHollowHelperListener and
   MineshaftHelperListener. StatusManager, BasicListener's location/lifecycle
   callbacks, InputSimulator and ToolList's item-ID
   accessor were consulted only for necessary behavior. Changes: client-tick
@@ -49,6 +65,22 @@ Legit. No upstream license or copyright notice has been removed.
 Corresponding LUS source/build scripts are in lunaciias-useless-stuffs-source-v0.9.8.zip.
 Neither SkyDiao nor Skyblocker nor NEU is a runtime dependency. The Wiki corpus
 is separate reference data and is excluded from both release archives.
+
+## Passive equipment and pet HUD observations
+
+EquipmentPetData / EquipmentPetCache adapt the menu-column and pet-observation
+rules from Skyblocker and its contributors, LGPL-3.0, fixed source commit
+64fd061b9eee19cdd2392d3baf96ef780acc6435 (v6.10.4+26.1.2):
+SkyBlockEquipmentUpdater.java, PetCache.java, SkyblockInventoryScreen.java,
+tabhud/widget/PetWidget.java and utils/Utils.java.
+https://github.com/SkyblockerMod/Skyblocker/tree/64fd061b9eee19cdd2392d3baf96ef780acc6435
+Complete LGPL notice: licenses/Skyblocker-LGPL-3.0.txt; GPL terms: LICENSE.
+These adaptations are distributed in the combined GPL-3.0-only work as permitted
+by LGPL section 2(b). Changes: passive client-tick observations, complete item
+component snapshots, explicit unknown/empty states, session-only identity/realm
+isolation and no optimistic menu-click selection. No Skyblocker runtime, automatic
+/profileid command, NEU repository download, pet experience tables or Networth
+library are included. Missing item icons remain unknown until observed in a menu.
 
 ## Previously integrated screen adapters
 

@@ -45,10 +45,21 @@ class NotificationRevisionTest {
         var path=dir.resolve("config.json");Files.writeString(path,"{\"orbGap\":25}");var c=OrbConfig.load(path);
         assertEquals(25,c.orbGap);assertEquals(3,c.notifications.maxVisible);
         for(var module:NotificationConfig.MODULES)assertEquals(10,c.notifications.duration(module));
-        c.notifications.seconds.put("fishing",17);c.notifications.maxVisible=2;c.save(path);c=OrbConfig.load(path);assertEquals(17,c.notifications.duration("fishing"));assertEquals(2,c.notifications.maxVisible);
-        for(String query:List.of("钓鱼 通知","Fishing duration","通知 数量","ESP notification"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
+        c.notifications.seconds.put("clickgui",17);c.notifications.maxVisible=2;c.save(path);c=OrbConfig.load(path);assertEquals(17,c.notifications.duration("fishing"));assertEquals(2,c.notifications.maxVisible);
+        for(String query:List.of("全局 通知","global duration","通知 数量"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
         Files.writeString(path,"{\"notifications\":{\"maxVisible\":99,\"seconds\":{\"fishing\":null,\"esp\":0,\"hollows\":100}}}");
-        c=OrbConfig.load(path);assertEquals(7,c.notifications.maxVisible);assertEquals(10,c.notifications.duration("fishing"));assertEquals(1,c.notifications.duration("esp"));assertEquals(60,c.notifications.duration("hollows"));
+        c=OrbConfig.load(path);assertEquals(7,c.notifications.maxVisible);assertEquals(10,c.notifications.duration("fishing"));assertEquals(10,c.notifications.duration("esp"));assertEquals(10,c.notifications.duration("hollows"));
+    }
+    @Test void clickGuiDurationControlsAllModulesAndKeepsToggleAndPinnedRules(){
+        var c=new NotificationConfig();c.seconds.put("clickgui",4);c.seconds.put("fishing",30);
+        for(String id:NotificationConfig.MODULES){
+            var stack=new NotificationStack();stack.message(id,c.duration(id)*1_000_000_000L,0);
+            assertFalse(stack.frames(3_900_000_000L).isEmpty(),id);
+            assertTrue(stack.frames(4_000_000_000L).isEmpty(),id);
+        }
+        var matches=SettingsSearch.entries(new OrbConfig()).stream().filter(e->e.key().startsWith("notifications.duration.")).toList();
+        assertEquals(1,matches.size());assertEquals("clickgui",matches.getFirst().section());
+        var stack=new NotificationStack();stack.push("toggle",true,0);assertTrue(stack.frames(2_000_000_000L).isEmpty());
     }
     @Test void overlappingFiltersCountIndependentlyWithoutChangingStylePriority(){
         var c=new EspConfig();for(String name:List.of("Zombie","Zombie King")){var r=new EspConfig.Rule();r.name=r.nameContains=name;c.rules.add(r);}

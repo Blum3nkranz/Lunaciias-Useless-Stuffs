@@ -9,11 +9,11 @@ public final class SettingsSearch {
     public record Entry(String section,String key,EspConfig.Rule rule,String extra) {}
     public static List<Entry> entries(OrbConfig config) {
         var entries=new ArrayList<Entry>();
-        for(String key:List.of("title","enabled","hide_date","hide_server_id","replace_ip","server_ip"))entries.add(new Entry("scoreboard","scoreboard."+key,null,"计分板 日期 服务器 IP scoreboard date server id"));
+        for(String key:List.of("title","enabled","hide_date","hide_server_id","replace_ip","server_ip","replace_title","custom_title"))entries.add(new Entry("scoreboard","scoreboard."+key,null,"计分板 标题 第一行 日期 服务器 IP scoreboard title SKYBLOCK date server id"));
         for(String key:List.of("title","enabled","strength"))entries.add(new Entry("motionblur","motionblur."+key,null,"动态模糊 运动模糊 motion blur strength"));
-        for(String id:NotificationConfig.MODULES)entries.add(new Entry(id,"notifications.duration."+id,null,"通知 时长 notification duration seconds"));
+        entries.add(new Entry("clickgui","notifications.duration.clickgui",null,"通知 时长 全局 notification duration seconds global"));
         entries.add(new Entry("clickgui","notifications.limit",null,"通知 数量 上限 notification maximum limit"));
-        for(String key:List.of("title","enabled","binding","auto","status","reel_delay","recast_delay","hotspots","hotspot_color","big_mobs","big_alerts","big.send_coords","big.coords_channel","big.local_coords","big_color","lotus_jumpers","jumper_color","jump","move","rotate","lotus_keep_jump"))entries.add(new Entry("fishing","fishing."+key,null,BuildEdition.CHEAT?"钓鱼 自动钓鱼 Fishing Auto Fish Lotus Atoll":"钓鱼 Fishing Lotus Atoll"));
+        for(String key:List.of("title","enabled","binding","status","hotspots","hotspot_color"))entries.add(new Entry("fishing","fishing."+key,null,"钓鱼 热点 Fishing HOTSPOT"));
 // #if CHEAT
         for(String key:List.of("title","enabled","binding","tracers","distance","coordinates","repeat_lobby","rescan","send_coords","coords_channel","local_coords"))entries.add(new Entry("hollows","hollows."+key,null,"水晶洞窟 Crystal Hollows"));
         for(var type:HollowsPatterns.Type.values()){
@@ -27,7 +27,9 @@ public final class SettingsSearch {
             for(String suffix:List.of("",".enabled",".color",".discovery_override"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()+(suffix.equals(".discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
             if(config.corpses.types.get(type.name()).discoveryOverride)for(String suffix:List.of(".send_coords",".coords_channel",".local_coords"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()));
         }
-        for(String key:List.of("hud.gap","hud.border_width","hud.color.border","hud.border_theme"))entries.add(new Entry("hud",key,null,"资源球 Resource Orb HUD"));
+        for(String key:List.of("hud.opacity","hud.border_width","hud.color.border","hud.border_theme","hud.editor"))entries.add(new Entry("hud",key,null,"资源球 透明度 调整组件位置 移动 HUD opacity position editor"));
+        for(String key:List.of("enabled","color","theme","opacity","overall_opacity","size","equipment"))entries.add(new Entry("hud","hud.inventory."+key,null,"背包 盔甲 饰品 宠物 Inventory HUD Armor Pet Equipment"));
+        for(String key:List.of("enabled","color","theme","opacity","size"))entries.add(new Entry("hud","hud.hotbar."+key,null,"快捷栏 物品栏 替代 Hotbar replacement"));
         for(String key:List.of("lus.feature","orbhud.enabled","lus.style","orbhud.numbers","orbhud.animate","orbhud.vanilla","lus.size","orbhud.preview","hud.life_enabled","hud.mana_enabled","hud.overflow","hud.vitality","hud.color.life","hud.color.shield","hud.color.mana","hud.color.overflow","hud.color.vitality","hud.experience","hud.color.experience"))entries.add(new Entry("hud",key,null,""));
         for(String key:List.of("hud.defense","hud.reduction","hud.text.defense","hud.text.reduction","hud.text.life","hud.text.life_max",
             "hud.text.shield","hud.text.mana","hud.text.mana_max","hud.text.overflow","hud.text.vitality","hud.text.vitality_max","hud.text.level"))
@@ -50,7 +52,7 @@ public final class SettingsSearch {
             if(rule.simpleMode){entries.add(new Entry("esp","esp.name_contains",rule,rule.name+" "+rule.nameContains));entries.add(new Entry("esp","esp.max_distance",rule,rule.name+" 距离 范围 distance range"));}
             else conditions(entries,rule,rule.condition,0);
         }
-        entries.removeIf(e->!BuildEdition.feature(e.section())||!BuildEdition.CHEAT&&Set.of("esp.through_walls","fishing.auto","fishing.reel_delay","fishing.recast_delay","fishing.jump","fishing.move","fishing.rotate","fishing.lotus_keep_jump").contains(e.key()));
+        entries.removeIf(e->!BuildEdition.feature(e.section())||!BuildEdition.CHEAT&&e.key().equals("esp.through_walls"));
         return entries;
     }
     private static void conditions(List<Entry> entries,EspConfig.Rule rule,EspCondition node,int depth) {

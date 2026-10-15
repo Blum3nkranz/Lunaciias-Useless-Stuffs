@@ -35,6 +35,9 @@ public class LusScreen extends Screen {
     private boolean resizingWindow;
     private double dragOffsetX,dragOffsetY;
     private UiTheme.FlatButton dropdownDone;
+    private UiTheme.FlatButton hudEditorButton;
+    private String restoredSearch="";
+    private boolean focusRevealed;
     private net.minecraft.client.KeyMapping captureKey;
     private UiTheme.FlatButton captureButton;
     private String draftChinese,draftLatin,fontStatus="";private boolean applyingFonts;
@@ -65,13 +68,16 @@ public class LusScreen extends Screen {
         contentX=left+side+12;contentWidth=panelWidth-side-24;
         navHeight=FontSizing.height(20);
         initSidebar();
-        search=new UiTheme.RoundedEditBox(font,contentX,top+32+FontSizing.extraHeight()/2,contentWidth,FontSizing.height(20),UiText.of("ui.search"));search.setMaxLength(120);search.setHint(UiText.of("ui.search"));addRenderableWidget(search);
+        int searchY=top+32+FontSizing.extraHeight()/2;
+        initEditorButton(contentX,searchY,FontSizing.height(20));
+        search=new UiTheme.RoundedEditBox(font,contentX+28,searchY,contentWidth-28,FontSizing.height(20),UiText.of("ui.search"));search.setMaxLength(120);search.setHint(UiText.of("ui.search"));search.setValue(restoredSearch);addRenderableWidget(search);
         int extra=blocks?56:0;
         rows=addRenderableWidget(new Rows(contentX,top+60+FontSizing.extraHeight()*2+extra,contentWidth,panelHeight-72-FontSizing.extraHeight()*2-extra));
         search.setResponder(s->{cancelDrag();populate();});
         if(blocks){ConditionModules.root(rule);selectedGroup=rule.condition;}
         populate();rows.setScrollAmount(savedScroll);
-        if(!focusKey.isEmpty())rows.reveal(focusKey);
+        if(!focusRevealed&&!focusKey.isEmpty())rows.reveal(focusKey);
+        focusRevealed=true;
     }
     private final class SidebarGroup {
         final String key;final List<UiTheme.FlatButton> items=new ArrayList<>();
@@ -131,7 +137,7 @@ public class LusScreen extends Screen {
         if(total>available&&available>0){int h=Math.max(12,(int)(available*available/total));int y=sidebarTop()+(int)(sidebarScroll/(total-available)*(available-h));NvgUi.rect(g,left+side-4,y,left+side-2,y+h,UiTheme.MUTED);}
     }
     private void navigate(Screen screen){
-        savedScroll=rows.scrollAmount();OrbHudClient.config.save();
+        restoredSearch=search.getValue();savedScroll=rows.scrollAmount();OrbHudClient.config.save();
         if(!dropdownLayout&&OrbHudClient.config.clickGui.style==ClickGuiConfig.Style.SIDEBAR&&screen instanceof LusScreen next){
             next.motion=new UiMotion(System.nanoTime()-UiMotion.OPEN);
             next.foldedSidebar.addAll(foldedSidebar);next.sidebarScroll=sidebarScroll;
@@ -140,6 +146,14 @@ public class LusScreen extends Screen {
         minecraft.setScreen(screen);
     }
     private static UiTheme.FlatButton flat(String key,Runnable action){return new UiTheme.FlatButton(UiText.of(key),action);}
+    private void initEditorButton(int x,int y,int height){
+        hudEditorButton=new UiTheme.FlatButton(Component.literal("↔"),this::openHudEditor);
+        hudEditorButton.setRectangle(22,height,x,y);hudEditorButton.setTooltip(Tooltip.create(UiText.of("hud.editor")));addRenderableWidget(hudEditorButton);
+    }
+    private void openHudEditor(){
+        restoredSearch=search.getValue();savedScroll=rows.scrollAmount();rememberWindows();
+        OrbHudClient.config.save();minecraft.setScreen(new HudEditorScreen(this));
+    }
     private static Component state(boolean on){return UiText.of(on?"lus.on":"lus.off");}
     private void changed(){CustomEsp.invalidate();}
     private void refresh(){savedScroll=rows.scrollAmount();rememberWindows();populate();rows.setScrollAmount(savedScroll);}
@@ -181,7 +195,7 @@ case "corpses"->corpses();
 // #if CHEAT
 case "leap"->leap();
 // #endif
-case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}if(rule==null)notificationDuration(id);}
+case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}}
     private void notificationDuration(String id){
         if(!NotificationConfig.MODULES.contains(id))return;
         var c=OrbHudClient.config.notifications;
@@ -198,38 +212,11 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     }
     private void fishing(){
         var c=OrbHudClient.config.fishing;
-        toggle("fishing.enabled",()->c.enabled,()->{c.enabled=!c.enabled;FishingHelper.pause();});
+        toggle("fishing.enabled",()->c.enabled,()->{c.enabled=!c.enabled;FishingHelper.reset();});
         bindingSetting("fishing.binding","key.sanctuary_orbs.fishing");
         liveStatus("fishing.status",FishingHelper::status);
-// #if CHEAT
-        toggle("fishing.auto",()->c.autoFish,()->{c.autoFish=!c.autoFish;FishingHelper.pause();});
-// #endif
-// #if CHEAT
-        milliseconds("fishing.reel_delay",()->c.reelDelayMs,v->c.reelDelayMs=v);
-// #endif
-// #if CHEAT
-        milliseconds("fishing.recast_delay",()->c.recastDelayMs,v->c.recastDelayMs=v);
-// #endif
-        toggle("fishing.hotspots",()->c.hotspots,()->c.hotspots=!c.hotspots);
+        toggle("fishing.hotspots",()->c.hotspots,()->{c.hotspots=!c.hotspots;FishingHelper.reset();});
         colorSetting("fishing.hotspot_color",c.hotspotColor,v->c.hotspotColor=v);
-        toggle("fishing.big_mobs",()->c.bigMobs,()->c.bigMobs=!c.bigMobs);
-        toggle("fishing.big_alerts",()->c.bigAlerts,()->c.bigAlerts=!c.bigAlerts);
-        discoverySettings("fishing.big",c.bigDiscovery);
-        colorSetting("fishing.big_color",c.bigColor,v->c.bigColor=v);
-        toggle("fishing.lotus_jumpers",()->c.lotusJumpers,()->c.lotusJumpers=!c.lotusJumpers);
-        colorSetting("fishing.jumper_color",c.jumperColor,v->c.jumperColor=v);
-// #if CHEAT
-        toggle("fishing.jump",()->c.jump,()->c.jump=!c.jump);
-// #endif
-// #if CHEAT
-        toggle("fishing.move",()->c.move,()->c.move=!c.move);
-// #endif
-// #if CHEAT
-        toggle("fishing.rotate",()->c.rotate,()->c.rotate=!c.rotate);
-// #endif
-// #if CHEAT
-        toggle("fishing.lotus_keep_jump",()->c.lotusKeepJump,()->c.lotusKeepJump=!c.lotusKeepJump);
-// #endif
     }
 // #if CHEAT
     private void hollows(){
@@ -275,6 +262,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         var limit=new Slider(1,7,()->OrbHudClient.config.notifications.maxVisible,v->OrbHudClient.config.notifications.maxVisible=(int)Math.round(v),v->""+Math.round(v));limit.keyboardStep=1;
         limit.setTooltip(Tooltip.create(UiText.of("notifications.limit_hint")));
         rows.add("notifications.limit",UiText.of("notifications.limit"),List.of(limit));
+        notificationDuration("clickgui");
         rows.heading("clickgui.title");
         bindingSetting("clickgui.binding","key.sanctuary_orbs.settings");
         rows.add("clickgui.style",UiText.of("clickgui.style"),List.of(flat(c.style.key(),()->{
@@ -315,8 +303,10 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("orbhud.animate",()->c.animate,()->c.animate=!c.animate);
         toggle("orbhud.vanilla",()->c.hideVanillaBars,()->c.hideVanillaBars=!c.hideVanillaBars);
         rows.add("lus.size",UiText.of("lus.size"),List.of(new Slider(.65,1.25,()->c.orbScale,v->c.orbScale=Math.round(v*100)/100d,v->Math.round(v*100)+"%")));
-        pixelSetting("hud.gap",80,()->c.orbGap,v->c.orbGap=v);
+        percentSetting("hud.opacity",0,1,()->c.orbOpacity,v->c.orbOpacity=v);
         pixelSetting("hud.border_width",8,()->c.orbBorderWidth,v->c.orbBorderWidth=v);
+        rows.add("hud.editor",null,List.of(flat("hud.editor",this::openHudEditor)));
+        inventorySettings();
         rows.heading("ui.group.hud_text");
         rows.note("hud.text.hint");
         textSize("hud.text.defense",()->c.hudText.defense,v->c.hudText.defense=v);
@@ -332,6 +322,27 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         textSize("hud.text.level",()->c.hudText.level,v->c.hudText.level=v);
         var preview=flat(OrbHudClient.preview?"lus.preview.stop":"lus.preview.start",()->{OrbHudClient.preview=!OrbHudClient.preview;if(OrbHudClient.preview)c.enabled=true;onClose();});
         preview.active=minecraft.player!=null;rows.add("orbhud.preview",UiText.of("orbhud.preview"),List.of(preview));
+    }
+    private void inventorySettings(){
+        var c=OrbHudClient.config.inventoryHud;
+        rows.heading("hud.inventory.title");
+        toggle("hud.inventory.enabled",()->c.enabled,()->c.enabled=!c.enabled);
+        colorSetting("hud.inventory.color",c.inventoryColor==0?OrbHudClient.config.clickGui.accent:c.inventoryColor,v->c.inventoryColor=v);
+        rows.add("hud.inventory.theme",null,List.of(flat("hud.inventory.theme",()->{c.inventoryColor=0;refresh();})));
+        percentSetting("hud.inventory.opacity",0,1,()->c.inventoryOpacity,v->c.inventoryOpacity=v);
+        percentSetting("hud.inventory.overall_opacity",0,1,()->c.inventoryOverallOpacity,v->c.inventoryOverallOpacity=v);
+        percentSetting("hud.inventory.size",.5,2,()->c.inventoryScale,v->c.inventoryScale=v);
+        toggle("hud.inventory.equipment",()->c.equipment,()->c.equipment=!c.equipment);
+        rows.heading("hud.hotbar.title");
+        toggle("hud.hotbar.enabled",()->c.replaceHotbar,()->c.replaceHotbar=!c.replaceHotbar);
+        colorSetting("hud.hotbar.color",c.hotbarColor==0?OrbHudClient.config.clickGui.accent:c.hotbarColor,v->c.hotbarColor=v);
+        rows.add("hud.hotbar.theme",null,List.of(flat("hud.hotbar.theme",()->{c.hotbarColor=0;refresh();})));
+        percentSetting("hud.hotbar.opacity",0,1,()->c.hotbarOpacity,v->c.hotbarOpacity=v);
+        percentSetting("hud.hotbar.size",.5,2,()->c.hotbarScale,v->c.hotbarScale=v);
+    }
+    private void percentSetting(String key,double min,double max,DoubleSupplier getter,DoubleConsumer setter){
+        var slider=new Slider(min,max,getter,v->setter.accept(Math.round(v*100)/100d),v->Math.round(v*100)+"%");slider.keyboardStep=.01;
+        rows.add(key,UiText.of(key),List.of(slider));
     }
     private void pixelSetting(String key,double max,DoubleSupplier getter,DoubleConsumer setter){
         var slider=new Slider(0,max,getter,v->setter.accept(Math.round(v)),v->Math.round(v)+" px");slider.keyboardStep=1;
@@ -375,10 +386,16 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     private void scoreboard(){
         var c=OrbHudClient.config.scoreboard;
         toggle("scoreboard.enabled",()->c.enabled,()->c.enabled=!c.enabled);
+        toggle("scoreboard.replace_title",()->c.replaceTitle,()->c.replaceTitle=!c.replaceTitle);
+        rows.add("scoreboard.custom_title",UiText.of("scoreboard.custom_title"),List.of(scoreboardInput(c.customTitle,s->c.customTitle=s,"scoreboard.custom_title")));
         toggle("scoreboard.hide_date",()->c.hideDate,()->c.hideDate=!c.hideDate);
         toggle("scoreboard.hide_server_id",()->c.hideServerId,()->c.hideServerId=!c.hideServerId);
         toggle("scoreboard.replace_ip",()->c.replaceIp,()->c.replaceIp=!c.replaceIp);
-        rows.add("scoreboard.server_ip",UiText.of("scoreboard.server_ip"),List.of(input(c.serverIp,80,s->true,s->c.serverIp=s,"scoreboard.server_ip")));
+        rows.add("scoreboard.server_ip",UiText.of("scoreboard.server_ip"),List.of(scoreboardInput(c.serverIp,s->c.serverIp=s,"scoreboard.server_ip")));
+    }
+    private EditBox scoreboardInput(String value,Consumer<String> setter,String key){
+        var box=input(value,ScoreboardConfig.MAX_TEXT_LENGTH,s->true,setter,key);
+        box.setTooltip(Tooltip.create(UiText.of("scoreboard.format_hint")));return box;
     }
     private void motionBlur(){
         var c=OrbHudClient.config.motionBlur;
@@ -466,14 +483,15 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("esp.rule_enabled",()->rule.enabled,()->rule.enabled=!rule.enabled);
         var color=new UiTheme.FlatButton(Component.literal(rule.color),()->navigate(new ColorPickerScreen(this,rule)));color.swatch=rule.argb();
         rows.add("esp.color",UiText.of("esp.color"),List.of(color));
-        rows.add("esp.width",UiText.of("esp.width"),List.of(new Slider(1,10,()->rule.width,v->rule.width=Math.round(v*10)/10f,v->String.format(Locale.ROOT,"%.1f px",v))));
+        var thickness=new Slider(1,10,()->rule.width,v->rule.width=Math.round(v*10)/10f,v->String.format(Locale.ROOT,"%.1f px",v));thickness.onChange=this::changed;
+        rows.add("esp.width",UiText.of("esp.width"),List.of(thickness));
         toggle("esp.tracer",()->rule.tracer,()->rule.tracer=!rule.tracer);
         discoveryOverride("esp",()->rule.discoveryOverride,()->rule.discoveryOverride=!rule.discoveryOverride);
         if(rule.discoveryOverride)discoverySettings("esp",rule.discovery);
         toggle("esp.simple",()->rule.simpleMode,()->{rule.simpleMode=!rule.simpleMode;refresh();});
         if(rule.simpleMode){
             rows.add("esp.name_contains",UiText.of("esp.name_contains"),List.of(input(rule.nameContains,128,s->true,s->rule.nameContains=s,"esp.name_contains")));
-            var range=new Slider(1,256,()->rule.maxDistance,v->rule.maxDistance=Math.round(v),v->Math.round(v)+" m");range.keyboardStep=1;
+            var range=new Slider(1,256,()->rule.maxDistance,v->rule.maxDistance=Math.round(v),v->Math.round(v)+" m");range.keyboardStep=1;range.onChange=this::changed;
             rows.add("esp.max_distance",UiText.of("esp.max_distance"),List.of(range));
         }
         var editBlocks=flat("ui.open_blocks",()->navigate(new LusScreen("esp",rule,true,"")));
@@ -483,20 +501,20 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows.add("",null,List.of(flat("esp.delete_rule",()->{OrbHudClient.config.esp.rules.remove(rule);changed();navigate(new LusScreen("esp",null,false,""));})));
     }
     private void discoveryOverride(String prefix,BooleanSupplier value,Runnable change){
-        var button=new UiTheme.ToggleButton(value,()->{change.run();changed();refresh();OrbHudClient.config.save();NotificationHud.show(prefix+".discovery_override",value.getAsBoolean());});
+        var button=new UiTheme.ToggleButton(value,()->{change.run();refresh();OrbHudClient.config.save();NotificationHud.show(prefix+".discovery_override",value.getAsBoolean());});
         rows.add(prefix+".discovery_override",UiText.of("discovery.override"),List.of(button));
     }
     private void discoverySettings(String prefix,DiscoveryConfig config){
         if(prefix.equals("esp"))rows.warning("esp.coordinate_warning");
-        var send=new UiTheme.ToggleButton(()->config.sendCoordinates,()->{config.sendCoordinates=!config.sendCoordinates;changed();NotificationHud.show(prefix+".send_coords",config.sendCoordinates);});
+        var send=new UiTheme.ToggleButton(()->config.sendCoordinates,()->{config.sendCoordinates=!config.sendCoordinates;NotificationHud.show(prefix+".send_coords",config.sendCoordinates);});
         rows.add(prefix+".send_coords",UiText.of("discovery.send"),List.of(send));
         var channel=new UiTheme.FlatButton(UiText.of(config.channel.key()),()->{config.channel=config.channel.next();refresh();});
         rows.add(prefix+".coords_channel",UiText.of("discovery.channel"),List.of(channel));
-        var local=new UiTheme.ToggleButton(()->config.localCoordinates,()->{config.localCoordinates=!config.localCoordinates;changed();NotificationHud.show(prefix+".local_coords",config.localCoordinates);});
+        var local=new UiTheme.ToggleButton(()->config.localCoordinates,()->{config.localCoordinates=!config.localCoordinates;NotificationHud.show(prefix+".local_coords",config.localCoordinates);});
         rows.add(prefix+".local_coords",UiText.of("discovery.local"),List.of(local));
     }
     private void toggle(String key,BooleanSupplier value,Runnable action){
-        var b=new UiTheme.ToggleButton(value,()->{action.run();changed();OrbHudClient.config.save();
+        var b=new UiTheme.ToggleButton(value,()->{action.run();if(key.startsWith("esp."))changed();OrbHudClient.config.save();
             if(!key.equals("esp.enabled")){
                 String title=UiText.of(key.equals("orbhud.enabled")?"lus.feature":key.equals("leap.enabled")?"leap.title":key).getString();
                 if(rule!=null)title=rule.name+" · "+title;
@@ -525,7 +543,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     }
     private EditBox input(String initial,int max,Predicate<String> valid,Consumer<String> setter,String key){
         var box=new UiTheme.RoundedEditBox(font,140,20,UiText.of(key));box.setMaxLength(max);box.setValue(initial==null?"":initial);
-        box.setResponder(s->{boolean ok=valid.test(s);box.setTextColor(ok?UiTheme.TEXT:0xffff8888);box.setTooltip(ok?null:Tooltip.create(UiText.of("ui.invalid_draft")));if(ok){setter.accept(s);changed();}});
+        box.setResponder(s->{boolean ok=valid.test(s);box.setTextColor(ok?UiTheme.TEXT:0xffff8888);box.setTooltip(ok?null:Tooltip.create(UiText.of("ui.invalid_draft")));if(ok){setter.accept(s);if(key.startsWith("esp."))changed();}});
         return box;
     }
     private void buildBlocks(EspCondition original,EspCondition parent,int depth){
@@ -683,9 +701,11 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     }
     private void initDropdown(){
         contentWidth=Math.min(420,width-16);contentX=(width-contentWidth)/2;
-        int searchWidth=Math.min(250,width-92);
-        search=new UiTheme.RoundedEditBox(font,(width-searchWidth-64)/2,height-30,searchWidth,22,UiText.of("ui.search"));
-        search.setHint(UiText.of("ui.search"));search.setMaxLength(120);addRenderableWidget(search);
+        int searchWidth=Math.min(250,width-120);
+        int searchX=(width-searchWidth-92)/2+28;
+        initEditorButton(searchX-28,height-30,22);
+        search=new UiTheme.RoundedEditBox(font,searchX,height-30,searchWidth,22,UiText.of("ui.search"));
+        search.setHint(UiText.of("ui.search"));search.setMaxLength(120);search.setValue(restoredSearch);addRenderableWidget(search);
         dropdownDone=flat("lus.done",this::onClose);dropdownDone.setRectangle(58,22,search.getRight()+6,height-30);addRenderableWidget(dropdownDone);
         rows=addRenderableWidget(new Rows(contentX,16,contentWidth,height-56));
         if(categories.isEmpty()){
@@ -710,7 +730,9 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         dropdownInitialized=true;
         for(var w:windows){clampWindow(w);w.list=addRenderableWidget(new Rows(w.x+5,w.y+27,w.w-10,w.h-33));}
         search.setResponder(s->{rememberWindows();populate();});populate();
-        if(!focusKey.isEmpty())for(var w:windows)if(w.section.equals(section))w.list.reveal(focusKey);
+        rows.setScrollAmount(savedScroll);
+        if(!focusRevealed&&!focusKey.isEmpty())for(var w:windows)if(w.section.equals(section))w.list.reveal(focusKey);
+        focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
     private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur").contains(id);}
@@ -758,12 +780,13 @@ case "leap"->{OrbHudClient.config.leap.enabled=!OrbHudClient.config.leap.enabled
 // #endif
 default->{openWindow(id);return;}}
         if(!id.equals("esp"))NotificationHud.show(sectionKey(id),featureOn(id));
-        changed();OrbHudClient.config.save();
+        OrbHudClient.config.save();
     }
     private boolean dropdownClick(MouseButtonEvent e,boolean doubleClick){
         if(!search.getValue().isBlank())return super.mouseClicked(e,doubleClick);
         if(search.isMouseOver(e.x(),e.y())){setFocused(search);return search.mouseClicked(e,doubleClick);}
         if(dropdownDone.isMouseOver(e.x(),e.y()))return dropdownDone.mouseClicked(e,doubleClick);
+        if(hudEditorButton.isMouseOver(e.x(),e.y()))return hudEditorButton.mouseClicked(e,doubleClick);
         for(int i=windows.size()-1;i>=0;i--){var w=windows.get(i);if(!hit(e.x(),e.y(),w.x,w.y,w.w,w.h))continue;
             if(!w.motion.interactive(System.nanoTime()))return true;
             windows.remove(w);windows.add(w);setFocused(w.list);
@@ -856,7 +879,7 @@ default->{openWindow(id);return;}}
                 }finally{g.pose().popMatrix();UiOpacity.restore(alpha);}
             }
         }
-        g.nextStratum();search.extractRenderState(g,mx,my,delta);dropdownDone.extractRenderState(g,mx,my,delta);
+        g.nextStratum();hudEditorButton.extractRenderState(g,mx,my,delta);search.extractRenderState(g,mx,my,delta);dropdownDone.extractRenderState(g,mx,my,delta);
         if(tooltip!=null&&motion.interactive(System.nanoTime()))g.setTooltipForNextFrame(font,tooltip,mx,my);
     }
     private final class Rows extends ContainerObjectSelectionList<Row>{
@@ -988,10 +1011,10 @@ default->{openWindow(id);return;}}
     }
     private final class Slider extends AbstractSliderButton{
         final double min,max;final DoubleSupplier getter;final DoubleConsumer setter;final DoubleFunction<String> format;
-        double keyboardStep;
+        double keyboardStep;Runnable onChange=()->{};
         Slider(double min,double max,DoubleSupplier getter,DoubleConsumer setter,DoubleFunction<String> format){super(0,0,140,22,Component.empty(),(getter.getAsDouble()-min)/(max-min));this.min=min;this.max=max;this.getter=getter;this.setter=setter;this.format=format;updateMessage();}
         @Override protected void updateMessage(){if(getter!=null)setMessage(Component.literal(format.apply(getter.getAsDouble())));}
-        @Override protected void applyValue(){setter.accept(min+value*(max-min));changed();}
+        @Override protected void applyValue(){setter.accept(min+value*(max-min));onChange.run();}
         @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent key){
             if(active&&keyboardStep>0&&canChangeValue&&(key.key()==263||key.key()==262)){
                 setValue((Math.clamp(getter.getAsDouble()+(key.key()==262?keyboardStep:-keyboardStep),min,max)-min)/(max-min));return true;

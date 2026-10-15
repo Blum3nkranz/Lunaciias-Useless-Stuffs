@@ -42,7 +42,7 @@ class ScreenTweaksTest {
         var c=new OrbConfig();
         assertTrue(SettingsSearch.find(c,"鼠标").stream().anyMatch(e->e.section().equals("screens")&&e.key().equals("screens.cursor")));
         assertTrue(SettingsSearch.find(c,"server preview").stream().anyMatch(e->e.section().equals("screens")&&e.key().equals("screens.server_preview")));
-        assertEquals(8,SettingsSearch.find(c,"界面优化").size());
-        assertEquals(8,SettingsSearch.find(c,"Optimizations").size());
+        assertEquals(7,SettingsSearch.find(c,"界面优化").size());
+        assertEquals(7,SettingsSearch.find(c,"Optimizations").size());
     }
 }

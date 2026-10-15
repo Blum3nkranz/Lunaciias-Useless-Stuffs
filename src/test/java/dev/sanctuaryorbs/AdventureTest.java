@@ -6,7 +6,6 @@ import java.nio.file.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static dev.sanctuaryorbs.HollowsPatterns.*;
-import static dev.sanctuaryorbs.FishingCycle.Action.*;
 
 class AdventureTest {
     @TempDir Path dir;
@@ -14,60 +13,22 @@ class AdventureTest {
         Path p=dir.resolve("old.json");Files.writeString(p,"{\"orbGap\":12,\"esp\":{\"enabled\":true},\"fonts\":{\"chineseScale\":1.5},\"leap\":{\"enabled\":true}}");
         var c=OrbConfig.load(p);assertEquals(12,c.orbGap);assertTrue(c.esp.enabled);assertTrue(c.leap.enabled);assertEquals(1.5,c.fonts.chineseScale);
         assertFalse(c.fishing.enabled);assertFalse(c.hollows.enabled);assertFalse(c.corpses.enabled);
-        assertFalse(c.fishing.jump);assertFalse(c.fishing.move);assertFalse(c.fishing.rotate);assertFalse(c.fishing.lotusKeepJump);
+        assertTrue(c.fishing.hotspots);
         assertEquals(11,c.hollows.targets.size());assertEquals(4,c.corpses.types.size());
     }
     @Test void allNewConfigsRoundTripAndPartialMapsNormalize()throws Exception{
-        Path p=dir.resolve("new.json");var c=new OrbConfig();c.fishing.enabled=true;c.fishing.reelDelayMs=725;c.fishing.recastDelayMs=1250;c.fishing.rotate=true;
+        Path p=dir.resolve("new.json");var c=new OrbConfig();c.fishing.enabled=true;c.fishing.hotspots=false;c.fishing.hotspotColor=123;
         c.hollows.enabled=true;c.hollows.tracers=true;c.hollows.targets.get("BLUE").color=0xff123456;c.hollows.targets.get("CORLEONE").enabled=false;
         c.corpses.enabled=true;c.corpses.distance=false;c.corpses.types.get("VANGUARD").color=0xff654321;c.save(p);
-        var saved=OrbConfig.load(p);assertEquals(725,saved.fishing.reelDelayMs);assertEquals(1250,saved.fishing.recastDelayMs);assertTrue(saved.fishing.rotate);
+        var saved=OrbConfig.load(p);assertFalse(saved.fishing.hotspots);assertEquals(123,saved.fishing.hotspotColor);
         assertTrue(saved.hollows.enabled);assertTrue(saved.hollows.tracers);assertEquals(0xff123456,saved.hollows.targets.get("BLUE").color);assertFalse(saved.hollows.targets.get("CORLEONE").enabled);
         assertTrue(saved.corpses.enabled);assertFalse(saved.corpses.distance);assertEquals(0xff654321,saved.corpses.types.get("VANGUARD").color);
         Files.writeString(p,"{\"fishing\":{\"reelDelayMs\":-1,\"recastDelayMs\":9999},\"hollows\":{\"targets\":{\"BLUE\":null}},\"corpses\":{\"types\":null}}");
-        saved=OrbConfig.load(p);assertEquals(0,saved.fishing.reelDelayMs);assertEquals(5000,saved.fishing.recastDelayMs);assertEquals(11,saved.hollows.targets.size());assertEquals(4,saved.corpses.types.size());
+        saved=OrbConfig.load(p);assertTrue(saved.fishing.hotspots);assertEquals(11,saved.hollows.targets.size());assertEquals(4,saved.corpses.types.size());
     }
     @Test void bilingualSearchCoversEveryNewOption(){
-        var c=new OrbConfig();for(String query:List.of("钓鱼","Fishing","水晶洞窟","Crystal Hollows","尸体","Mineshaft","Jumper","Corleone","Vanguard"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
+        var c=new OrbConfig();for(String query:List.of("钓鱼","Fishing","水晶洞窟","Crystal Hollows","尸体","Mineshaft","HOTSPOT","Corleone","Vanguard"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
         for(var e:SettingsSearch.entries(c))if(Set.of("fishing","hollows","corpses").contains(e.section()))for(var lang:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))assertNotEquals(e.key(),UiStrings.text(lang,"en_us",e.key()));
-    }
-    @Test void reelAndCastAreOrderedAndSignalIsDeduplicated(){
-        var c=new FishingCycle();var hook=UUID.randomUUID();var signal=UUID.randomUUID();
-        assertEquals(NONE,c.tick(hook,100,200));assertTrue(c.signal(signal,hook,150,300));assertFalse(c.signal(signal,hook,160,300));
-        assertEquals(NONE,c.tick(hook,399,200));assertEquals(REEL,c.tick(hook,400,200));
-        assertEquals(NONE,c.tick(hook,450,200));assertEquals(NONE,c.tick(null,500,200));assertEquals(CAST,c.tick(null,600,200));
-        var next=UUID.randomUUID();assertEquals(NONE,c.tick(next,650,200));assertFalse(c.signal(signal,next,700,0));
-        assertTrue(c.signal(UUID.randomUUID(),next,700,0));assertEquals(REEL,c.tick(next,700,200));
-    }
-    @Test void staleSignalsAndOthersBobbersDoNotTrigger(){
-        var c=new FishingCycle();var own=UUID.randomUUID();c.tick(own,100,200);
-        assertFalse(c.signal(UUID.randomUUID(),UUID.randomUUID(),200,0));
-        assertTrue(FishingSignals.ownBite(1.5,1.9));assertFalse(FishingSignals.ownBite(1.5,1.0));assertFalse(FishingSignals.ownBite(1,1));assertFalse(FishingSignals.ownBite(2,99));
-        var event=UUID.randomUUID();assertTrue(c.signal(event,own,150,0));c.reset();c.tick(own,200,200);assertTrue(c.signal(event,own,220,0));
-    }
-    @Test void pauseRequiresANewManualCastAndNeverReplaysPendingCast(){
-        var c=new FishingCycle();var own=UUID.randomUUID();c.tick(own,100,200);c.signal(UUID.randomUUID(),own,150,0);
-        assertEquals(REEL,c.tick(own,150,200));c.pause(own);assertEquals(NONE,c.tick(null,200,200));assertEquals(NONE,c.tick(own,300,200));
-        assertFalse(c.signal(UUID.randomUUID(),own,301,0));var next=UUID.randomUUID();c.tick(next,400,200);assertTrue(c.signal(UUID.randomUUID(),next,450,0));
-    }
-    @Test void missingRemovalAndLongStallsStopRatherThanCast(){
-        var c=new FishingCycle();var h=UUID.randomUUID();c.tick(h,100,300);c.signal(UUID.randomUUID(),h,100,0);assertEquals(REEL,c.tick(h,100,300));
-        c.tick(h,1100,300);assertEquals(TIMEOUT,c.tick(h,2100,300));assertEquals(FishingCycle.Phase.STOPPED,c.phase());assertEquals(NONE,c.tick(h,2200,300));
-        c.reset();c.tick(h,100,300);c.signal(UUID.randomUUID(),h,100,0);assertEquals(TIMEOUT,c.tick(h,3000,300));assertFalse(c.signal(UUID.randomUUID(),h,3001,0));
-    }
-    @Test void recastRetriesAreBounded(){
-        var c=new FishingCycle();var h=UUID.randomUUID();c.tick(h,100,200);c.signal(UUID.randomUUID(),h,100,0);assertEquals(REEL,c.tick(h,100,200));
-        assertEquals(CAST,c.tick(null,300,200));assertEquals(CAST,c.tick(null,1300,200));assertEquals(CAST,c.tick(null,2300,200));assertEquals(TIMEOUT,c.tick(null,3300,200));
-        assertEquals(NONE,c.tick(null,4300,200));
-    }
-    @Test void largeCreatureRulesMatchWaterAndLavaSourceBounds(){
-        assertTrue(FishingSignals.bigMob(true,false,true,"[Lv1] Fish 1/2M❤",100,false));
-        assertFalse(FishingSignals.bigMob(true,false,true,"[Lv1] Fish 2M❤",100,false));
-        assertTrue(FishingSignals.bigMob(false,true,true,"Fish",10_000_000,false));
-        assertTrue(FishingSignals.bigMob(false,true,true,"Fish",500_000_000,false));
-        assertFalse(FishingSignals.bigMob(false,true,true,"Fish",500_000_001,false));
-        assertFalse(FishingSignals.bigMob(false,true,true,"Fish",100_000_000,true));
-        assertFalse(FishingSignals.bigMob(false,true,false,"Fish",100_000_000,false));
     }
     static View fixture(Map<Pos,Block> blocks){return p->blocks.getOrDefault(p,Block.OTHER);}
     static void patch(Map<Pos,Block> blocks,Pos p,int radius,int y,Block block,int count){

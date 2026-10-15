@@ -1,0 +1,61 @@
+package dev.sanctuaryorbs;
+
+import java.util.EnumMap;
+import java.util.EnumSet;
+
+/** One layout result drives rendering, input and editor outlines in GUI coordinates. */
+public final class HudLayout {
+    public record Rect(double x,double y,double width,double height){
+        public double right(){return x+width;}
+        public double bottom(){return y+height;}
+        public boolean contains(double px,double py){return px>=x&&px<=right()&&py>=y&&py<=bottom();}
+        public boolean intersects(Rect b){return right()>=b.x&&b.right()>=x&&bottom()>=b.y&&b.bottom()>=y;}
+        public Rect move(double dx,double dy){return new Rect(x+dx,y+dy,width,height);}
+        public static Rect between(double x1,double y1,double x2,double y2){return new Rect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));}
+        public Rect union(Rect b){double xx=Math.min(x,b.x),yy=Math.min(y,b.y);return new Rect(xx,yy,Math.max(right(),b.right())-xx,Math.max(bottom(),b.bottom())-yy);}
+    }
+    private final EnumMap<HudComponent,Rect> bounds=new EnumMap<>(HudComponent.class);
+    private final EnumSet<HudComponent> enabled=EnumSet.noneOf(HudComponent.class);
+    private final int width,height;
+    private final double orbScale,defensePadding,hotbarMargin;
+    private HudLayout(int width,int height,double orbScale,double defensePadding,double hotbarMargin){this.width=width;this.height=height;this.orbScale=orbScale;this.defensePadding=defensePadding;this.hotbarMargin=hotbarMargin;}
+    public Rect bounds(HudComponent component){return bounds.get(component);}
+    public Rect hitBounds(HudComponent component){var r=bounds(component);return component==HudComponent.HOTBAR?new Rect(r.x-hotbarMargin,r.y,r.width+2*hotbarMargin,r.height):r;}
+    public boolean enabled(HudComponent component){return enabled.contains(component);}
+    public double orbScale(){return orbScale;}
+    public double defensePadding(){return defensePadding;}
+    public static HudLayout resolve(OrbConfig c,int width,int height){
+        width=Math.max(1,width);height=Math.max(1,height);
+        double s=HudPainter.scale(width,c.orbScale,HudOptions.of(c));
+        double pad=c.hudText.showDefense||c.hudText.showReduction?14*s*Math.max(1,Math.max(c.hudText.defense,c.hudText.reduction)*c.fonts.latinScale):0;
+        double invScale=Math.min(c.inventoryHud.inventoryScale,Math.min(width/182d,height/62d));
+        double hotScale=Math.min(c.inventoryHud.hotbarScale,Math.min(width/206d,height/22d));
+        var layout=new HudLayout(width,height,s,pad,12*hotScale);
+        var hotbar=new Rect((width-182*hotScale)/2,height-22*hotScale,182*hotScale,22*hotScale);
+        layout.add(c,HudComponent.HOTBAR,hotbar,c.enabled&&c.inventoryHud.replaceHotbar);
+        // Automatic rows stay in their default stack; moving one never silently moves another.
+        double top=c.inventoryHud.replaceHotbar?hotbar.y():height-22;
+        var inventory=new Rect((width-182*invScale)/2,top-2-62*invScale,182*invScale,62*invScale);
+        layout.add(c,HudComponent.INVENTORY,inventory,c.enabled&&c.inventoryHud.enabled);
+        if(c.inventoryHud.enabled)top=inventory.y();
+        var equipment=new Rect((width-182*invScale)/2,top-2-22*invScale,182*invScale,22*invScale);
+        layout.add(c,HudComponent.EQUIPMENT,equipment,c.enabled&&c.inventoryHud.equipment);
+        if(c.inventoryHud.equipment)top=equipment.y();
+        layout.add(c,HudComponent.EXPERIENCE,new Rect(width/2d-94,top-2-11,188,11),c.enabled&&c.experienceBar);
+        double offset=HudPainter.orbOffset(s);
+        layout.add(c,HudComponent.HEALTH,new Rect(width/2d-offset-42*s,height-83*s-pad,84*s,83*s+pad),c.enabled&&c.lifeOrb);
+        layout.add(c,HudComponent.MANA,new Rect(width/2d+offset-42*s,height-83*s,84*s,83*s),c.enabled&&c.manaOrb);
+        int textExtra=(int)Math.ceil(9*(Math.max(1,Math.max(c.fonts.chineseScale,c.fonts.latinScale))-1));
+        double notificationHeight=Math.max(90,2*(2*(11+textExtra)+14)+6);
+        layout.add(c,HudComponent.NOTIFICATIONS,new Rect(width-232,height-32-notificationHeight,220,notificationHeight),true);
+        return layout;
+    }
+    private void add(OrbConfig c,HudComponent component,Rect fallback,boolean visible){
+        double w=Math.min(width,fallback.width),h=Math.min(height,fallback.height);
+        fallback=new Rect(fallback.x,fallback.y,w,h);
+        var rect=c.hudPositions.resolve(component,fallback,width,height);
+        double margin=component==HudComponent.HOTBAR?Math.min(hotbarMargin,Math.max(0,(width-w)/2)):0;
+        bounds.put(component,new Rect(Math.clamp(rect.x,margin,Math.max(margin,width-w-margin)),Math.clamp(rect.y,0,Math.max(0,height-h)),w,h));
+        if(visible)enabled.add(component);
+    }
+}

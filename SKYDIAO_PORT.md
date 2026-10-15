@@ -1,4 +1,4 @@
-# LUS 0.9.0 · SkyDiao targeted port
+# LUS · SkyDiao targeted port
 
 Target: Minecraft 26.1.2, Fabric Loader >=0.19.5, Fabric API >=0.155.3, Java 25.
 Reference: https://github.com/SuperShadiao/skydiao/tree/7a0776fb219f200852f15da0d6796b8ca574e02e (26.1.2).
@@ -9,8 +9,7 @@ No interrupted full clone was used, and no Oringo code was investigated.
 
 | Feature | Reference files | LUS implementation |
 |---|---|---|
-| Auto fishing | AutoFishListener, AbstractFishingListener, InputSimulator | FishingHelper, FishingCycle, FishingSignals, FishingPacketMixin |
-| Hotspots / sea creatures / Lotus | FishingHotSpotListener, FishingBigMobRenderListener, LotusAtollHelper, E2AMappingListener | FishingHelper's bounded tick observations and name/entity associations |
+| Fishing HOTSPOTs | FishingHotSpotListener | FishingHelper passive tick observations |
 | Crystal Hollows | CrystalHollowHelperListener | HollowsPatterns, HollowsScan, HollowsScanner |
 | Mineshaft | MineshaftHelperListener | CorpseIdentity, CorpseObservations, MineshaftCorpses |
 | Location / item data | StatusManager, BasicListener's location/disconnect/world callbacks, ToolList.tryGetSkyblockItemId | AdventureLocation (official Mod API), AdventureFeatures.itemId |
@@ -20,16 +19,9 @@ All three master switches default off. Existing files/settings are additive and 
 
 ## Fishing behavior and intentional differences
 
-- The own hook is `player.fishing`, additionally requiring the same world, live object and player owner. Bite signals remain nearby `!!!` armor stands (<2 blocks), with UUID deduplication and rejection when another hook is equally close or closer. Vanilla `DATA_BITING` is not used.
-- Hooked sea creatures retain the reference's name/entity association (`❤`) or very high maximum-health criterion. Water and lava fluid probes check the hook and 0.3 blocks below it. Soul Whip, Flaming Flay and Carnival rods are excluded; Kuudra disables operations.
-- The source's minimum reel interval is measured from the observed new cast; it is not presented as a configurable bite-reaction delay. Recast retains 200–479 ms random delay plus the configured 0–5000 ms addition. Actions run on the next client tick (normally 50 ms granularity); sub-tick random click jitter and occasional 150 ms hesitation are not copied.
-- Reeling waits for server removal of the old hook before casting, with a 2-second timeout. Missing new hooks get at most two retries at one-second intervals. A >2-second client stall cancels a pending sequence. The original unbounded `ensureHookSummoned/Unsummoned` loops are not copied.
-- Opening a GUI/overlay, item or slot change, death, disabling, server position adjustment, world/instance change or disconnect invalidates pending actions and releases only LUS-owned key presses. Closing a GUI never resumes an old cast: cast manually again. Physical keyboard/mouse holds are preserved when simulated presses release.
-- Repeated ground hits stop after the source's >60-tick intervals and >3 failures. The source's cloned/invisible fishhook trajectory simulation and global macro manager are **not** copied: an unresolved armor-stand carrier outside water/lava for >60 ticks causes a conservative stop. This may stop more often than SkyDiao; no attempt is made to diagnose why the server moved a hook.
-- Optional jumps, alternating sneaking side steps and small rotations retain the source's random scheduling/amplitudes; each is off by default. A turn uses the player's view at execution and will not restore the old view if the player has moved it by 15 degrees. Lotus continuous jump is a separate default-off option. No combat, gear switching or server switching was added.
-- Mythical-fish handling is explicitly **outside SkyBlock** in the reference: title/subtitle `mythical fish`/`神话鱼`, nearby `[|||...]` armour-stand coloured components, green/red response every 100 ms. That branch remains outside SkyBlock; it is not falsely advertised as a Hypixel mechanic. It has a 30-second stop timeout. The source's non-SkyBlock rising-then-downward relative movement signal (>0 then <-300 packet units) is retained. Live mythical-server verification is unavailable.
+- Fishing is HOTSPOT-only in both editions. Auto fishing, simulated input, creature association/highlights and Lotus helpers have been removed. Legacy settings for removed options are ignored.
 - Hotspot uses exact `HOTSPOT`; the nearest hotspot within 8 blocks of the own hook is tracked, and disappearance near the player produces a notice. Since unload and movement cannot be distinguished reliably, the notice says “moved or unloaded”. Display stays visible at short range rather than using the source's 8–20-block transparency ramp.
-- Big-creature water name thresholds (`/` and `M❤`/`k❤`), lava max-health range 10M–500M, remote-player exclusion and the source's 20-block admission rule are retained. Large-creature display and notices are independent. Lotus `Frog` + associated `Jumper` name is retained. Entity caches use UUID/object identity rather than reusable numeric IDs. Association/display updates every five ticks rather than every tick.
+- Reference terminology: [Fishing Hotspots, revision 832395](https://hypixelskyblock.minecraft.wiki/?oldid=832395). Detection remains source-based, not inferred from wiki descriptions.
 
 ## Crystal Hollows rules and scanning
 
@@ -51,7 +43,7 @@ The exact inclusive bounds from the fixed SkyDiao file are used. Hollows: (201,3
 
 King/Dragon candidates found on red wool/terracotta move down one block before reporting. This same coordinate is now used for delayed chunk matches (the source's retry branch could inconsistently return the unadjusted position).
 
-No server/world APIs are accessed from background threads. Per tick, scanning stops at 4,096 candidate positions or a 2 ms work budget, whichever comes first; a pattern already in progress can finish. Each chunk has a resumable cursor, with missing chunks/neighbours retried later. Job metadata scheduling/sorting and UI status generation are separate from this budget. It is a scheduling bound, **not an FPS benchmark**.
+No server/world APIs are accessed from background threads. Per tick, scanning stops at 4,096 candidate positions or a 2 ms work budget, whichever comes first; a pattern already in progress can finish. Each chunk has a resumable cursor, with missing chunks/neighbours retried later. Job creation, dirty-chunk handling and waiting-chunk probes share this budget. Incremental priority queues replace full sorting; section-palette results are reused until the job reaches another section or the chunk changes. It is a scheduling bound, **not an FPS benchmark**.
 
 Version 0.9.2 keeps source predicates but separates loaded jobs from waiting jobs. Loaded section palettes skip impossible anchor blocks. Client chunk load/unload and single/block-section update packets invalidate the affected chunk and its neighbours; completed empty jobs restart, while in-progress jobs finish before a dirty rescan so continuous mining cannot starve them. Confirmed discoveries persist until disable/world/lobby reset. This repairs local scheduler/reload failures, not a claim that every live-server structure is detectable.
 
@@ -79,7 +71,7 @@ Raw template values were not treated as expanded output. The wiki corpus is not 
 
 ## Build and use
 
-`gradlew.bat build` with Java 25. Open `/lus` or the existing ClickGUI key, then one of the three new pages. Enable the wanted master, select categories/options and bind an optional key. For auto fishing, close settings and manually cast the rod; after a pause or emergency stop, manually cast again. No automatic initial cast is performed.
+`gradlew.bat build` with Java 25. Open `/lus` or the existing ClickGUI key, then one of the three new pages. Enable the wanted master, select categories/options and bind an optional key.
 
 The runtime JAR contains official Hypixel Mod API `1.0.2+build.1+mc26.1` (Modrinth version SlqCF6Or, SHA1 88726ef6465e41d6f5bce83b7575bdf0a279b800), compatible with 26.1.2. The API's location event supplies game/mode/server identity; an unavailable location keeps Hollows/Mineshaft inactive. No extra mod installation or API account/key is needed. Existing API installations are resolved by Fabric's nested dependency mechanism.
 

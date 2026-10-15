@@ -1,0 +1,7 @@
+package dev.sanctuaryorbs;
+
+/** Independently movable HUD components; identifiers are also stable config keys. */
+public enum HudComponent {
+    HEALTH, MANA, EXPERIENCE, INVENTORY, EQUIPMENT, NOTIFICATIONS, HOTBAR;
+    public String key(){return "hud.component."+name().toLowerCase(java.util.Locale.ROOT);}
+}

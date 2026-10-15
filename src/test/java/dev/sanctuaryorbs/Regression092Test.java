@@ -8,6 +8,19 @@ import static org.junit.jupiter.api.Assertions.*;
 import static dev.sanctuaryorbs.HollowsPatterns.*;
 
 class Regression092Test {
+    @Test void scanSetupRespectsZeroBudgetAndReusesSectionPaletteAcrossTicks(){
+        var s=new HollowsScan();var p=new Pos(600,122,600);int[] palette={0},blocks={0};
+        var w=new HollowsScan.World(){
+            public boolean loaded(int x,int z){return x==37&&z==37;}
+            public boolean mayContain(Type t,Pos at){palette[0]++;return true;}
+            public Block at(Pos at){blocks[0]++;return Block.OTHER;}
+        };
+        s.update(EnumSet.of(Type.BLUE),p);s.tick(w,4096,0);assertEquals(0,palette[0]);assertEquals(0,blocks[0]);
+        for(int i=0;i<100;i++)s.tick(w,8,1_000_000_000L);
+        assertTrue(blocks[0]>50);assertTrue(palette[0]<=2,"one palette query per visited section, not candidate");
+        s.chunkChanged(37,37);for(int i=0;i<100;i++)s.tick(w,8,1_000_000_000L);
+        assertTrue(palette[0]>2,"changed chunk invalidates palette observations");
+    }
     @TempDir Path dir;
     @Test void emptyCountsClearImmediatelyAndDoNotRestartGrace(){
         var s=new NotificationStack();s.esp("ESP","Zombie × 1",true,0);

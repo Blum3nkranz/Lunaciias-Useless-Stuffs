@@ -34,7 +34,7 @@ case "corpses"->OrbHudClient.config.corpses.enabled;default->false;};}
 case "hollows"->OrbHudClient.config.hollows.enabled=!OrbHudClient.config.hollows.enabled;
 // #endif
 case "corpses"->OrbHudClient.config.corpses.enabled=!OrbHudClient.config.corpses.enabled;default->{return;}}
-        if(id.equals("fishing"))FishingHelper.pause();
+        if(id.equals("fishing"))FishingHelper.reset();
 // #if CHEAT
         if(id.equals("hollows"))HollowsScanner.reset();
 // #endif

@@ -14,5 +14,6 @@ public final class NotificationConfig {
         if(seconds==null)seconds=new LinkedHashMap<>();
         for(String id:MODULES){Integer value=seconds.get(id);seconds.put(id,value==null?10:Math.clamp(value,1,60));}
     }
-    public int duration(String module){Integer value=seconds.get(module);return value==null?10:Math.clamp(value,1,60);}
+    // Retain the old map for config compatibility; ClickGUI now owns the shared duration.
+    public int duration(String module){Integer value=seconds.get("clickgui");return value==null?10:Math.clamp(value,1,60);}
 }

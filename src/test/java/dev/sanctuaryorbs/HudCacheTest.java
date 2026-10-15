@@ -22,9 +22,10 @@ class HudCacheTest {
         for(int i=1;i<9;i++)assertEquals(0,r.pixelsABGR()[i]);
     }
     @Test void staticFrameIsNotRebuilt(){
-        var cache=new HudFrameCache();assertTrue(cache.update(0,1,true,false,DATA.xp(),FILLS));
+        var config=new OrbConfig();config.orbBorderWidth=0;var options=HudOptions.of(config);
+        var cache=new HudFrameCache();assertTrue(cache.update(0,1,true,false,DATA.xp(),FILLS,HudStyle.GOTHIC,options));
         int[] pixels=cache.raster.pixelsABGR();int[] snapshot=pixels.clone();
-        for(int i=1;i<300;i++)assertFalse(cache.update(i*4_000_000L,1,true,false,DATA.xp(),FILLS));
+        for(int i=1;i<300;i++)assertFalse(cache.update(i*4_000_000L,1,true,false,DATA.xp(),FILLS,HudStyle.GOTHIC,options));
         assertSame(pixels,cache.raster.pixelsABGR());assertArrayEquals(snapshot,pixels);
     }
     @Test void animationIsBoundedAtHighGameFrameRates(){
@@ -46,7 +47,7 @@ class HudCacheTest {
     @Test void layoutAndReconnectInvalidateImmediately(){
         var cache=new HudFrameCache();cache.update(0,1,true,false,.67,FILLS);
         assertTrue(cache.update(1,1.25,true,false,.67,FILLS));
-        assertTrue(cache.update(2,1.25,false,false,.67,FILLS));
+        assertFalse(cache.update(2,1.25,false,false,.67,FILLS));
         cache.invalidate();assertTrue(cache.update(3,1.25,false,false,.67,FILLS));
     }
     @Test void cachedArtworkMatchesDirectRenderingAcrossSizes(){

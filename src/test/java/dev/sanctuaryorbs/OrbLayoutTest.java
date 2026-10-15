@@ -22,28 +22,29 @@ class OrbLayoutTest {
         int cx=HudFrameCache.WIDTH/2-175,cy=HudFrameCache.HEIGHT-41;
         var thin=new HudFrameCache();cfg.orbBorderWidth=1;thin.update(0,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg));
         var thick=new HudFrameCache();cfg.orbBorderWidth=8;thick.update(0,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg));
-        assertEquals(0xff22cc88,pixel(thin,cx-42,cy));assertEquals(0xff22cc88,pixel(thick,cx-42,cy));
-        assertNotEquals(0xff22cc88,pixel(thin,cx-38,cy));assertEquals(0xff22cc88,pixel(thick,cx-38,cy));
+        assertEquals(pixel(thin,cx-42,cy),pixel(thick,cx-42,cy),"same custom tint and rim phase at outer edge");
+        assertNotEquals(pixel(thin,cx-38,cy),pixel(thick,cx-38,cy));
+        int rim=pixel(thick,cx-38,cy);assertTrue((rim>>8&255)>(rim&255)&&(rim&255)>(rim>>16&255),"custom green hue survives the moving highlight");
         cfg.clickGui.accent=0xffff00ff;cfg.orbBorderWidth=0;
         var hidden=new HudFrameCache();hidden.update(0,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg));
         assertNotEquals(0xff22cc88,pixel(hidden,cx-42,cy));
         for(int y=0;y<HudFrameCache.HEIGHT;y++)for(int x=0;x<HudFrameCache.WIDTH;x++)
             assertEquals(pixel(thin,x,y)!=0,pixel(thick,x,y)!=0,"Border width must not move the outer silhouette");
     }
-    @Test void gapAndBorderChangesInvalidateCacheImmediately(){
+    @Test void legacyGapIsIgnoredWhileBorderChangesInvalidateCacheImmediately(){
         var cfg=new OrbConfig();var cache=new HudFrameCache();
         cache.update(0,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg));
-        cfg.orbGap=80;assertTrue(cache.update(1,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg)));
+        cfg.orbGap=80;assertFalse(cache.update(1,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg)));
         cfg.orbBorderWidth=8;assertTrue(cache.update(2,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg)));
         cfg.orbBorderColor=0xff22cc88;assertTrue(cache.update(3,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg)));
-        assertFalse(cache.update(100_000_000,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg)));
+        assertFalse(cache.update(49_000_000,1,true,false,0,FULL,cfg.style,HudOptions.of(cfg)));
     }
     @Test void extremeGapsFitCacheAndViewportWithTextAligned(){
         var cfg=new OrbConfig();var data=new HudPainter.Data(new ActionBarParser.Resource(42,100),0,new ActionBarParser.Resource(17,100),0,null,0,1,.5);
         cfg.showVitality=false;
         for(double gap:new double[]{0,39,80})for(int width:new int[]{320,401,854})for(double requested:new double[]{.65,1,1.25}){
             cfg.orbGap=gap;var options=HudOptions.of(cfg);double s=HudPainter.scale(width,requested,options),offset=HudPainter.orbOffset(s,options);
-            assertEquals(gap*s,offset-94-42*s,1e-9);
+            assertEquals(HudOptions.Layout.DEFAULT.gap()*s,offset-94-42*s,1e-9);
             assertTrue(offset+42*s<=width/2d);assertTrue(offset+42*s<=HudFrameCache.WIDTH/2d);
             var raster=new HudRaster(width,240);HdHudArt.paint(raster,width,240,1,requested,0,.5,FULL,cfg.style,options);
             var cache=new HudFrameCache();cache.update(0,s,true,false,.5,FULL,cfg.style,options);
@@ -58,7 +59,7 @@ class OrbLayoutTest {
     @Test void newNameAndOptionsAreSearchableWithOldAliases(){
         var c=new OrbConfig();assertEquals("Better Health Bar",UiStrings.text(UiLanguage.EN_US,"zh_cn","lus.feature"));
         assertEquals("更好的血条",UiStrings.text(UiLanguage.ZH_CN,"en_us","lus.feature"));
-        for(String query:new String[]{"资源球 间距","Better Health Bar gap","Resource Orb HUD gap"})assertTrue(SettingsSearch.find(c,query).stream().anyMatch(e->e.key().equals("hud.gap")));
+        for(String query:new String[]{"资源球 间距","Better Health Bar gap","Resource Orb HUD gap"})assertFalse(SettingsSearch.find(c,query).stream().anyMatch(e->e.key().equals("hud.gap")));
         assertTrue(SettingsSearch.find(c,"边框 宽度").stream().anyMatch(e->e.key().equals("hud.border_width")));
         assertTrue(SettingsSearch.find(c,"border color").stream().anyMatch(e->e.key().equals("hud.color.border")));
     }

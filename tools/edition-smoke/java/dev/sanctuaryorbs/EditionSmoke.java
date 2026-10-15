@@ -66,7 +66,7 @@ public final class EditionSmoke implements ClientModInitializer {
             action(()->{var keys=rowKeys();check(keys.contains("esp.enabled"),"ESP controls retained");check(!keys.contains("esp.through_walls"),"no through-wall UI option");shot(language+"-"+style+"-esp.png");mc.setScreen(new LusScreen("fishing",null,false,""));});
             action(()->{
                 var keys=rowKeys();for(String key:List.of("fishing.auto","fishing.jump","fishing.move","fishing.rotate","fishing.lotus_keep_jump","fishing.reel_delay","fishing.recast_delay"))check(!keys.contains(key),"no automation setting "+key);
-                check(keys.contains("fishing.hotspots")&&keys.contains("fishing.big_alerts"),"manual fishing visuals retained");
+                check(keys.contains("fishing.hotspots")&&!keys.contains("fishing.big_alerts"),"only HOTSPOT visuals retained");
                 shot(language+"-"+style+"-fishing.png");mc.setScreen(new LusScreen("corpses",null,false,""));
             });
             action(()->{check(rowKeys().contains("corpses.enabled"),"corpses settings retained");});
@@ -88,7 +88,7 @@ public final class EditionSmoke implements ClientModInitializer {
         });
         action(()->shot("legit-world-esp.png"));
         corpseVisibilityChecks();
-        largeCreatureVisibilityChecks();
+
         action(()->{
             mc.disconnectFromWorld(Component.empty());});
         action(()->{check(CustomEsp.targets().isEmpty(),"disconnect clears ESP after client-thread reset");
@@ -99,55 +99,6 @@ public final class EditionSmoke implements ClientModInitializer {
             catch(Throwable e){System.err.println("LUS_EDITION_SMOKE_FAILED");e.printStackTrace();try{Files.writeString(out.resolve("result.txt"),"FAIL "+e);}catch(Exception ignored){}mc.stop();}
         });
     }
-    void largeCreatureVisibilityChecks(){
-        action(()->{
-            AdventureLocation.update("SkyBlock","lotus_atoll","edition-fishing-fixture");AdventureFeatures.tick(mc);
-            FishingHelper.reset();DiscoveryChat.reset();DiscoveryChat.begin(mc);NotificationHud.clear();localMessages.clear();commands.clear();
-            var c=OrbHudClient.config.fishing;c.enabled=true;c.bigMobs=true;c.bigAlerts=true;c.hotspots=false;c.lotusJumpers=false;
-            c.bigDiscovery.localCoordinates=true;c.bigDiscovery.sendCoordinates=true;
-            creature=net.minecraft.world.entity.EntityType.FROG.create(mc.level,net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-            creature.setId(-29820);creature.setPos(corpseBehind);mc.level.addEntity(creature);
-            creatureLabel=new net.minecraft.world.entity.decoration.ArmorStand(mc.level,corpseBehind.x,corpseBehind.y+1,corpseBehind.z);
-            creatureLabel.setId(-29821);creatureLabel.setCustomName(Component.literal("[Lv100] Jumper 1/2M❤"));mc.level.addEntity(creatureLabel);
-        });
-        action(()->{
-            check(!TargetVisibility.visible(mc,creature),"large creature behind camera is not visible");
-            check(FishingHelper.waypoints().isEmpty()&&localMessages.isEmpty()&&commands.isEmpty(),"behind-camera creature creates no marker or coordinates");
-            check(((NotificationStack)staticField(NotificationHud.class,"STACK")).frames(System.nanoTime()).isEmpty(),"no hidden-creature toast");
-            moveCreature(corpseFront);
-            for(var at:wall)mc.level.setBlock(at,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
-        });
-        action(()->{
-            check(!TargetVisibility.visible(mc,creature),"large creature behind wall is not visible");
-            check(FishingHelper.waypoints().isEmpty()&&localMessages.isEmpty()&&commands.isEmpty(),"wall prevents creature discovery and outputs");
-            for(var at:wall)mc.level.setBlock(at,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
-        });
-        action(()->{
-            check(TargetVisibility.visible(mc,creature),"large creature visible after wall removed");
-            check(FishingHelper.waypoints().size()==1,"visible large creature gets marker");
-            check(localMessages.size()==1&&commands.size()==1,"visible creature reports once to each output");
-            moveCreature(corpseBehind);
-        });
-        action(()->{
-            check(FishingHelper.waypoints().isEmpty(),"hidden creature loses visible marker");
-            moveCreature(corpseFront);
-        });
-        action(()->{
-            check(localMessages.size()==1&&commands.size()==1,"creature reappears without repeated coordinates");
-            check(((NotificationStack)staticField(NotificationHud.class,"STACK")).frames(System.nanoTime()).size()==1,"creature reappears without repeated toast");
-            DiscoveryChat.reset();DiscoveryChat.begin(mc);localMessages.clear();commands.clear();
-            for(int i=0;i<5;i++)FishingHelper.tick(mc);
-            moveCreature(corpseBehind);DiscoveryChat.messages.tick(System.nanoTime(),commands::add);
-            check(commands.isEmpty(),"queued creature coordinates cancelled after leaving view");
-            moveCreature(corpseFront);
-        });
-        action(()->{
-            check(localMessages.size()==1&&commands.size()==1,"visible creature resumes cancelled output without duplicate local report");
-            OrbHudClient.config.fishing.enabled=false;FishingHelper.reset();DiscoveryChat.reset();
-        });
-    }
-    void moveCreature(net.minecraft.world.phys.Vec3 position){creature.setPos(position);creatureLabel.setPos(position.add(0,1,0));}
-
     void corpseVisibilityChecks(){
         action(()->{
             OrbHudClient.config.esp.enabled=false;CustomEsp.tick(mc);OrbHudClient.config.fishing.enabled=false;

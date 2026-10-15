@@ -20,6 +20,9 @@ public final class OrbConfig {
     public int experienceColor=0; // Zero inherits the ClickGUI accent. Custom colors are opaque ARGB.
     public int lifeColor=0xffe92743, shieldColor=0xffebf4fa, manaColor=0xff347be7, overflowColor=0xff20ddd7, vitalityColor=0xff700f24;
     public double orbScale = 1;
+    public double orbOpacity = 1;
+    public InventoryHudConfig inventoryHud = new InventoryHudConfig();
+    public HudPlacementConfig hudPositions = new HudPlacementConfig();
     public double orbGap=39,orbBorderWidth=3;
     public int orbBorderColor=0; // Zero follows ClickGUI; custom colors are opaque ARGB.
     public HudStyle style = HudStyle.GOTHIC;
@@ -52,6 +55,9 @@ public final class OrbConfig {
                 var config = GSON.fromJson(json, OrbConfig.class);
                 if (config != null) {
                     config.orbScale = Double.isFinite(config.orbScale) ? Math.clamp(config.orbScale, .65, 1.25) : 1;
+                    config.orbOpacity=Double.isFinite(config.orbOpacity)?Math.clamp(config.orbOpacity,0,1):1;
+                    if(config.inventoryHud==null)config.inventoryHud=new InventoryHudConfig();config.inventoryHud.normalize();
+                    if(config.hudPositions==null)config.hudPositions=new HudPlacementConfig();config.hudPositions.normalize();
                     config.orbGap=Double.isFinite(config.orbGap)?Math.clamp(config.orbGap,0,80):39;
                     config.orbBorderWidth=Double.isFinite(config.orbBorderWidth)?Math.clamp(config.orbBorderWidth,0,8):3;
                     if(config.style==null)config.style=HudStyle.GOTHIC;

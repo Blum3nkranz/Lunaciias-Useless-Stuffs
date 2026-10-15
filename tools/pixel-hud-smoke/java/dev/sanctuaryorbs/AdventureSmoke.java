@@ -43,19 +43,16 @@ public final class AdventureSmoke {
     }
     public static int fishing(Minecraft mc){
         AdventureLocation.update("SkyBlock","lotus_atoll","fixture-fishing");AdventureFeatures.tick(mc);
-        var config=OrbHudClient.config.fishing;config.enabled=true;config.autoFish=false;
-        var center=mc.player.position().add(mc.player.getLookAngle().multiply(1,0,1).normalize().scale(8));
-        var hot=new ArmorStand(mc.level,center.x-4,center.y,center.z);hot.setId(-28200);hot.setCustomName(net.minecraft.network.chat.Component.literal("HOTSPOT"));mc.level.addEntity(hot);
-        var frog=new net.minecraft.world.entity.animal.frog.Frog(net.minecraft.world.entity.EntityType.FROG,mc.level);frog.setId(-28201);frog.setPos(center);mc.level.addEntity(frog);
-        var name=new ArmorStand(mc.level,center.x,center.y+1,center.z);name.setId(-28202);name.setCustomName(net.minecraft.network.chat.Component.literal("[Lv100] Jumper 1/2M❤"));mc.level.addEntity(name);
+        var config=OrbHudClient.config.fishing;config.enabled=config.hotspots=true;
+        var p=mc.player.position();
+        var hot=new ArmorStand(mc.level,p.x+4,p.y,p.z);hot.setId(-28200);hot.setCustomName(net.minecraft.network.chat.Component.literal("HOTSPOT"));mc.level.addEntity(hot);
+        var name=new ArmorStand(mc.level,p.x+5,p.y,p.z);name.setId(-28202);name.setCustomName(net.minecraft.network.chat.Component.literal("[Lv100] Jumper 1/2M❤"));mc.level.addEntity(name);
         for(int i=0;i<5;i++)FishingHelper.tick(mc);
-        check(FishingHelper.waypoints().size()==2,"HOTSPOT and mapped Lotus Jumper render; overlapping big-fish mark merges");
-        for(int i=0;i<10;i++)FishingHelper.tick(mc);
-        check(FishingHelper.waypoints().size()==2,"repeated entity scan does not duplicate markers");
-        config.bigMobs=false;for(int i=0;i<5;i++)FishingHelper.tick(mc);
-        check(FishingHelper.waypoints().size()==2,"large fish display independent of alerts and Lotus display");
-        config.lotusJumpers=false;for(int i=0;i<5;i++)FishingHelper.tick(mc);check(FishingHelper.waypoints().size()==1,"disabling both entity highlights leaves HOTSPOT");
-        config.bigMobs=true;for(int i=0;i<5;i++)FishingHelper.tick(mc);check(FishingHelper.waypoints().size()==2,"big-creature highlight works with Lotus display disabled");return 5;
+        check(FishingHelper.waypoints().size()==1,"HOTSPOT only; creature labels ignored");
+        for(int i=0;i<10;i++)FishingHelper.tick(mc);check(FishingHelper.waypoints().size()==1,"HOTSPOT is deduplicated");
+        config.hotspots=false;FishingHelper.tick(mc);check(FishingHelper.waypoints().isEmpty(),"HOTSPOT off clears markers");
+        config.hotspots=true;FishingHelper.tick(mc);check(FishingHelper.waypoints().size()==1,"HOTSPOT on resumes observation");
+        return 4;
     }
     public static void prepareHollows(Minecraft mc){
         for(int i=0;i<3;i++)mc.level.removeEntity(-28200-i,Entity.RemovalReason.DISCARDED);

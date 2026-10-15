@@ -184,11 +184,6 @@ public final class PixelSmoke implements ClientModInitializer {
     }
     void adventureDiscoverySettings(){
         for(var style:ClickGuiConfig.Style.values()){
-            action(()->{OrbHudClient.config=new OrbConfig();OrbHudClient.config.language=UiLanguage.ZH_CN;OrbHudClient.config.clickGui.style=style;mc.setScreen(new LusScreen("fishing",null,false,"fishing.big.send_coords"));});
-            action(()->{click(settingWidget("fishing.big.send_coords"));mc.setScreen(new LusScreen("fishing",null,false,"fishing.big.local_coords"));});
-            action(()->{click(settingWidget("fishing.big.local_coords"));mc.setScreen(new LusScreen("fishing",null,false,"fishing.big.coords_channel"));});
-            action(()->{click(settingWidget("fishing.big.coords_channel"));OrbHudClient.config.save();var c=OrbConfig.load().fishing.bigDiscovery;check(c.sendCoordinates&&c.localCoordinates&&c.channel==DiscoveryConfig.Channel.GUILD,"large sea creature coordinate controls save "+style);NotificationHud.clear();});
-            action(()->shot("78-large-creature-coordinates-"+style+".png"));
             action(()->mc.setScreen(new LusScreen("corpses",null,false,"corpses.send_coords")));
             action(()->{click(settingWidget("corpses.send_coords"));mc.setScreen(new LusScreen("corpses",null,false,"corpses.local_coords"));});
             action(()->{click(settingWidget("corpses.local_coords"));mc.setScreen(new LusScreen("corpses",null,false,"corpses.coords_channel"));});
@@ -204,9 +199,9 @@ public final class PixelSmoke implements ClientModInitializer {
     long cachedBefore,renderedBefore;
     void notificationSettings(){
         for(var style:ClickGuiConfig.Style.values()){
-            action(()->{OrbHudClient.config=new OrbConfig();OrbHudClient.config.language=UiLanguage.ZH_CN;OrbHudClient.config.clickGui.style=style;mc.setScreen(new LusScreen("fishing",null,false,"notifications.duration.fishing"));});
+            action(()->{OrbHudClient.config=new OrbConfig();OrbHudClient.config.language=UiLanguage.ZH_CN;OrbHudClient.config.clickGui.style=style;mc.setScreen(new LusScreen("clickgui",null,false,"notifications.duration.clickgui"));});
             action(()->{
-                var duration=settingWidget("notifications.duration.fishing");check(duration!=null,"notification duration visible in "+style);
+                var duration=settingWidget("notifications.duration.clickgui");check(duration!=null,"notification duration visible in "+style);
                 click(duration);check(Math.abs(OrbHudClient.config.notifications.duration("fishing")-31)<=1,"duration slider changes whole seconds in "+style);
                 shot("70-"+style+"-notification-duration.png");
                 if(style==ClickGuiConfig.Style.SIDEBAR){click(label("esp.title"));var f=screenMotion().frame(System.nanoTime());check(f.alpha()==1&&f.y()==0,"sidebar category navigation has no entrance motion");check(screenMotion().interactive(System.nanoTime()),"sidebar switches are immediately interactive");}

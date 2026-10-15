@@ -22,9 +22,26 @@ class OrbRimFlowTest {
             int color=HudRaster.swapRedBlue(pixels[y*640+x]);assertEquals(color&255,(color>>16)&255,"custom green border is not recolored pink");
         }
     }
-    @Test void animationRemainsCappedAndDisabledFramesAreReused(){
+    @Test void rimKeepsFlowingWhenLiquidAnimationIsDisabled(){
         var cache=new HudFrameCache();var fills=new HudPainter.Fills(1,1,1,1,1);
         assertTrue(cache.update(0,1,true,true,.5,fills));assertFalse(cache.update(49_999_999,1,true,true,.5,fills));assertTrue(cache.update(50_000_000,1,true,true,.5,fills));
-        assertTrue(cache.update(100_000_000,1,true,false,.5,fills));assertFalse(cache.update(1_000_000_000,1,true,false,.5,fills));
+        assertTrue(cache.update(100_000_000,1,true,false,.5,fills));var first=cache.raster.pixelsABGR().clone();
+        assertTrue(cache.update(1_000_000_000,1,true,false,.5,fills));var second=cache.raster.pixelsABGR();int changed=0;
+        for(int y=45;y<128;y++)for(int x=103;x<187;x++){
+            double r2=Math.pow(x+.5-145,2)+Math.pow(y+.5-87,2);
+            if(r2<39*39)assertEquals(first[y*640+x],second[y*640+x],"liquid remains still");
+            else if(first[y*640+x]!=second[y*640+x])changed++;
+        }
+        assertTrue(changed>40,"visible moving highlight on a stationary liquid");
+    }
+    @Test void thickAndThinRimsBothHaveClearlyVisibleMovingPixels(){
+        for(double width:new double[]{1,3,5,8}){
+            var c=new OrbConfig();c.orbBorderWidth=width;var a=frame(c,0);var b=frame(c,2);int strong=0;
+            for(int i=0;i<a.length;i++){
+                int delta=0;for(int shift=0;shift<24;shift+=8)delta+=Math.abs((a[i]>>>shift&255)-(b[i]>>>shift&255));
+                if(delta>100)strong++;
+            }
+            assertTrue(strong>30,"high contrast moving pixels at width "+width);
+        }
     }
 }

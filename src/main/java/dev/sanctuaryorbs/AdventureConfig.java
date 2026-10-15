@@ -14,24 +14,9 @@ public final class AdventureConfig {
         public Mark(int color){this.color=color;}
     }
     public static final class Fishing {
-        public boolean enabled,hotspots=true,bigMobs=true,bigAlerts=true,lotusJumpers=true;
-// #if CHEAT
-public boolean autoFish=true;
-// #endif
-
-// #if CHEAT
-        public boolean jump,move,rotate,lotusKeepJump;
-// #endif
-        public DiscoveryConfig bigDiscovery=new DiscoveryConfig();
-// #if CHEAT
-        public int reelDelayMs=0,recastDelayMs=0;
-// #endif
-        public int hotspotColor=0xffff55ff,bigColor=0xffff5555,jumperColor=0xffffaa00;
-        public void normalize(){if(bigDiscovery==null)bigDiscovery=new DiscoveryConfig();bigDiscovery.normalize();
-// #if CHEAT
-reelDelayMs=Math.clamp(reelDelayMs,0,5000);recastDelayMs=Math.clamp(recastDelayMs,0,5000);
-// #endif
-}
+        public boolean enabled,hotspots=true;
+        public int hotspotColor=0xffff55ff;
+        public void normalize(){}
     }
 // #if CHEAT
     public static final class StructureMark {

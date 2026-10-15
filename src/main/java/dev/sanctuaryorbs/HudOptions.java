@@ -20,5 +20,5 @@ public record HudOptions(boolean life,boolean mana,boolean overflow,boolean vita
     public static final Palette DEFAULT_COLORS=new Palette(0xffe92743,0xffebf4fa,0xff347be7,0xff20ddd7,0xff700f24);
     public static final HudOptions DEFAULT=new HudOptions(true,true,true,true,DEFAULT_COLORS);
     public static HudOptions of(OrbConfig c){return new HudOptions(c.lifeOrb,c.manaOrb,c.showOverflow,c.showVitality,c.experienceBar,c.experienceColor,
-        new Palette(c.lifeColor,c.shieldColor,c.manaColor,c.overflowColor,c.vitalityColor),FrameTheme.of(c.clickGui),new Layout(c.orbGap,c.orbBorderWidth,c.orbBorderColor));}
+        new Palette(c.lifeColor,c.shieldColor,c.manaColor,c.overflowColor,c.vitalityColor),FrameTheme.of(c.clickGui),new Layout(Layout.DEFAULT.gap(),c.orbBorderWidth,c.orbBorderColor));}
 }

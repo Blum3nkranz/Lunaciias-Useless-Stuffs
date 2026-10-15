@@ -1,7 +1,9 @@
 allprojects {
     afterEvaluate { p ->
         if (p.plugins.hasPlugin('net.fabricmc.fabric-loom')) {
-            def smokeDir = "work/visual-${p.version}/run"
+            def compatibility = p.findProperty('hudCompat')?.toString()
+            if (compatibility != null && !(compatibility in ['none','devonian','noamm','both'])) throw new GradleException('Unknown hudCompat')
+            def smokeDir = "work/visual-${p.version}${compatibility == null ? '' : '-'+compatibility}/run"
             p.sourceSets.create('smoke') {
                 java.srcDir 'tools/visual-smoke/java'
                 resources.srcDir 'tools/visual-smoke/resources'
@@ -18,6 +20,16 @@ allprojects {
                 dependsOn p.tasks.named('jar')
                 from p.tasks.named('jar').flatMap { it.archiveFile }
                 into p.file("${smokeDir}/mods")
+            }
+            p.tasks.register('stageHudCompatibility') {
+                doLast {
+                    if (compatibility == null || compatibility == 'none') return
+                    def normalMods = new File('D:/skb 高版本/.minecraft/versions/26.1.2-Fabric 0.19.3/mods')
+                    def wanted = ['fabric-language-kotlin-*.jar']
+                    if (compatibility in ['devonian','both']) wanted.add('devonian-*.jar')
+                    if (compatibility in ['noamm','both']) wanted.add('NoammAddons-*.jar')
+                    p.copy { from p.fileTree(normalMods) { include wanted }; into p.file("${smokeDir}/mods") }
+                }
             }
             // Always run before launch, including when the runtime JAR is up to date.
             // Only the isolated fixture's options.txt is touched.
@@ -39,7 +51,7 @@ allprojects {
                 }
             }
             p.tasks.named('runClient').configure {
-                dependsOn p.tasks.named('smokeClasses'), p.tasks.named('stagePixelSmokeJar'), p.tasks.named('silencePixelSmokeClient')
+                dependsOn p.tasks.named('smokeClasses'), p.tasks.named('stagePixelSmokeJar'), p.tasks.named('silencePixelSmokeClient'), p.tasks.named('stageHudCompatibility')
                 classpath += p.sourceSets.smoke.output
                 classpath = classpath.filter { f ->
                     !(f.absolutePath.replace('\\','/').contains('/classes/java/main') ||

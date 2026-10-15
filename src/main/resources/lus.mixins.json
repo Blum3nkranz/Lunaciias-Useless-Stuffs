@@ -4,7 +4,6 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "HollowsPacketMixin",
-    "FishingPacketMixin",
     "LeapKeyboardMixin",
     "LeapMouseMixin",
     "LeapScreenMixin",
@@ -18,12 +17,16 @@
     "DirectJoinServerScreenMixin",
     "LusEditBoxMixin",
     "UiOpacityMixin",
+    "GuiItemOpacityMixin",
+    "GuiItemBlitOpacityMixin",
+    "OversizedItemOpacityMixin",
     "UiTextOpacityMixin",
     "ChatFontSizeMixin",
     "ChatInputSizeMixin",
     "TooltipFontSizeMixin",
     "FontLineHeightMixin",
     "ScoreboardMixin",
+    "HudMessagePositionMixin",
     "MotionBlurMixin"
   ],
   "injectors": {

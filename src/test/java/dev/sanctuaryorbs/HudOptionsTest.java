@@ -61,7 +61,7 @@ class HudOptionsTest {
         var c=draw(HudStyle.GOTHIC,HudOptions.DEFAULT);
         var config=new OrbConfig();config.showVitality=false;var o=HudOptions.of(config);
         assertTrue(c.update(1,1,true,false,.67,HudPainter.Fills.of(DATA,o),HudStyle.GOTHIC,o));
-        assertFalse(c.update(100_000_000,1,true,false,.67,HudPainter.Fills.of(DATA,o),HudStyle.GOTHIC,o));
+        assertFalse(c.update(49_000_000,1,true,false,.67,HudPainter.Fills.of(DATA,o),HudStyle.GOTHIC,o));
         config.lifeColor=0xff00ff00;o=HudOptions.of(config);
         assertTrue(c.update(100_000_001,1,true,false,.67,HudPainter.Fills.of(DATA,o),HudStyle.GOTHIC,o));
     }
@@ -69,12 +69,12 @@ class HudOptionsTest {
         var cfg=new OrbConfig();var original=draw(HudStyle.GOTHIC,HudOptions.of(cfg));
         cfg.clickGui.accent=0xff55ffaa;cfg.clickGui.background=0xff171123;cfg.clickGui.panel=0xff2a1835;cfg.clickGui.opacity=.6;
         var options=HudOptions.of(cfg);var cache=draw(HudStyle.GOTHIC,options);int cy=HudFrameCache.HEIGHT-41;
-        assertEquals(0xff55ffaa,pixel(cache,L,cy-41));
+        int rim=pixel(cache,L,cy-41);assertTrue((rim>>8&255)>(rim>>16&255),"themed green frame retains hue under highlight");
         assertEquals(pixel(original,L,cy+18),pixel(cache,L,cy+18),"Theme must not change Health's custom color");
         var empty=new HudFrameCache();empty.update(0,1,true,false,.67,new HudPainter.Fills(0,0,0,0,0),HudStyle.GOTHIC,options);
         assertEquals(0x99171123,pixel(empty,L-10,cy));
         assertTrue(original.update(1,1,true,false,.67,HudPainter.Fills.of(DATA,options),HudStyle.GOTHIC,options));
-        assertFalse(original.update(100_000_000L,1,true,false,.67,HudPainter.Fills.of(DATA,options),HudStyle.GOTHIC,options));
+        assertFalse(original.update(49_000_000L,1,true,false,.67,HudPainter.Fills.of(DATA,options),HudStyle.GOTHIC,options));
     }
     @Test void hidingXpLeavesTheEntireHotbarAndConnectorSpaceTransparent() {
         var cfg=new OrbConfig();cfg.experienceBar=false;

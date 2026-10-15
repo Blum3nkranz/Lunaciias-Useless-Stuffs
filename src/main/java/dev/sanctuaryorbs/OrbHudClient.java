@@ -41,11 +41,12 @@ public final class OrbHudClient implements ClientModInitializer {
         EspShortcut.init(category);
         AdventureFeatures.init(category);
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
-            ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->NotificationHud.render(graphics)));
+            ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->{if(!(s instanceof HudEditorScreen))NotificationHud.render(graphics);}));
         // Observe the original message before other mods can remove its stats.
         var phase = id("observe_original_actionbar");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
+            if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(message.getString());
 // #if CHEAT
             if (!overlay) ManualLeap.chat(message.getString());
 // #endif
@@ -60,8 +61,8 @@ public final class OrbHudClient implements ClientModInitializer {
         });
         // DISCONNECT can originate on Netty (observed in the user's log). State and GL texture
         // cleanup must both run on the client/render thread, including during quick reconnects.
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(OrbHudClient::reset));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(OrbHudClient::reset));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(()->reset(false)));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(()->reset(true)));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             DiscoveryChat.begin(client);
             CustomEsp.tick(client);
@@ -69,6 +70,7 @@ public final class OrbHudClient implements ClientModInitializer {
             ManualLeap.tick(client);
 // #endif
             AdventureFeatures.tick(client);
+            if(config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.tick(client);
             DiscoveryChat.tick(client);
             if (client.level == null || !onSkyblock()) STATE.clear();
             while(openKey.consumeClick())if(client.screen==null)openSettings=true;
@@ -80,8 +82,13 @@ public final class OrbHudClient implements ClientModInitializer {
                 if (!active() || !config.hideVanillaBars) original.extractRenderState(graphics, delta);
             });
         }
+        HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, delta) -> {
+            if(!active()||!config.inventoryHud.replaceHotbar)original.extractRenderState(graphics,delta);
+        });
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("orbs"), (graphics, delta) -> {
-            if (active()) OrbRenderer.render(graphics, preview);
+            if (active()&&!(Minecraft.getInstance().screen instanceof HudEditorScreen)) {
+                OrbRenderer.render(graphics, preview);InventoryHudRenderer.render(graphics,preview);
+            }
         });
         HudElementRegistry.addLast(id("notifications"),(graphics,delta)->{
             if(Minecraft.getInstance().screen==null)NotificationHud.render(graphics);
@@ -107,10 +114,11 @@ AdventureFeatures.cancel(); config = OrbConfig.load(); MotionBlur.reset(); OrbRe
             dispatcher.register(literal("orbhud").executes(ctx->{openSettings=true;return 1;}).redirect(command));
         });
     }
-    private static void reset() { MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
+    private static void reset(boolean disconnected) { MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
 // #if CHEAT
 ManualLeap.reset();
 // #endif
+if(disconnected)EquipmentPetCache.disconnected();else EquipmentPetCache.joined(Minecraft.getInstance());
 NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; OrbRenderer.reset(); CustomEsp.reset(); }
     public static boolean active() {
         var mc = Minecraft.getInstance();

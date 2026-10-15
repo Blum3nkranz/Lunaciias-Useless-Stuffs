@@ -13,6 +13,14 @@
   source files or artwork are redistributed by that HUD implementation, and Skyblocker is not a dependency.
   Version 0.9.0 separately adapts the four corpse helmet IDs/colours through
   SkyDiao; its LGPL provenance is recorded in THIRD_PARTY_NOTICES.md.
+  Equipment/pet HUD observations additionally adapt SkyBlockEquipmentUpdater,
+  PetCache, SkyblockInventoryScreen and PetWidget at fixed source commit
+  64fd061b9eee19cdd2392d3baf96ef780acc6435 (v6.10.4+26.1.2). Only server-observed
+  menus, current-pet tab/chat signals and complete item components are cached;
+  missing equipment/pet data is not invented. Source and licence scope are in
+  THIRD_PARTY_NOTICES.md. Equipment categories: Wiki Equipment revision 854712
+  (2026-10-08), https://hypixelskyblock.minecraft.wiki/?oldid=854712; Pets menu:
+  Pets revision 857502 (2026-10-13), https://hypixelskyblock.minecraft.wiki/?oldid=857502.
 - Fabric example project and API documentation: https://github.com/FabricMC/fabric-example-mod/tree/26.1.2
   and https://github.com/FabricMC/fabric-api/tree/26.1.2.
   Gradle wrapper bootstrap files originate from the Fabric example project.

@@ -71,7 +71,7 @@ class HudTextTest {
         var c=new OrbConfig();var options=HudOptions.of(c);var cache=new HudFrameCache();var fills=HudPainter.Fills.of(DATA,options);
         assertTrue(cache.update(0,1,true,false,.67,fills,HudStyle.GOTHIC,options));
         c.hudText.showDefense=false;c.hudText.showReduction=false;c.hudText.life=1.6;c.hudText.level=.5;
-        assertEquals(options,HudOptions.of(c));assertFalse(cache.update(100_000_000L,1,true,false,.67,fills,HudStyle.GOTHIC,HudOptions.of(c)));
+        assertEquals(options,HudOptions.of(c));assertFalse(cache.update(49_000_000L,1,true,false,.67,fills,HudStyle.GOTHIC,HudOptions.of(c)));
         for(var pair:List.of(new String[]{"防御 字号","hud.text.defense"},new String[]{"血量 字体大小","hud.text.life"},
             new String[]{"mana font size","hud.text.mana"},new String[]{"damage reduction","hud.reduction"},new String[]{"等级 字号","hud.text.level"}))
             assertTrue(SettingsSearch.find(c,pair[0]).stream().anyMatch(e->e.key().equals(pair[1])),pair[0]);

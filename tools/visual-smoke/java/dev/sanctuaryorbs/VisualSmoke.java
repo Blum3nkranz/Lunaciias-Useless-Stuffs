@@ -15,6 +15,7 @@ public final class VisualSmoke implements ClientModInitializer {
     interface Action{void run() throws Exception;}
     final ArrayDeque<Action> steps=new ArrayDeque<>();Minecraft mc;int ticks,checks;
     final Path out=Path.of("../screenshots");final Map<String,Integer> ink=new HashMap<>();
+    final Map<String,List<Integer>> colors=new HashMap<>();
     TextureTarget target;volatile int pixel;net.minecraft.world.scores.Objective objective;java.util.concurrent.CompletableFuture<Void> reload;
     void check(boolean ok,String label){if(!ok)throw new AssertionError(label);checks++;System.out.println("VISUAL_CHECK "+label);}
     static Object staticField(Class<?> type,String name)throws Exception{var f=type.getDeclaredField(name);f.setAccessible(true);return f.get(null);}
@@ -30,6 +31,8 @@ public final class VisualSmoke implements ClientModInitializer {
         for(var style:ClickGuiConfig.Style.values())for(var lang:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))for(String section:List.of("scoreboard","motionblur")){
             steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=lang;mc.setScreen(new LusScreen(section,null,false,""));});
             steps.add(()->{AbstractSelectionList<?> rows=(AbstractSelectionList<?>)field(mc.screen,"rows");if(style==ClickGuiConfig.Style.DROPDOWN)rows=(AbstractSelectionList<?>)field(((List<?>)field(mc.screen,"windows")).getFirst(),"list");var keys=new HashSet<String>();for(Object row:rows.children())keys.add((String)field(row,"key"));check(keys.contains(section+".enabled"),section+" controls "+style+" "+lang);
+                check(keys.stream().noneMatch(k->k.startsWith("notifications.duration.")),"no module duration row "+section+" "+style);
+                if(section.equals("scoreboard"))check(keys.contains("scoreboard.replace_title")&&keys.contains("scoreboard.custom_title"),"title controls "+style+" "+lang);
                 var entry=((List<?>)rows.children()).stream().filter(r->{try{return field(r,"key").equals(section+".enabled");}catch(Exception e){throw new RuntimeException(e);}}).findFirst().orElseThrow();
                 var button=(AbstractWidget)((List<?>)field(entry,"widgets")).getFirst();
                 boolean before=section.equals("scoreboard")?OrbHudClient.config.scoreboard.enabled:OrbHudClient.config.motionBlur.enabled;
@@ -37,6 +40,21 @@ public final class VisualSmoke implements ClientModInitializer {
                 mc.screen.mouseClicked(event,false);mc.screen.mouseReleased(event);
                 check(before!=(section.equals("scoreboard")?OrbHudClient.config.scoreboard.enabled:OrbHudClient.config.motionBlur.enabled),section+" toggle responds "+style+" "+lang);
                 shot(section+"-"+style+"-"+lang);});
+        }
+        for(var style:ClickGuiConfig.Style.values()){
+            steps.add(()->{OrbHudClient.config.clickGui.style=style;mc.setScreen(new LusScreen("clickgui",null,false,"notifications.duration.clickgui"));});
+            steps.add(()->{
+                AbstractSelectionList<?> rows=(AbstractSelectionList<?>)field(mc.screen,"rows");if(style==ClickGuiConfig.Style.DROPDOWN)rows=(AbstractSelectionList<?>)field(((List<?>)field(mc.screen,"windows")).getFirst(),"list");
+                var row=((List<?>)rows.children()).stream().filter(r->{try{return field(r,"key").equals("notifications.duration.clickgui");}catch(Exception e){throw new RuntimeException(e);}}).findFirst().orElseThrow();
+                var slider=(AbstractWidget)((List<?>)field(row,"widgets")).getFirst();
+                var set=AbstractSliderButton.class.getDeclaredMethod("setValue",double.class);set.setAccessible(true);set.invoke(slider,3d/59);
+                check(NotificationConfig.MODULES.stream().allMatch(id->OrbHudClient.config.notifications.duration(id)==4),"ClickGUI slider applies four seconds globally "+style);
+                NotificationHud.clear();NotificationHud.message("fishing","fixture message");NotificationHud.showNamed("fixture toggle",true);
+                long now=System.nanoTime();var stack=(NotificationStack)staticField(NotificationHud.class,"STACK");
+                check(stack.frames(now+2_100_000_000L).size()==1,"toggle expires while four second message remains "+style);
+                check(stack.frames(now+4_100_000_000L).isEmpty(),"message expires at configured global duration "+style);
+                NotificationHud.clear();
+            });
         }
         steps.add(()->{MotionBlur.reset();target=new TextureTarget("LUS GPU test",16,16,false);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xffff0000);MotionBlur.apply(target,.5f);sample();});
         steps.add(()->{System.out.println("BLUR_SEED "+Integer.toHexString(pixel));check((pixel&0xffffff)==0xff0000,"first frame keeps scene without black smear");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xffff0000);MotionBlur.apply(target,.5f);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xff0000ff);MotionBlur.apply(target,.5f);sample();});
@@ -48,18 +66,39 @@ public final class VisualSmoke implements ClientModInitializer {
             new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createFlatWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen()));
         waitUntil(()->mc.level!=null&&mc.player!=null&&mc.screen==null&&mc.getOverlay()==null);
         steps.add(()->{
-            var board=mc.level.getScoreboard();objective=board.addObjective("lus_fixture",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,Component.literal("SKYBLOCK"),net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,net.minecraft.network.chat.numbers.BlankFormat.INSTANCE);
-            String[] lines={"10/15/26 m127DA"," ","Late Spring 27th","11:40am","Your Island","  ","Purse: 1,224,919.007","Bits: 4,981","   ","www.hypixel.net"};
-            for(int i=0;i<lines.length;i++){var score=board.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly("lus_row_"+i),objective);score.set(lines.length-i);score.display(Component.literal(lines[i]));}
+            var board=mc.level.getScoreboard();objective=board.addObjective("lus_fixture",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,Component.literal("§e§lSKY§fBLOCK"),net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,net.minecraft.network.chat.numbers.BlankFormat.INSTANCE);
+            String[] lines={"", "§710/15/26\u00a0§8m127DA"," ","Late Spring 27th","11:40am","Your Island","  ","Purse: 1,224,919.007","Bits: 4,981","   ","§eＷＷＷ．ＨＹＰＩＸＥＬ．ＮＥＴ", ""};
+            for(int i=0;i<lines.length;i++){
+                // Prefix + invisible entry key + suffix is the network team representation,
+                // unlike the prior fixture's direct display-name-only scores.
+                String owner="§"+Integer.toHexString(i)+"\u200b";
+                var score=board.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(owner),objective);score.set(lines.length-i);
+                var team=board.addPlayerTeam("lus_team_"+i);int cut=lines[i].length()/2;
+                team.setPlayerPrefix(Component.literal(lines[i].substring(0,cut)));team.setPlayerSuffix(Component.literal(lines[i].substring(cut)));
+                board.addPlayerToTeam(owner,team);
+            }
             board.setDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR,objective);
-            var config=OrbHudClient.config.scoreboard;config.enabled=true;config.hideDate=true;config.hideServerId=true;config.replaceIp=true;config.serverIp="Lunaciia's Useless Stuffs";
-            var state=new net.minecraft.client.renderer.state.gui.GuiRenderState();var g=new GuiGraphicsExtractor(mc,state,0,0);
-            var method=net.minecraft.client.gui.Gui.class.getDeclaredMethod("displayScoreboardSidebar",GuiGraphicsExtractor.class,net.minecraft.world.scores.Objective.class);method.setAccessible(true);method.invoke(mc.gui,g,objective);
-            var texts=new ArrayList<String>();state.forEachText(t->{var b=new StringBuilder();t.text.accept((i,style,cp)->{b.appendCodePoint(cp);return true;});texts.add(b.toString());});
-            check(texts.stream().noneMatch(t->t.contains("10/15/26")||t.contains("m127DA")||t.contains("www.hypixel.net")),"sidebar mixin filters date/id and original footer");
-            check(texts.contains(config.serverIp)&&texts.contains("Purse: 1,224,919.007"),"sidebar mixin retains stats and renders replacement");
-            check(board.listPlayerScores(objective).stream().anyMatch(e->e.ownerName().getString().equals("10/15/26 m127DA")),"server scoreboard data remains unchanged");
-            config.enabled=false;check(ScoreboardDisplay.rows(objective,config).size()==10,"disabling restores all original rows");config.enabled=true;
+            var config=OrbHudClient.config.scoreboard;config.enabled=true;config.hideDate=true;config.hideServerId=true;config.replaceIp=true;config.serverIp="&dLunaciia &fmcjzy.net";
+            config.replaceTitle=true;config.customTitle="&a&lLUS &fTEST";
+            var texts=sidebarText();
+            check(texts.keySet().stream().noneMatch(t->t.contains("10/15/26")||t.contains("m127DA")||t.contains("ＨＹＰＩＸＥＬ")),"team-based sidebar filters date/id and original footer despite blank outer rows");
+            check(texts.containsKey("Lunaciia mcjzy.net")&&texts.containsKey("Purse: 1,224,919.007"),"sidebar retains stats and renders replacement");
+            check(texts.containsKey("LUS TEST"),"production sidebar replaces colored title");
+            var titleColors=List.copyOf(colors.get("LUS TEST"));
+            check(titleColors.getFirst()==0x55ff55&&titleColors.getLast()==0xffffff,"custom title color codes reach actual glyphs");
+            check(colors.get("Lunaciia mcjzy.net").getFirst()==0xff55ff&&colors.get("Lunaciia mcjzy.net").getLast()==0xffffff,"footer color codes reach actual glyphs");
+            objective.setDisplayName(Component.literal("§c§lS§eK§aY§bB§dLOCK"));
+            check(sidebarText().containsKey("LUS TEST"),"animated per-letter title colors still match");
+            check(colors.get("LUS TEST").equals(titleColors),"server color updates cannot alter custom title colors");
+            config.customTitle="<gradient:#23B3CA:#1EA6D9:#0F8BE0>江中缘</gradient>";
+            config.serverIp="<gradient:#23B3CA:#0F8BE0>mcjzy.net</gradient>";sidebarText();
+            check(colors.get("江中缘").equals(List.of(0x23b3ca,0x1ea6d9,0x0f8be0)),"reference gradient colors reach Chinese title glyphs");
+            check(colors.get("mcjzy.net").getFirst()==0x23b3ca&&colors.get("mcjzy.net").getLast()==0x0f8be0,"gradient reaches footer glyphs");
+            check(board.listPlayerScores(objective).size()==12&&objective.getDisplayName().getString().contains("§c"),"server scoreboard data remains unchanged");
+            config.hideDate=config.hideServerId=config.replaceIp=config.replaceTitle=false;
+            FontSizing.activate(1.05,1);config.enabled=false;var before=sidebarText();config.enabled=true;var after=sidebarText();
+            check(before.equals(after),"enabled passthrough retains vanilla row positions at Chinese 105 percent");
+            config.hideDate=config.hideServerId=config.replaceIp=config.replaceTitle=true;FontSizing.activate(1,1);
             OrbHudClient.config.motionBlur.enabled=true;
         });
         steps.add(()->{shot("world-scoreboard-blur");check(staticField(MotionBlur.class,"history")!=null&&(boolean)staticField(MotionBlur.class,"seeded"),"world render hook accumulates blur before HUD");mc.setScreen(new LusScreen("motionblur",null,false,""));});
@@ -68,9 +107,19 @@ public final class VisualSmoke implements ClientModInitializer {
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"zero strength frees GPU targets");OrbHudClient.config.motionBlur.strength=75;reload=mc.reloadResourcePacks();});
         waitUntil(()->reload.isDone()&&mc.getOverlay()==null);
         steps.add(()->{check(staticField(MotionBlur.class,"history")!=null,"motion blur resumes after resource reload");OrbHudClient.config.motionBlur.enabled=false;});
-        steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"disabling module frees GPU targets");mc.disconnectFromWorld(Component.empty());});
+        steps.add(()->check(staticField(MotionBlur.class,"history")==null,"disabling module frees GPU targets"));
+        HudMoveSmoke.enqueue(this);
+        HudMessagesSmoke.enqueue(this);
+        OptimizationSmoke.enqueue(this);
+        steps.add(()->mc.disconnectFromWorld(Component.empty()));
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"disconnect has no retained history");Files.writeString(out.resolve("result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         ClientTickEvents.END_CLIENT_TICK.register(client->{mc=client;if(mc.getOverlay()!=null||++ticks%12!=0)return;try{if(!steps.isEmpty())steps.remove().run();}catch(Throwable e){System.err.println("LUS_VISUAL_SMOKE_FAILED");e.printStackTrace();mc.stop();}});
+    }
+    Map<String,Integer> sidebarText()throws Exception{
+        var state=new net.minecraft.client.renderer.state.gui.GuiRenderState();var g=new GuiGraphicsExtractor(mc,state,0,0);
+        var method=net.minecraft.client.gui.Gui.class.getDeclaredMethod("displayScoreboardSidebar",GuiGraphicsExtractor.class,net.minecraft.world.scores.Objective.class);method.setAccessible(true);method.invoke(mc.gui,g,objective);
+        var texts=new LinkedHashMap<String,Integer>();colors.clear();state.forEachText(t->{var b=new StringBuilder();var glyphColors=new ArrayList<Integer>();t.text.accept((i,style,cp)->{if(Character.getType(cp)!=Character.FORMAT){b.appendCodePoint(cp);glyphColors.add(style.getColor()==null?0xffffff:style.getColor().getValue());}return true;});texts.put(b.toString(),t.y);colors.put(b.toString(),glyphColors);});
+        return texts;
     }
     static final class HudScreen extends Screen{
         HudScreen(){super(Component.literal("HUD scale fixture"));}

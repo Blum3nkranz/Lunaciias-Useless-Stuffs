@@ -8,8 +8,10 @@ import java.util.regex.Pattern;
 public final class FontSizing {
     private static final Pattern GRAPHEME=Pattern.compile("\\X");
     private static volatile float chinese=1,latin=1;
+    private static volatile long revision;
+    public static long revision(){return revision;}
     public record Run(int start,int limit,float scale){}
-    public static void activate(double han,double roman){chinese=(float)FontSettings.normalizeScale(han);latin=(float)FontSettings.normalizeScale(roman);}
+    public static void activate(double han,double roman){chinese=(float)FontSettings.normalizeScale(han);latin=(float)FontSettings.normalizeScale(roman);revision++;}
     public static float scale(int cp){return scale(cp,chinese,latin);}
     public static float scale(int cp,float han,float roman){return switch(FontSettings.script(cp)){case 1->han;case 2->roman;default->1;};}
     public static float layoutScale(){return Math.max(1,Math.max(chinese,latin));}

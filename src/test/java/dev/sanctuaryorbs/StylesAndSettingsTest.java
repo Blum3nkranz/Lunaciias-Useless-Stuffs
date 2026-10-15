@@ -30,10 +30,10 @@ class StylesAndSettingsTest {
         assertEquals(HudStyle.GOTHIC,c.style);assertEquals(UiLanguage.AUTO,c.language);assertEquals(1.25,c.orbScale);
     }
     @Test void languageCanOverrideGameInBothDirections() {
-        assertEquals("Hotbar gap",UiStrings.text(UiLanguage.EN_US,"zh_cn","hud.gap"));
-        assertEquals("与物品栏间距",UiStrings.text(UiLanguage.ZH_CN,"en_us","hud.gap"));
-        assertEquals("与物品栏间距",UiStrings.text(UiLanguage.AUTO,"zh_tw","hud.gap"));
-        assertEquals("Hotbar gap",UiStrings.text(UiLanguage.AUTO,"fr_fr","hud.gap"));
+        assertEquals("Orb opacity",UiStrings.text(UiLanguage.EN_US,"zh_cn","hud.opacity"));
+        assertEquals("资源球透明度",UiStrings.text(UiLanguage.ZH_CN,"en_us","hud.opacity"));
+        assertEquals("资源球透明度",UiStrings.text(UiLanguage.AUTO,"zh_tw","hud.opacity"));
+        assertEquals("Orb opacity",UiStrings.text(UiLanguage.AUTO,"fr_fr","hud.opacity"));
         for(var lang:UiLanguage.values())for(var style:HudStyle.values())
             assertFalse(UiStrings.text(lang,"en_us",style.key()).startsWith("lus."));
     }
@@ -46,13 +46,13 @@ class StylesAndSettingsTest {
             for(var entry:json.entrySet())assertFalse(entry.getValue().getAsString().isBlank());
         }
     }
-    @Test void styleSwitchIsImmediateAndStaticFramesStayCached() {
+    @Test void styleSwitchIsImmediateAndSubframeDrawsStayCached() {
         var cache=new HudFrameCache();int[] last=null;
         for(var style:HudStyle.values()) {
             assertTrue(cache.update(style.ordinal(),1,true,false,.5,FILLS,style));
             if(last!=null)assertFalse(Arrays.equals(last,cache.raster.pixelsABGR()));
             last=cache.raster.pixelsABGR().clone();
-            assertFalse(cache.update(100_000_000L,1,true,false,.5,FILLS,style));
+            assertFalse(cache.update(style.ordinal()+1,1,true,false,.5,FILLS,style));
         }
     }
     @Test void everyStyleKeepsUploadLimitAndMatchesViewportRendering() {

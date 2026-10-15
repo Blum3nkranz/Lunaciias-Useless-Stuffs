@@ -25,14 +25,14 @@ public final class OrbRenderer {
         var f=new HudPainter.Fills(lerp(previous.life(),target.life(),k),lerp(previous.lifeTotal(),target.lifeTotal(),k),
             lerp(previous.mana(),target.mana(),k),lerp(previous.manaTotal(),target.manaTotal(),k),lerp(previous.vitality(),target.vitality(),k));
         previous=f;
-        TEXTURE.render(g,now,HudPainter.scale(g.guiWidth(),cfg.orbScale,options),cfg.showNumbers,cfg.animate,d.xp(),f,cfg.style,options);
+        var layout=HudLayout.resolve(cfg,g.guiWidth(),g.guiHeight());
+        TEXTURE.render(g,now,cfg.showNumbers,cfg.animate,d.xp(),f,cfg.style,options,layout,cfg.orbOpacity);
         HudPainter.paintText(new HudPainter.Text(){
             @Override public void draw(String str,double x,double y,double scale,double maxWidth,int color){text(g,str,x,y,scale,maxWidth,color);}
             @Override public double width(String str){return mc.font.width(str);}
             @Override public double height(){return 9*FontSizing.scale('0');}
             @Override public double centerOffset(){return FontSizing.baseline()-2.5*FontSizing.scale('0');}
-        },g.guiWidth(),g.guiHeight(),cfg.orbScale,cfg.showNumbers,d,cfg.style,options,cfg.hudText);
-        if(demo)text(g,UiText.of("orbhud.preview_label").getString(),g.guiWidth()/2d,g.guiHeight()-93,.7,250,0xffe7bc78);
+        },cfg.showNumbers,d,options,cfg.hudText,layout);
     }
     private static double lerp(double a,double b,double k){return a+(b-a)*k;}
     private static void text(GuiGraphicsExtractor g,String str,double x,double y,double size,double maxWidth,int color){

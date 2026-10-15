@@ -28,18 +28,9 @@ public final class DiscoverySmoke {
         DiscoveryChat.reset();armed=false;return 4;
     }
     public static int fishing(Minecraft mc){
-        begin(mc);var c=OrbHudClient.config.fishing;c.bigMobs=false;c.bigDiscovery.localCoordinates=true;c.bigDiscovery.sendCoordinates=true;
-        for(int i=0;i<10;i++){FishingHelper.tick(mc);DiscoveryChat.tick(mc);}
-        var mob=mc.level.getEntity(-28201);String xyz="x: "+mob.getBlockX()+", y: "+mob.getBlockY()+", z: "+mob.getBlockZ();
-        check(local.size()==1&&local.getFirst().contains("Jumper")&&local.getFirst().contains(xyz),"large sea creature coordinates use mob position rather than its label");
-        check(commands.size()==1&&commands.getFirst().startsWith("pc "),"large sea creature coordinates work with highlight off");
-        for(int i=0;i<15;i++){FishingHelper.tick(mc);DiscoveryChat.tick(mc);}
-        check(local.size()==1&&commands.size()==1,"repeated large sea creature observations never resend");
-        begin(mc);for(int i=0;i<5;i++)FishingHelper.tick(mc);c.bigAlerts=false;DiscoveryChat.tick(mc);
-        check(commands.isEmpty(),"large sea creature alert toggle cancels pending coordinates");
-        begin(mc);c.bigAlerts=true;for(int i=0;i<5;i++)FishingHelper.tick(mc);mc.level.removeEntity(-28201,Entity.RemovalReason.DISCARDED);DiscoveryChat.tick(mc);
-        check(commands.isEmpty(),"despawned large sea creature cancels pending coordinates");
-        c.bigMobs=true;c.bigDiscovery=new DiscoveryConfig();DiscoveryChat.reset();armed=false;return 5;
+        begin(mc);for(int i=0;i<10;i++){FishingHelper.tick(mc);DiscoveryChat.tick(mc);}
+        check(commands.isEmpty()&&local.isEmpty(),"HOTSPOT-only module never broadcasts sea creature coordinates");
+        DiscoveryChat.reset();armed=false;return 1;
     }
     public static int structure(Minecraft mc){
         check(mc.hasSingleplayerServer(),"coordinate delivery fixture stays offline");begin(mc);

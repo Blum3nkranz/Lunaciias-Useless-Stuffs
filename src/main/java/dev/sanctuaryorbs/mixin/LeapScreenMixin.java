@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class LeapScreenMixin {
     @Inject(method = "setScreen", at = @At("HEAD"))
-    private void lus$leapScreen(Screen screen, CallbackInfo ci) { ManualLeap.screenChanged(screen); if(screen!=null)dev.sanctuaryorbs.FishingHelper.pause(); }
+    private void lus$leapScreen(Screen screen, CallbackInfo ci) { ManualLeap.screenChanged(screen); }
 }
