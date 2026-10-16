@@ -86,7 +86,7 @@ public final class OrbConfig {
                     if(config.scoreboard==null)config.scoreboard=new ScoreboardConfig();config.scoreboard.normalize();
                     if(config.motionBlur==null)config.motionBlur=new MotionBlurConfig();config.motionBlur.normalize();
                     if(config.hudText==null)config.hudText=new HudTextSettings();config.hudText.normalize();
-                    if(config.storage==null)config.storage=new StorageConfig();
+                    if(config.storage==null)config.storage=new StorageConfig();config.storage.normalize();
                     if(config.inventorySearch==null)config.inventorySearch=new InventorySearchConfig();
 // #if CHEAT
                     if(config.leftClicker==null)config.leftClicker=new AutoClickerConfig();config.leftClicker.normalize();
@@ -100,7 +100,8 @@ public final class OrbConfig {
         return new OrbConfig();
     }
     public void save() {
-        save(path());
+        // Snapshot on the client thread; string encoding and disk IO are ordered off-thread.
+        LocalWrites.replace(path(),GSON.toJsonTree(this));
     }
     void save(Path path) {
         try { Files.createDirectories(path.getParent()); Files.writeString(path, GSON.toJson(this)); }

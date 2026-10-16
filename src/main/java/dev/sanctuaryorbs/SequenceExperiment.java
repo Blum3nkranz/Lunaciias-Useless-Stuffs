@@ -12,7 +12,7 @@ public final class SequenceExperiment {
     private final List<Integer> order=new ArrayList<>();
     private Frame last;
     private int cursor,pending=-1,completed,round;
-    private boolean captureNote,numberSequenceReady,uncertainProgress;
+    private boolean captureNote,numberSequenceReady,uncertainProgress,waitingForData;
     private long submitted,nextAt;
     private boolean running=true,complete;
     private String reason="experiments.observing";
@@ -20,14 +20,18 @@ public final class SequenceExperiment {
     public String reason(){return reason;}
     public boolean running(){return running;}
     public int completed(){return completed;}
-    public boolean readyToClose(int serum,boolean maxXp){return running&&completed>=(maxXp?(type==Type.CHRONOMATRON?15:20):(type==Type.CHRONOMATRON?11:9)-serum);}
+    // Odin checks order.size > 11 - serum after Chronomatron's completed round.
+    // Our completed counter is inclusive: 12/11/10/9 notes for Serum 0/1/2/3.
+    public boolean readyToClose(int serum,boolean maxXp){return running&&completed>=(maxXp?(type==Type.CHRONOMATRON?15:20):(type==Type.CHRONOMATRON?12:9)-serum);}
     public void pause(String reason){running=false;if(pending>=0||reason.equals("experiments.manual_pause"))uncertainProgress=true;pending=-1;this.reason=reason;}
     public void resume(){if(uncertainProgress){reason="experiments.wait_round";return;}running=true;reason="experiments.observing";}
     public void observe(Frame f,long now){
-        if(f.equals(last))return;
+        // A freshly opened chest starts with empty slots. Odin simply waits for its center item;
+        // it must not turn that ordinary loading state into a latched manual pause.
+        if(f.phase==Phase.UNKNOWN){waitingForData=true;reason="experiments.observing";return;}
+        waitingForData=false;if(f.equals(last))return;
         var before=last;last=f;
         if(f.phase==Phase.END){if(pending<0&&cursor>=order.size()&&!order.isEmpty())completed=Math.max(completed,round);complete=true;pending=-1;reason="experiments.complete";return;}
-        if(f.phase==Phase.UNKNOWN){pause("experiments.unknown");return;}
         if(pending>=0&&before!=null&&!Objects.equals(f.cells.get(pending),before.cells.get(pending))){cursor++;pending=-1;}
         if(f.phase==Phase.SHOW){
             uncertainProgress=false;
@@ -43,21 +47,24 @@ public final class SequenceExperiment {
             }
             return;
         }
-        if(type==Type.ULTRASEQUENCER&&!numberSequenceReady){pause("experiments.sequence_missing");return;}
+        if(type==Type.ULTRASEQUENCER&&!numberSequenceReady){reason="experiments.sequence_missing";return;}
         if(before==null||before.phase!=Phase.INPUT||captureNote){
             if(type==Type.CHRONOMATRON){
                 // Odin's input transition carries the newest highlighted note. An incomplete transition waits.
-                if(f.glint.size()!=1){reason="experiments.observing";return;}
+                // Hypixel lights both cells of a note (e.g. 15 and 24 in the user's capture).
+                // Odin chooses the first highlighted slot, not exactly one highlighted item.
+                if(f.glint.isEmpty()){reason="experiments.observing";return;}
                 int expected=f.round>0?f.round:order.size()+1;
                 if(expected!=order.size()+1){pause("experiments.sequence_missing");return;}
-                order.add(f.glint.iterator().next());round=order.size();cursor=0;captureNote=false;
+                order.add(Collections.min(f.glint));round=order.size();cursor=0;captureNote=false;
             }
         }else if(type==Type.CHRONOMATRON&&order.isEmpty()&&f.glint.size()==1&&f.round==1){order.add(f.glint.iterator().next());round=1;cursor=0;}
         if(order.isEmpty())reason="experiments.sequence_missing";else if(running)reason="experiments.running";
     }
     public int next(long now){
         if(pending>=0&&now-submitted>=2000)pause("experiments.timeout");
-        if(!running||complete||last==null||last.phase!=Phase.INPUT||pending>=0||cursor>=order.size()||now<nextAt)return -1;
+        if(!running||complete||waitingForData||last==null||last.phase!=Phase.INPUT||pending>=0||cursor>=order.size()||now<nextAt
+            ||type==Type.ULTRASEQUENCER&&!numberSequenceReady||type==Type.CHRONOMATRON&&captureNote)return -1;
         return order.get(cursor);
     }
     public void submitted(int slot,long now,int delay){pending=slot;submitted=now;nextAt=now+delay;}

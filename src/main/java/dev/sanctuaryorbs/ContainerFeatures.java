@@ -20,12 +20,9 @@ public final class ContainerFeatures {
         for(var e:keys.entrySet())if(e.getValue().matchesMouse(event)){shortcut(e.getKey());return true;}return false;
     }
     private static void shortcut(String id){
-// #if CHEAT
-        if(id.equals("experiments_start")){AutoExperiments.startOrPause();return;}
-// #endif
         toggle(id);
     }
-    public static void init(KeyMapping.Category category){for(String id:List.of("storage","search","leftclicker","rightclicker","experiments","experiments_start"))if(BuildEdition.feature(id.equals("experiments_start")?"experiments":id))keys.put(id,KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs."+id,InputConstants.UNKNOWN.getValue(),category)));}
+    public static void init(KeyMapping.Category category){for(String id:List.of("storage","search","leftclicker","rightclicker","experiments"))if(BuildEdition.feature(id))keys.put(id,KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs."+id,InputConstants.UNKNOWN.getValue(),category)));}
     public static boolean enabled(String id){var c=OrbHudClient.config;return switch(id){case "storage"->c.storage.enabled;case "search"->c.inventorySearch.enabled;
 // #if CHEAT
         case "leftclicker"->c.leftClicker.enabled;case "rightclicker"->c.rightClicker.enabled;case "experiments"->c.experiments.enabled;
@@ -45,7 +42,7 @@ public final class ContainerFeatures {
 // #endif
     }
     public static void updated(int container){updated(container,true);}
-    public static void updated(int container,boolean complete){var mc=Minecraft.getInstance();if(mc.screen instanceof AbstractContainerScreen<?> s&&s.getMenu().containerId==container){changed=true;if(complete)StorageOverlay.received(s.getMenu());
+    public static void updated(int container,boolean complete){InventorySearch.itemsChanged();var mc=Minecraft.getInstance();if(mc.screen instanceof AbstractContainerScreen<?> s&&s.getMenu().containerId==container){changed=true;if(complete)StorageOverlay.received(s.getMenu());
 // #if CHEAT
         AutoExperiments.updated();
 // #endif
@@ -56,15 +53,12 @@ public final class ContainerFeatures {
             AutoFishing.reset();AutoClicker.reset();AutoExperiments.reset();
 // #endif
         }
-        if(screen!=mc.screen){StorageOverlay.screenClosed();screen=mc.screen;changed=true;InventorySearch.reset();
+        if(screen!=mc.screen){StorageOverlay.screenClosed();ItemTooltipBridge.resetContext();screen=mc.screen;changed=true;InventorySearch.reset();
 // #if CHEAT
             AutoClicker.reset();AutoExperiments.screenChanged();if(mc.screen!=null)AutoFishing.pause();
 // #endif
         }
         for(var e:keys.entrySet())while(e.getValue().consumeClick()){
-// #if CHEAT
-            if(e.getKey().equals("experiments_start")){AutoExperiments.startOrPause();continue;}
-// #endif
             if(!(mc.screen instanceof LusScreen)&&!InventorySearch.focused())toggle(e.getKey());
         }
         StorageOverlay.tick();if(changed){changed=false;StorageOverlay.updated();}
@@ -77,7 +71,7 @@ public final class ContainerFeatures {
         AutoExperiments.manual();
 // #endif
     }
-    public static void reset(){StorageOverlay.reset();InventorySearch.reset();screen=level=null;changed=false;
+    public static void reset(){StorageOverlay.reset();InventorySearch.reset();ItemTooltipBridge.resetContext();screen=level=null;changed=false;
 // #if CHEAT
         AutoFishing.reset();AutoClicker.reset();AutoExperiments.reset();
 // #endif

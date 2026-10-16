@@ -1,0 +1,1754 @@
+[
+  {
+    "time": 51753623,
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Remaining Clicks: 20",
+        "item": "minecraft:bookshelf",
+        "count": 20,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 90s",
+        "item": "minecraft:clock",
+        "count": 64,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "time": 51753768,
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Remaining Clicks: 20",
+        "item": "minecraft:bookshelf",
+        "count": 20,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "Click any button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 90s",
+        "item": "minecraft:clock",
+        "count": 64,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "time": 51753918,
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Remaining Clicks: 19",
+        "item": "minecraft:bookshelf",
+        "count": 19,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "37k Enchanting Exp",
+        "item": "minecraft:cyan_dye",
+        "count": 1,
+        "foil": false,
+        "lore": [
+          "Skill Exp Reward"
+        ]
+      },
+      {
+        "slot": 11,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 90s",
+        "item": "minecraft:clock",
+        "count": 64,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "time": 51754570,
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Remaining Clicks: 19",
+        "item": "minecraft:bookshelf",
+        "count": 19,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "37k Enchanting Exp",
+        "item": "minecraft:cyan_dye",
+        "count": 1,
+        "foil": false,
+        "lore": [
+          "Skill Exp Reward"
+        ]
+      },
+      {
+        "slot": 11,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "Click a second button!",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 89s",
+        "item": "minecraft:clock",
+        "count": 64,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  }
+]

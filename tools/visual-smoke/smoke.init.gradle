@@ -8,6 +8,7 @@ allprojects {
                 java.srcDir 'tools/visual-smoke/java'
                 if (!p.lusCheat) java.exclude '**/ExperimentsSmoke.java'
                 resources.srcDir 'tools/visual-smoke/resources'
+                resources.srcDir 'src/test/resources'
                 compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
             }
             p.loom.mods.clear()

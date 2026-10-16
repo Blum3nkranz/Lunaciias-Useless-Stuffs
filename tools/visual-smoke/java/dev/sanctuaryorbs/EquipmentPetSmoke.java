@@ -23,7 +23,7 @@ public final class EquipmentPetSmoke {
         EquipmentPetCache.disconnected();
         EquipmentPetCache.joined(net.minecraft.client.Minecraft.getInstance());
         try {
-            check.accept(!EquipmentPetCache.equipmentKnown(0) && !EquipmentPetCache.petKnown(), "gear cache starts unknown rather than empty");
+            if(EquipmentPetCache.petKnown())check.accept(EquipmentPetCache.pet().is(Items.PLAYER_HEAD),"startup restores a persisted real pet head");
             List<ItemStack> equipment = fillers();
             ItemStack necklace = named(Items.DIAMOND, "Necklace");
             ItemStack cloak = named(Items.LEATHER, "Cloak");
@@ -85,6 +85,18 @@ public final class EquipmentPetSmoke {
             state.observePet(EquipmentPetCache.describePet(second), second.copy(), false); state.selectPet("Sheep");
             check.accept(!state.petKnown() && state.pet() == null, "same-name pet UUIDs are not guessed from a chat name");
             state.noPet(); check.accept(state.petKnown() && state.pet() == null, "confirmed despawn differs from an unknown icon");
+            EquipmentPetCache.flush();
+            LocalWrites.await();
+            try{
+                var file=net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("lus-equipment-pets.json");
+                check.accept(java.nio.file.Files.isRegularFile(file),"equipment and pet snapshot is durably saved to disk");
+                var previous=EquipmentPetCache.pet();
+                for(String key:List.of("accounts","profileEpochs")){var f=EquipmentPetCache.class.getDeclaredField(key);f.setAccessible(true);((java.util.Map<?,?>)f.get(null)).clear();}
+                var loaded=EquipmentPetCache.class.getDeclaredField("loaded");loaded.setAccessible(true);loaded.setBoolean(null,false);
+                EquipmentPetCache.joined(net.minecraft.client.Minecraft.getInstance());
+                check.accept(previous!=EquipmentPetCache.pet()&&ItemStack.matches(previous,EquipmentPetCache.pet()),"fresh startup restores exact pet components including UUID skin and lore from disk");
+                check.accept(EquipmentPetCache.equipment(0).is(Items.EMERALD),"fresh startup restores selected equipment without reopening a menu");
+            }catch(ReflectiveOperationException e){throw new RuntimeException(e);}
             try {
                 var leave=OrbHudClient.class.getDeclaredMethod("reset",boolean.class);leave.setAccessible(true);leave.invoke(null,true);
             }catch(ReflectiveOperationException e){throw new RuntimeException(e);}

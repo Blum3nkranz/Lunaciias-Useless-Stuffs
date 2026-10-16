@@ -1,0 +1,2624 @@
+[
+  {
+    "event": "update",
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Round: 1",
+        "item": "minecraft:bookshelf",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Remember the pattern!",
+        "item": "minecraft:glowstone",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "event": "update",
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Round: 1",
+        "item": "minecraft:bookshelf",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Remember the pattern!",
+        "item": "minecraft:glowstone",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "event": "update",
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Round: 1",
+        "item": "minecraft:bookshelf",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_terracotta",
+        "count": 1,
+        "foil": true,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_terracotta",
+        "count": 1,
+        "foil": true,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 3s",
+        "item": "minecraft:clock",
+        "count": 3,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "event": "update",
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Round: 1",
+        "item": "minecraft:bookshelf",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 3s",
+        "item": "minecraft:clock",
+        "count": 3,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "event": "update",
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Round: 1",
+        "item": "minecraft:bookshelf",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 2s",
+        "item": "minecraft:clock",
+        "count": 2,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  },
+  {
+    "event": "update",
+    "slots": [
+      {
+        "slot": 0,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 1,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 2,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 3,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 4,
+        "name": "Round: 1",
+        "item": "minecraft:bookshelf",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 5,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 6,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 7,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 8,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 9,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 10,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 11,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 12,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 13,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 14,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 15,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 16,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 17,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 18,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 19,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 20,
+        "name": "Red",
+        "item": "minecraft:red_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 21,
+        "name": "Blue",
+        "item": "minecraft:blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 22,
+        "name": "Lime",
+        "item": "minecraft:lime_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 23,
+        "name": "Yellow",
+        "item": "minecraft:yellow_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 24,
+        "name": "Aqua",
+        "item": "minecraft:light_blue_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 25,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 26,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 27,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 28,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 29,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 30,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 31,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 32,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 33,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 34,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 35,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 36,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 37,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 38,
+        "name": "Pink",
+        "item": "minecraft:pink_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 39,
+        "name": "Green",
+        "item": "minecraft:green_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 40,
+        "name": "Cyan",
+        "item": "minecraft:cyan_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 41,
+        "name": "Orange",
+        "item": "minecraft:orange_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 42,
+        "name": "Purple",
+        "item": "minecraft:purple_stained_glass",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 43,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 44,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 45,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 46,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 47,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 48,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 49,
+        "name": "Timer: 1s",
+        "item": "minecraft:clock",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 50,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 51,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 52,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      },
+      {
+        "slot": 53,
+        "name": "",
+        "item": "minecraft:black_stained_glass_pane",
+        "count": 1,
+        "foil": false,
+        "lore": []
+      }
+    ]
+  }
+]

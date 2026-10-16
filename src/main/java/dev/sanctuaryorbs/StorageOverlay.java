@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 public final class StorageOverlay {
     private record Page(List<ItemStack> items,int rows){}
     private static final Map<String,Map<Integer,Page>> contexts=new HashMap<>();
+    private static final Map<String,BitSet> lockedContexts=new HashMap<>();
+    private static BitSet lockedEnder=new BitSet(9);
     private static Map<Integer,Page> pages=new HashMap<>();
     private static final Map<Integer,HudLayout.Rect> slots=new LinkedHashMap<>(),tiles=new LinkedHashMap<>();
     private static String profile="",profileName="",account="",context="",realm="normal";
@@ -31,20 +33,25 @@ public final class StorageOverlay {
     private static int profileTicks;
     private static HudLayout.Rect panel;
     private static Object receivedMenu;
+    private static Object geometryScreen;
+    private static long geometryEpoch,cachedEpoch=-1,cachedKey,geometryBuilds;
+    private static HudLayout hudLayout;
+    private static boolean hudInventory,hudHotbar,hudEquipment;
+    private static double pageScale;
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("lus-storage");
     public static boolean drawing(){return drawing;}
     public static boolean active(){
         return owns(Minecraft.getInstance().screen);
     }
     public static boolean owns(net.minecraft.client.gui.screens.Screen candidate){
+        if(!(candidate instanceof AbstractContainerScreen<?> screen)||!(screen.getMenu() instanceof ChestMenu menu))return false;
         var mc=Minecraft.getInstance();return OrbHudClient.config!=null&&OrbHudClient.config.storage.enabled&&mc.player!=null&&OrbHudClient.onSkyblock()
-            &&candidate instanceof AbstractContainerScreen<?> screen&&screen.getMenu() instanceof ChestMenu menu
             &&(AdventureFeatures.clean(screen.getTitle().getString()).equals("Storage")||StoragePage.parse(screen.getTitle().getString(),menu.getRowCount())!=null);
     }
-    public static void reset(){flush();connection=null;profile=profileName="";context="";current=null;receivedMenu=null;currentId=-1;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;}
+    public static void reset(){flush();connection=null;profile=profileName="";context="";current=null;receivedMenu=null;currentId=-1;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;geometryEpoch++;}
     public static void received(Object menu){receivedMenu=menu;}
     public static void worldChanged(){
-        flush();profile=profileName=context="";receivedMenu=null;current=null;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;profileTicks=19;
+        flush();profile=profileName=context="";receivedMenu=null;current=null;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;profileTicks=19;geometryEpoch++;
     }
     public static void message(String text){
         if(OrbHudClient.config==null||!OrbHudClient.config.storage.enabled)return;
@@ -63,10 +70,13 @@ public final class StorageOverlay {
         if(connection!=mc.getConnection()||!who.equals(account)){flush();connection=mc.getConnection();account=who;profile=profileName="";context="";session++;}
         if(AdventureLocation.skyblock()&&!AdventureLocation.mode().isBlank())realm=EquipmentPetData.realm(AdventureLocation.mode());
         String key=account+"/"+(profile.isBlank()?"session:"+session:profile)+"/"+realm;
-        if(key.equals(context))return;flush();context=key;pages=contexts.computeIfAbsent(key,k->load());dirty=false;slots.clear();
+        if(key.equals(context))return;flush();context=key;lockedEnder=lockedContexts.computeIfAbsent(key,k->new BitSet(9));pages=contexts.computeIfAbsent(key,k->load());dirty=false;slots.clear();geometryEpoch++;
     }
     public static void tick(){
-        if(!OrbHudClient.config.storage.enabled)return;selectContext();
+        if(!OrbHudClient.config.storage.enabled)return;
+        // Profile polling and serialization have no work to do outside an actual storage screen.
+        if(!active()){if(dirty)flush();return;}
+        selectContext();
         var mc=Minecraft.getInstance();
         if(++profileTicks%20==0&&mc.getConnection()!=null&&OrbHudClient.onSkyblock())for(var info:mc.getConnection().getOnlinePlayers()){
             var display=info.getTabListDisplayName();if(display==null)continue;
@@ -76,58 +86,88 @@ public final class StorageOverlay {
         }
         if(dirty&&System.nanoTime()/1_000_000>=flushAt)flush();if(pendingPage>=0&&System.nanoTime()/1_000_000-requestAt>2000)pendingPage=-1;
     }
-    public static void screenClosed(){flush();pendingPage=-1;slots.clear();}
+    public static void screenClosed(){flush();pendingPage=-1;slots.clear();geometryEpoch++;}
     public static void updated(){
         if(!active())return;selectContext();var screen=(AbstractContainerScreen<?>)Minecraft.getInstance().screen;var menu=(ChestMenu)screen.getMenu();
-        current=StoragePage.parse(screen.getTitle().getString(),menu.getRowCount());currentId=menu.containerId;
-        if(current==null||receivedMenu!=menu)return;
-        if(pendingPage==current.index())pendingPage=-1;var content=new ArrayList<ItemStack>();for(int i=9;i<menu.getRowCount()*9;i++)content.add(menu.getSlot(i).getItem().copy());
-        var old=pages.get(current.index());boolean changed=old==null||old.items.size()!=content.size();
-        if(!changed)for(int i=0;i<content.size();i++)if(!ItemStack.matches(old.items.get(i),content.get(i))){changed=true;break;}
-        if(changed){pages.put(current.index(),new Page(List.copyOf(content),current.rows()));dirty=true;flushAt=System.nanoTime()/1_000_000+500;}
+        var next=StoragePage.parse(screen.getTitle().getString(),menu.getRowCount());
+        if(!Objects.equals(next,current)||currentId!=menu.containerId)geometryEpoch++;
+        current=next;currentId=menu.containerId;
+        if(receivedMenu!=menu)return;
+        if(current==null){
+            // Noamm's overview slots 9..17 are the authoritative Ender Chest unlock indicators.
+            for(int index=0;index<9;index++){
+                var stack=menu.getSlot(index+9).getItem();String name=AdventureFeatures.clean(stack.getHoverName().getString());
+                int state=StoragePage.access(name,stack.is(net.minecraft.world.item.Items.RED_STAINED_GLASS_PANE));
+                if(state!=0&&lockedEnder.get(index)!=(state<0)){lockedEnder.set(index,state<0);dirty=true;geometryEpoch++;}
+            }
+            if(dirty)flushAt=System.nanoTime()/1_000_000+500;
+            return;
+        }
+        if(current.index()<9&&lockedEnder.get(current.index())){lockedEnder.clear(current.index());dirty=true;geometryEpoch++;}
+        if(pendingPage==current.index())pendingPage=-1;
+        int size=current.rows()*9;var old=pages.get(current.index());boolean changed=old==null||old.items.size()!=size;
+        if(!changed)for(int i=0;i<size;i++)if(!ItemStack.matches(old.items.get(i),menu.getSlot(i+9).getItem())){changed=true;break;}
+        if(changed){var content=new ArrayList<ItemStack>(size);for(int i=0;i<size;i++)content.add(menu.getSlot(i+9).getItem().copy());pages.put(current.index(),new Page(List.copyOf(content),current.rows()));dirty=true;flushAt=System.nanoTime()/1_000_000+500;}
     }
     private static Path path(){return FabricLoader.getInstance().getConfigDir().resolve("lus-storage").resolve(UUID.nameUUIDFromBytes(context.getBytes(StandardCharsets.UTF_8))+".json");}
     private static Map<Integer,Page> load(){
         var result=new HashMap<Integer,Page>();var mc=Minecraft.getInstance();if(profile.isBlank()||mc.level==null)return result;
         try{var file=path();if(!Files.exists(file))return result;var json=JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             var ops=mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            for(var entry:json.entrySet()){int index=Integer.parseInt(entry.getKey());if(index<0||index>=27)continue;var array=entry.getValue().getAsJsonArray();if(array.size()<9||array.size()>45||array.size()%9!=0)continue;var stacks=new ArrayList<ItemStack>();for(var item:array)stacks.add(ItemStack.OPTIONAL_CODEC.parse(ops,item).getOrThrow());result.put(index,new Page(List.copyOf(stacks),stacks.size()/9));}
+            if(json.has("_lockedEnderPages"))for(var value:json.getAsJsonArray("_lockedEnderPages")){int index=value.getAsInt();if(index>=0&&index<9)lockedEnder.set(index);}
+            for(var entry:json.entrySet()){if(entry.getKey().startsWith("_"))continue;int index=Integer.parseInt(entry.getKey());if(index<0||index>=27)continue;var array=entry.getValue().getAsJsonArray();if(array.size()<9||array.size()>45||array.size()%9!=0)continue;var stacks=new ArrayList<ItemStack>();for(var item:array)stacks.add(ItemStack.OPTIONAL_CODEC.parse(ops,item).getOrThrow());result.put(index,new Page(List.copyOf(stacks),stacks.size()/9));}
         }catch(Exception e){LOG.warn("Cannot read local storage snapshot",e);}return result;
     }
     private static void flush(){
         var mc=Minecraft.getInstance();if(!dirty||profile.isBlank()||context.isBlank()||mc.level==null)return;
         try{var json=new JsonObject();var ops=mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
             for(var entry:pages.entrySet()){var array=new JsonArray();for(var item:entry.getValue().items)array.add(ItemStack.OPTIONAL_CODEC.encodeStart(ops,item).getOrThrow());json.add(entry.getKey().toString(),array);}
-            var file=path();Files.createDirectories(file.getParent());var temp=file.resolveSibling(file.getFileName()+".tmp");Files.writeString(temp,json.toString());Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);dirty=false;
+            var locked=new JsonArray();lockedEnder.stream().forEach(locked::add);json.add("_lockedEnderPages",locked);
+            LocalWrites.replace(path(),json);dirty=false;
         }catch(Exception e){dirty=false;LOG.warn("Cannot save local storage snapshot",e);}
     }
     private static void geometry(AbstractContainerScreen<?> screen){
-        var mc=Minecraft.getInstance();int width=screen.width,height=screen.height;slots.clear();tiles.clear();
+        var mc=Minecraft.getInstance();int width=screen.width,height=screen.height;var c=OrbHudClient.config;
+        var layout=HudLayout.resolve(c,width,height);
+        long key=width*100003L+height;
+        key=key*31+c.storage.columns;key=key*31+Double.doubleToLongBits(c.storage.scale);key=key*31+Double.doubleToLongBits(scroll);
+        key=key*31+(c.storage.hudInteraction?1:0);key=key*31+System.identityHashCode(c);
+        key=key*31+(c.inventoryHud.enabled?1:0)+(c.inventoryHud.equipment?2:0)+(c.inventoryHud.replaceHotbar?4:0);
+        key=key*31+Double.doubleToLongBits(c.inventoryHud.inventoryScale);key=key*31+Double.doubleToLongBits(c.inventoryHud.hotbarScale);
+        key=key*31+Double.doubleToLongBits(c.inventoryHud.inventoryOverallOpacity);key=key*31+(OrbHudClient.active()?1:0);
+        if(geometryScreen==screen&&cachedEpoch==geometryEpoch&&cachedKey==key&&hudLayout==layout)return;
+        geometryScreen=screen;cachedEpoch=geometryEpoch;cachedKey=key;geometryBuilds++;slots.clear();tiles.clear();
         var menu=(ChestMenu)screen.getMenu();current=StoragePage.parse(screen.getTitle().getString(),menu.getRowCount());currentId=menu.containerId;
-        int columns=Math.max(1,Math.min(3,(width-16)/188));double tileW=Math.min(184,(width-16d)/columns-4),tileH=124,areaH=Math.max(60,height-132);
-        double areaW=columns*(tileW+4)-4,x=(width-areaW)/2;panel=new HudLayout.Rect(x,22,areaW,areaH);
-        scroll=Math.clamp(scroll,0,Math.max(0,Math.ceil(27d/columns)*tileH-areaH));
+        var grid=StorageGrid.fit(width,height,c.storage.columns,c.storage.scale,27-lockedEnder.cardinality(),scroll);
+        int columns=grid.columns();pageScale=grid.scale();double tileW=184*pageScale,tileH=124*pageScale;
+        panel=grid.panel();scroll=grid.scroll();int visibleIndex=0;
         for(int index=0;index<27;index++){
-            var tile=new HudLayout.Rect(x+(index%columns)*(tileW+4),22+(index/columns)*tileH-scroll,tileW,tileH-4);tiles.put(index,tile);
-            if(current!=null&&current.index()==index){double scale=(tileW-4)/182;
-                for(int i=0;i<current.rows()*9;i++){var r=new HudLayout.Rect(tile.x()+4+(i%9)*20*scale,tile.y()+20+(i/9)*20*scale,16*scale,16*scale);
+            if(index<9&&lockedEnder.get(index))continue;
+            var tile=new HudLayout.Rect(panel.x()+(visibleIndex%columns)*188*pageScale,panel.y()+(visibleIndex/columns)*tileH-scroll,tileW,120*pageScale);visibleIndex++;
+            if(!tile.intersects(panel))continue;tiles.put(index,tile);
+            if(current!=null&&current.index()==index){
+                for(int i=0;i<current.rows()*9;i++){var r=cell(tile,i);
                     if(r.y()>=panel.y()&&r.bottom()<=panel.bottom())slots.put(i+9,r);}
             }
         }
-        var layout=HudLayout.resolve(OrbHudClient.config,width,height);var c=OrbHudClient.config;
-        boolean hud=OrbHudClient.active()&&c.storage.hudInteraction;
-        boolean inventory=hud&&layout.enabled(HudComponent.INVENTORY)&&c.inventoryHud.inventoryOverallOpacity>0;
-        boolean hotbar=hud&&layout.enabled(HudComponent.HOTBAR);
-        var inv=inventory?layout.bounds(HudComponent.INVENTORY):new HudLayout.Rect((width-182)/2d,height-96,182,62);
-        var hot=hotbar?layout.bounds(HudComponent.HOTBAR):new HudLayout.Rect((width-182)/2d,height-32,182,22);
+        hudLayout=layout;
+        boolean hud=hudInteraction(layout);
+        hudInventory=hud&&layout.enabled(HudComponent.INVENTORY)&&c.inventoryHud.inventoryOverallOpacity>0;
+        hudHotbar=hud&&layout.enabled(HudComponent.HOTBAR);
+        hudEquipment=hud&&layout.enabled(HudComponent.EQUIPMENT)&&c.inventoryHud.inventoryOverallOpacity>0;
+        var inv=hudInventory?layout.bounds(HudComponent.INVENTORY):new HudLayout.Rect((width-182)/2d,height-96,182,62);
+        var hot=hudHotbar?layout.bounds(HudComponent.HOTBAR):new HudLayout.Rect((width-182)/2d,height-32,182,22);
         for(var slot:menu.slots)if(slot.container==mc.player.getInventory()){
             int index=slot.getContainerSlot();if(index<0||index>35)continue;var r=index<9?hot:inv;int n=index<9?index:index-9;double scale=r.width()/182;
             slots.put(slot.index,new HudLayout.Rect(r.x()+(3+n%9*20)*scale,r.y()+(3+n/9*20)*scale,16*scale,16*scale));
         }
     }
+    private static boolean hudInteraction(HudLayout layout){
+        return OrbHudClient.active()&&OrbHudClient.config.storage.hudInteraction&&layout.inventoryAtDefault();
+    }
     public static boolean equipmentAt(double x,double y){
-        var mc=Minecraft.getInstance();if(!active()||!OrbHudClient.active()||!OrbHudClient.config.storage.hudInteraction||OrbHudClient.config.inventoryHud.inventoryOverallOpacity<=0)return false;var l=HudLayout.resolve(OrbHudClient.config,mc.getWindow().getGuiScaledWidth(),mc.getWindow().getGuiScaledHeight());
-        return l.enabled(HudComponent.EQUIPMENT)&&l.bounds(HudComponent.EQUIPMENT).contains(x,y);
+        if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().screen);
+        return hudEquipment&&hudLayout.bounds(HudComponent.EQUIPMENT).contains(x,y);
     }
     public static Slot hovered(AbstractContainerScreen<?> screen,double x,double y){
         if(equipmentAt(x,y)||InventorySearch.hit(x,y))return null;geometry(screen);
@@ -135,6 +175,14 @@ public final class StorageOverlay {
         Slot result=null;for(var entry:slots.entrySet())if(entry.getValue().contains(x,y))result=screen.getMenu().getSlot(entry.getKey());return result;
     }
     public static boolean outside(AbstractContainerScreen<?> screen,double x,double y){geometry(screen);if(equipmentAt(x,y)||InventorySearch.hit(x,y))return false;if(panel.contains(x,y))return false;for(var r:slots.values())if(r.contains(x,y))return false;return true;}
+    static ItemStack previewItem(AbstractContainerScreen<?> screen,double x,double y){
+        geometry(screen);if(!panel.contains(x,y)||equipmentAt(x,y)||InventorySearch.hit(x,y))return ItemStack.EMPTY;
+        for(var entry:tiles.entrySet()){
+            if(current!=null&&current.index()==entry.getKey())continue;
+            var page=pages.get(entry.getKey());if(page==null)continue;
+            for(int i=0;i<page.items.size();i++){var r=cell(entry.getValue(),i);if(r.y()>=panel.y()&&r.bottom()<=panel.bottom()&&r.contains(x,y))return page.items.get(i);}
+        }return ItemStack.EMPTY;
+    }
     public static boolean click(AbstractContainerScreen<?> screen,MouseButtonEvent event){
         if(!active())return false;if(equipmentAt(event.x(),event.y()))return true;geometry(screen);
         if(hovered(screen,event.x(),event.y())!=null)return false;
@@ -157,25 +205,32 @@ public final class StorageOverlay {
                 boolean selected=current!=null&&current.index()==index;
                 NativeUi.rounded(g,(int)tile.x(),(int)tile.y(),(int)tile.width(),(int)tile.height(),5,UiTheme.CARD,false);
                 NativeUi.rounded(g,(int)tile.x(),(int)tile.y(),(int)tile.width(),(int)tile.height(),5,selected?UiTheme.ACCENT:UiTheme.BORDER,true);
-                g.text(mc.font,StoragePage.label(index)+(pendingPage==index?" …":""),(int)tile.x()+5,(int)tile.y()+5,selected?UiTheme.ACCENT:UiTheme.TEXT,false);
+                g.pose().pushMatrix();g.pose().translate((float)tile.x(),(float)tile.y());g.pose().scale((float)pageScale,(float)pageScale);
+                g.text(mc.font,StoragePage.label(index)+(pendingPage==index?" …":""),5,5,selected?UiTheme.ACCENT:UiTheme.TEXT,false);g.pose().popMatrix();
                 var page=pages.get(index);
                 if(selected){for(int i=0;i<current.rows()*9;i++)draw(g,screen.getMenu().getSlot(i+9).getItem(),tile,i);}
                 else if(page!=null){for(int i=0;i<page.items.size();i++)draw(g,page.items.get(i),tile,i);}
-                else g.text(mc.font,UiText.of("storage.unknown"),(int)tile.x()+5,(int)tile.y()+24,UiTheme.MUTED,false);
+                else {g.pose().pushMatrix();g.pose().translate((float)tile.x(),(float)tile.y());g.pose().scale((float)pageScale,(float)pageScale);g.text(mc.font,UiText.of("storage.unknown"),5,24,UiTheme.MUTED,false);g.pose().popMatrix();}
             }
             g.disableScissor();
             // Hide the game's HUD extraction while this overlay draws its single interactive copy.
-            if(OrbHudClient.active()&&OrbHudClient.config.storage.hudInteraction)InventoryHudRenderer.render(g,false);
-            var hud=HudLayout.resolve(OrbHudClient.config,screen.width,screen.height);
+            if(hudInteraction(hudLayout))InventoryHudRenderer.render(g,false);
             for(var slot:screen.getMenu().slots)if(slot.container==mc.player.getInventory()&&slots.containsKey(slot.index)){
-                boolean inHud=OrbHudClient.active()&&OrbHudClient.config.storage.hudInteraction&&(slot.getContainerSlot()<9?hud.enabled(HudComponent.HOTBAR):hud.enabled(HudComponent.INVENTORY)&&OrbHudClient.config.inventoryHud.inventoryOverallOpacity>0);
+                boolean inHud=slot.getContainerSlot()<9?hudHotbar:hudInventory;
                 if(inHud)continue;
                 var r=slots.get(slot.index);NativeUi.rounded(g,(int)r.x()-1,(int)r.y()-1,(int)r.width()+2,(int)r.height()+2,2,UiTheme.CARD,false);
                 InventoryHudRenderer.screenItem(g,slot.getItem(),r.x(),r.y(),(float)(r.width()/16),slot.getContainerSlot()<9);
             }
-            var hover=hovered(screen,mx,my);if(hover!=null){var r=slots.get(hover.index);g.fill((int)r.x(),(int)r.y(),(int)r.right(),(int)r.bottom(),0x33ffffff);if(!hover.getItem().isEmpty())g.setTooltipForNextFrame(mc.font,hover.getItem(),mx,my);}
+            var hover=hovered(screen,mx,my);if(hover!=null){var r=slots.get(hover.index);g.fill((int)r.x(),(int)r.y(),(int)r.right(),(int)r.bottom(),0x33ffffff);((dev.sanctuaryorbs.mixin.ContainerAccess)screen).lus$tooltip(g,mx,my);}
+            else if(screen.getMenu().getCarried().isEmpty())ItemTooltipBridge.queue(g,previewItem(screen,mx,my),mx,my);
+            if(equipmentAt(mx,my))InventoryHudRenderer.renderTooltip(g,mx,my);
             InventorySearch.render(g,mx,my,delta);screen.extractCarriedItem(g,mx,my);
         }finally{drawing=false;}
     }
-    private static void draw(GuiGraphicsExtractor g,ItemStack item,HudLayout.Rect tile,int index){float scale=(float)((tile.width()-4)/182);double x=tile.x()+4+index%9*20*scale,y=tile.y()+20+index/9*20*scale;NativeUi.rounded(g,(int)x-1,(int)y-1,(int)(18*scale),(int)(18*scale),2,UiTheme.BG,false);InventoryHudRenderer.screenItem(g,item,x,y,scale,false);}
+    private static HudLayout.Rect cell(HudLayout.Rect tile,int index){return new HudLayout.Rect(tile.x()+(3+index%9*20)*pageScale,tile.y()+(20+index/9*20)*pageScale,16*pageScale,16*pageScale);}
+    private static void draw(GuiGraphicsExtractor g,ItemStack item,HudLayout.Rect tile,int index){
+        var r=cell(tile,index);if(!r.intersects(panel))return; // Scissor alone does not avoid item/model extraction.
+        g.fill((int)r.x()-1,(int)r.y()-1,(int)r.right()+1,(int)r.bottom()+1,UiTheme.BG);
+        InventoryHudRenderer.screenItem(g,item,r.x(),r.y(),(float)pageScale,false);
+    }
 }

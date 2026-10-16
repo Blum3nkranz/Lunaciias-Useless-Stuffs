@@ -27,6 +27,16 @@ public final class EspCondition {
         };
     }
     public Predicate<Subject> compile() { return valid()?compileValid():s->false; }
+    /** A conservative upper bound only. NOT/unbounded OR must never lose distant matches. */
+    double upperDistance(){
+        if(!valid())return Double.POSITIVE_INFINITY;
+        return switch(type){
+            case DISTANCE_LT -> distance;
+            case AND -> children.stream().mapToDouble(EspCondition::upperDistance).min().orElse(Double.POSITIVE_INFINITY);
+            case OR -> children.stream().mapToDouble(EspCondition::upperDistance).max().orElse(Double.POSITIVE_INFINITY);
+            default -> Double.POSITIVE_INFINITY;
+        };
+    }
     private Predicate<Subject> compileValid() {
         return switch(type) {
             case NAME_CONTAINS -> {String term=normalizeName(text);yield s->s.names.stream().anyMatch(n->n.contains(term));}

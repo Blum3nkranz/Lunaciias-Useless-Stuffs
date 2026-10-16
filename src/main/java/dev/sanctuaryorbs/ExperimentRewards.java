@@ -12,7 +12,15 @@ public final class ExperimentRewards {
     private static final Pattern QUANTITY=Pattern.compile("(?i)^(\\d+)[x×]\\s+|[x×](\\d+)\\s*$");
     public static List<String> lore(ItemStack stack){return stack.getOrDefault(DataComponents.LORE,ItemLore.EMPTY).lines().stream().map(c->AdventureFeatures.clean(c.getString())).toList();}
     public static String name(ItemStack stack){return AdventureFeatures.clean(stack.getHoverName().getString()).strip();}
-    public static boolean back(ItemStack stack){String n=name(stack).toLowerCase(Locale.ROOT);return n.equals("click any button!")||n.equals("click any button")||n.startsWith("click to reveal")||n.equals("?");}
+    public static boolean back(ItemStack stack){String n=name(stack).toLowerCase(Locale.ROOT);return n.equals("click any button!")||n.equals("click any button")||n.equals("click a second button!")||n.equals("click a second button")||instantBack(stack)||n.startsWith("click to reveal")||n.equals("?");}
+    public static boolean instantBack(ItemStack stack){return name(stack).equalsIgnoreCase("Next button is instantly rewarded!");}
+    public static SuperpairsHandler.Turn turn(ItemStack stack){return switch(name(stack).toLowerCase(Locale.ROOT)){
+        case "click any button!","click any button"->SuperpairsHandler.Turn.FIRST;
+        case "click a second button!","click a second button"->SuperpairsHandler.Turn.SECOND;
+        case "?"->SuperpairsHandler.Turn.RESOLVING;
+        case "next button is instantly rewarded!"->SuperpairsHandler.Turn.INSTANT;
+        default->SuperpairsHandler.Turn.UNKNOWN;
+    };}
     public static boolean glass(ItemStack stack){return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("stained_glass");}
     public static boolean powerup(ItemStack stack){String n=name(stack).toLowerCase(Locale.ROOT);return n.contains("instant find")||n.contains("insta-find")||n.matches(".*\\+\\d+\\s*clicks?.*");}
     public static SuperpairsHandler.Reward reward(ItemStack stack){
@@ -28,7 +36,7 @@ public final class ExperimentRewards {
         }
         var tag=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty("enchantments");
         var enchants=new TreeMap<String,Integer>();for(String key:tag.keySet())enchants.put(key,tag.getIntOr(key,0));
-        if(stack.is(Items.ENCHANTED_BOOK)){
+        if(stack.is(Items.ENCHANTED_BOOK)||name.equalsIgnoreCase("Enchanted Book")){
             if(!enchants.isEmpty()){id="book:"+enchants;name=enchants.entrySet().stream().map(e->e.getKey().replace('_',' ')+" "+e.getValue()).collect(java.util.stream.Collectors.joining(", "));}
             else{
                 var lines=new TreeSet<String>();for(String line:lore)if(line.matches("[A-Za-z][A-Za-z '\\-]+ [IVXLCDM]+"))lines.add(line.toLowerCase(Locale.ROOT));

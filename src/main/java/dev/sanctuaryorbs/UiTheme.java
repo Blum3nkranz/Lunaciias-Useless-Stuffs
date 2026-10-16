@@ -28,6 +28,25 @@ public final class UiTheme {
         public int swatch=0;
         private float hoverAmount;
         private long frameAt;
+        private String labelSource="",labelSearch="";
+        private int labelLimit=-1,labelWidth;
+        private long labelRevision=-1;
+        private Object labelFont;
+        private boolean labelBold;
+        private Component fitted=Component.empty();
+        private record Hit(String text,int x){}
+        private final java.util.List<Hit> hits=new java.util.ArrayList<>();
+        private void prepareLabel(net.minecraft.client.gui.Font font,int limit){
+            String source=getMessage().getString();long revision=FontSizing.revision();
+            if(labelLimit==limit&&labelRevision==revision&&labelFont==font&&labelBold==hierarchyHeader&&labelSource.equals(source)&&labelSearch.equals(searchTerms))return;
+            labelLimit=limit;labelRevision=revision;labelFont=font;labelBold=hierarchyHeader;labelSource=source;labelSearch=searchTerms;
+            String value=font.width(source)>limit?font.plainSubstrByWidth(source,Math.max(0,limit-8))+"…":source;
+            labelWidth=font.width(value);fitted=hierarchyHeader?Component.literal(value).withStyle(net.minecraft.ChatFormatting.BOLD):Component.literal(value);
+            hits.clear();String lower=value.toLowerCase(java.util.Locale.ROOT);
+            if(!searchTerms.isBlank())for(String term:searchTerms.toLowerCase(java.util.Locale.ROOT).split("\\s+")){
+                int from=0,at;while(!term.isEmpty()&&(at=lower.indexOf(term,from))>=0){hits.add(new Hit(value.substring(at,at+term.length()),font.width(value.substring(0,at))));from=at+term.length();}
+            }
+        }
         public FlatButton(Component label,Runnable action) { super(0,0,100,22,label,b->action.run(),DEFAULT_NARRATION); }
         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
             boolean hover=isHoveredOrFocused();
@@ -40,23 +59,25 @@ public final class UiTheme {
             if(selected)NvgUi.rounded(g,getX()+2,getY()+4,3,getHeight()-8,1,ACCENT);
             if(isFocused())border(g,getX(),getY(),getWidth(),getHeight(),ACCENT);
             var font=Minecraft.getInstance().font;
-            String value=getMessage().getString();int limit=getWidth()-(swatch!=0?24:10);
-            if(font.width(value)>limit)value=font.plainSubstrByWidth(value,Math.max(0,limit-8))+"…";
+            prepareLabel(font,getWidth()-(swatch!=0?24:10));
             if(swatch!=0)NvgUi.rect(g,getX()+6,getY()+6,getX()+16,getBottom()-6,swatch);
-            int tx=getX()+(getWidth()-font.width(value))/2+(swatch!=0?7:0),ty=FontSizing.centeredY(getY(),getHeight());
-            g.text(font,hierarchyHeader?Component.literal(value).withStyle(net.minecraft.ChatFormatting.BOLD):Component.literal(value),tx,ty,active?TEXT:0xff666a77,false);
-            if(!searchTerms.isBlank())for(String term:searchTerms.toLowerCase(java.util.Locale.ROOT).split("\\s+")){
-                String lower=value.toLowerCase(java.util.Locale.ROOT);int from=0,at;
-                while(!term.isEmpty()&&(at=lower.indexOf(term,from))>=0){g.text(font,value.substring(at,at+term.length()),tx+font.width(value.substring(0,at)),ty,ACCENT,false);from=at+term.length();}
-            }
+            int tx=getX()+(getWidth()-labelWidth)/2+(swatch!=0?7:0),ty=FontSizing.centeredY(getY(),getHeight());
+            g.text(font,fitted,tx,ty,active?TEXT:0xff666a77,false);
+            for(var hit:hits)g.text(font,hit.text,tx+hit.x,ty,ACCENT,false);
         }
     }
     public static final class ToggleButton extends Button {
         private final java.util.function.BooleanSupplier value;
         private float position;private long frameAt;
+        private Boolean labelOn;
+        private UiLanguage labelLanguage;
+        private String gameLanguage="";
         public ToggleButton(java.util.function.BooleanSupplier value,Runnable action){super(0,0,100,22,UiText.of(value.getAsBoolean()?"lus.on":"lus.off"),b->action.run(),DEFAULT_NARRATION);this.value=value;position=value.getAsBoolean()?1:0;}
         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){
-            boolean on=value.getAsBoolean();setMessage(UiText.of(on?"lus.on":"lus.off"));
+            boolean on=value.getAsBoolean();var language=OrbHudClient.config.language;String game=Minecraft.getInstance().options.languageCode;
+            if(labelOn==null||labelOn!=on||labelLanguage!=language||!gameLanguage.equals(game)){
+                setMessage(UiText.of(on?"lus.on":"lus.off"));labelOn=on;labelLanguage=language;gameLanguage=game;
+            }
             long now=System.nanoTime();float step=frameAt==0?1:Math.min(1,(now-frameAt)/140_000_000f);frameAt=now;position=approach(position,on?1:0,step);
             int x=getRight()-34,y=getY()+(getHeight()-14)/2;
             if(isHoveredOrFocused())NvgUi.rounded(g,x-3,y-3,34,20,10,0xff303440);

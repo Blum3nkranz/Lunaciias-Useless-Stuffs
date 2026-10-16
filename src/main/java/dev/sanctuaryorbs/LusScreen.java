@@ -403,6 +403,9 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("storage.enabled",()->c.enabled,()->c.enabled=!c.enabled);
         bindingSetting("storage.binding","key.sanctuary_orbs.storage");
         toggle("storage.hud_interaction",()->c.hudInteraction,()->c.hudInteraction=!c.hudInteraction);
+        integerSetting("storage.columns",1,6,()->c.columns,v->c.columns=v,"");
+        var scale=new Slider(.5,2,()->c.scale,v->c.scale=v,v->Math.round(v*100)+"%");scale.keyboardStep=.01;
+        rows.add("storage.scale",UiText.of("storage.scale"),List.of(scale));
     }
     private void inventorySearch(){
         var c=OrbHudClient.config.inventorySearch;
@@ -422,7 +425,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         var c=right?OrbHudClient.config.rightClicker:OrbHudClient.config.leftClicker;String id=right?"rightclicker":"leftclicker";
         toggle(id+".enabled",()->c.enabled,()->{c.enabled=!c.enabled;AutoClicker.reset();});
         bindingSetting(id+".binding","key.sanctuary_orbs."+id);
-        toggle("clicker.toggle_mode",()->c.toggleMode,()->c.toggleMode=!c.toggleMode);
+        rows.add("clicker.toggle_mode",UiText.of("clicker.toggle_mode"),List.of(flat(c.modeKey(),()->{c.toggleMode=!c.toggleMode;AutoClicker.reset();refresh();})));
         toggle("clicker.gui",()->c.gui,()->c.gui=!c.gui);
         integerSetting("clicker.min_cps",1,20,()->c.minCps,v->{c.minCps=v;c.maxCps=Math.max(v,c.maxCps);}," CPS");
         integerSetting("clicker.max_cps",1,20,()->c.maxCps,v->{c.maxCps=v;c.minCps=Math.min(v,c.minCps);}," CPS");
@@ -432,7 +435,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         var c=OrbHudClient.config.experiments;
         toggle("experiments.enabled",()->c.enabled,()->{c.enabled=!c.enabled;AutoExperiments.reset();});
         bindingSetting("experiments.binding","key.sanctuary_orbs.experiments");
-        bindingSetting("experiments.start_binding","key.sanctuary_orbs.experiments_start");
+        rows.note("experiments.foreground");
         toggle("experiments.chronomatron",()->c.chronomatron,()->c.chronomatron=!c.chronomatron);
         toggle("experiments.ultrasequencer",()->c.ultrasequencer,()->c.ultrasequencer=!c.ultrasequencer);
         integerSetting("experiments.delay",100,1000,()->c.clickDelay,v->c.clickDelay=v," ms");
@@ -442,10 +445,8 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("experiments.max_xp",()->c.maxXp,()->c.maxXp=!c.maxXp);
         rows.heading("experiments.superpairs");
         toggle("experiments.superpairs",()->c.superpairs,()->c.superpairs=!c.superpairs);
-        toggle("experiments.memory_only",()->c.memoryOnly,()->c.memoryOnly=!c.memoryOnly);
         integerSetting("experiments.superpairs_delay",100,2000,()->c.superpairsDelay,v->c.superpairsDelay=v," ms");
         rows.add("experiments.rare_list",null,List.of(flat("experiments.rare_list",()->minecraft.setScreen(new RareRewardScreen(this)))));
-        toggle("experiments.record",()->c.record,()->c.record=!c.record);
     }
 // #endif
     private void scoreboard(){
@@ -1005,6 +1006,13 @@ default->{openWindow(id);return;}}
         final String key;final Component label;final List<AbstractWidget> widgets;
         EspCondition block,original,parent;int depth,labelHeight;boolean slot,group,negated,highlight,rootSlot,heading,stacked,alternate;Row containerEnd;
         Supplier<String> liveLabel;
+        private int wrapWidth=-1;private long wrapRevision=-1;
+        private List<net.minecraft.util.FormattedCharSequence> wrapped=List.of();
+        private List<net.minecraft.util.FormattedCharSequence> wrapped(int width){
+            long revision=FontSizing.revision();
+            if(wrapWidth!=width||wrapRevision!=revision){wrapped=font.split(label,width);wrapWidth=width;wrapRevision=revision;}
+            return wrapped;
+        }
         Row(String key,Component label,List<AbstractWidget> widgets){this.key=key;this.label=label;this.widgets=widgets;this.owner=rows;}
         @Override public void extractContent(GuiGraphicsExtractor g,int mx,int my,boolean hovered,float delta){
             int x=getContentX()+3,y=getContentY()+2,w=getContentWidth()-6,h=getContentHeight()-4;
@@ -1017,7 +1025,7 @@ default->{openWindow(id);return;}}
                 g.text(font,label.copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+9,y+7,UiTheme.TEXT,false);return;
             }else if(rootSlot){
                 NvgUi.rect(g,x,y,x+w,y+h,UiTheme.CARD);UiTheme.border(g,x,y,w,h,UiTheme.ACCENT);
-                int yy=y+6;for(var line:font.split(label,w-12)){g.text(font,line,x+6,yy,UiTheme.TEXT,false);yy+=FontSizing.height(11);}
+                int yy=y+6;for(var line:wrapped(w-12)){g.text(font,line,x+6,yy,UiTheme.TEXT,false);yy+=FontSizing.height(11);}
                 if(y+h>owner.getY()&&y<owner.getBottom())nodeHits.add(new NodeHit(x,Math.max(y,owner.getY()),w,Math.min(y+h,owner.getBottom())-Math.max(y,owner.getY()),null,null,true));
                 return;
             }else if(block!=null){
@@ -1049,7 +1057,7 @@ default->{openWindow(id);return;}}
                     widgets.get(widgets.size()-2).setRectangle(28,FontSizing.height(20),x+w-56,controlY);widgets.getLast().setRectangle(22,FontSizing.height(20),x+w-24,controlY);
                 }
             }else if(widgets.isEmpty()){
-                int yy=y+4;for(var line:font.split(label,w-8)){g.text(font,line,x+4,yy,UiTheme.MUTED,false);yy+=FontSizing.height(11);}return;
+                int yy=y+4;for(var line:wrapped(w-8)){g.text(font,line,x+4,yy,UiTheme.MUTED,false);yy+=FontSizing.height(11);}return;
             }else{
                 int background=UiTheme.mix(UiTheme.CARD,UiTheme.TEXT,alternate?.025f:.055f);
                 if(hovered)background=UiTheme.mix(background,UiTheme.ACCENT,.16f);
@@ -1058,7 +1066,7 @@ default->{openWindow(id);return;}}
                 if(highlight)NvgUi.rect(g,x+2,y+2,x+5,y+h-2,UiTheme.ACCENT);
                 if(label!=null){
                     int control=stacked?w-12:Math.min(160,w/2);
-                    if(stacked){int yy=y+5;for(var line:font.split(label,w-12)){g.text(font,line,x+6,yy,UiTheme.TEXT,false);yy+=FontSizing.height(11);}}
+                    if(stacked){int yy=y+5;for(var line:wrapped(w-12)){g.text(font,line,x+6,yy,UiTheme.TEXT,false);yy+=FontSizing.height(11);}}
                     else g.text(font,label,x+6,FontSizing.centeredY(y+2,FontSizing.height(22)),UiTheme.TEXT,false);
                     int start=stacked?x+6:x+w-control-4,cy=y+(stacked?labelHeight+9:2);
                     widgets.getFirst().setRectangle(control-(widgets.size()==2?28:0),FontSizing.height(22),start,cy);

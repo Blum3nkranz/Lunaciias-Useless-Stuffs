@@ -434,6 +434,7 @@ public class TextLayoutEngine extends FontResourceManager
     }
 
     private void internalReload(int scale) {
+        dev.sanctuaryorbs.FontSizing.invalidate();
         clear();
 
         final int oldLevel = mResLevel;

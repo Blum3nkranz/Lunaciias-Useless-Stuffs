@@ -7,6 +7,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EquipmentPetDataTest {
+    @Test void serializedSnapshotsKeepContextsEmptySlotsAndAllPetVariants(){
+        var original=new EquipmentPetData<String>();original.activate("account","","normal",7);original.equipment(0,"necklace");original.equipment(1,"");
+        var white=new EquipmentPetData.Pet("Sheep","SHEEP","white-id","WHITE","LEGENDARY");var black=new EquipmentPetData.Pet("Sheep","SHEEP","black-id","BLACK","LEGENDARY");
+        original.observePet(white,"white-head",false);original.observePet(black,"black-head",true);
+        original.activate("account","profile-two","rift",8);original.equipment(0,"rift-necklace");original.noPet();
+        var saved=original.encode(com.google.gson.JsonPrimitive::new);var restored=new EquipmentPetData<String>();restored.restore(saved,com.google.gson.JsonElement::getAsString);
+        restored.activate("account","","normal",7);assertEquals("black-head",restored.pet());assertTrue(restored.petKnown());assertEquals("necklace",restored.equipment(0));assertTrue(restored.equipmentKnown(1));assertEquals("",restored.equipment(1));assertFalse(restored.equipmentKnown(2));
+        restored.selectPet("Sheep");assertFalse(restored.petKnown(),"both UUIDs remain cached instead of guessed");
+        restored.activate("account","profile-two","rift",8);assertEquals("rift-necklace",restored.equipment(0));assertTrue(restored.petKnown());assertNull(restored.pet());
+        restored.activate("other-account","","normal",7);assertFalse(restored.equipmentKnown(0));
+    }
     private static List<EquipmentPetData.Slot> equipment() {
         var slots = new ArrayList<EquipmentPetData.Slot>();
         for (int i = 0; i < 54; i++) slots.add(new EquipmentPetData.Slot(i, "", false, true, false));

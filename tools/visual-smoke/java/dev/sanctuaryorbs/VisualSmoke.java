@@ -102,7 +102,7 @@ public final class VisualSmoke implements ClientModInitializer {
             OrbHudClient.config.motionBlur.enabled=true;
         });
         steps.add(()->{shot("world-scoreboard-blur");check(staticField(MotionBlur.class,"history")!=null&&(boolean)staticField(MotionBlur.class,"seeded"),"world render hook accumulates blur before HUD");mc.setScreen(new LusScreen("motionblur",null,false,""));});
-        steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"opening GUI releases world history");mc.setScreen(null);});
+        steps.add(()->{check(staticField(MotionBlur.class,"history")!=null&&!(boolean)staticField(MotionBlur.class,"seeded"),"opening GUI retains buffers and invalidates old history");mc.setScreen(null);});
         steps.add(()->{check(staticField(MotionBlur.class,"history")!=null,"closing GUI starts fresh history");OrbHudClient.config.motionBlur.strength=0;});
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"zero strength frees GPU targets");OrbHudClient.config.motionBlur.strength=75;reload=mc.reloadResourcePacks();});
         waitUntil(()->reload.isDone()&&mc.getOverlay()==null);
@@ -110,7 +110,7 @@ public final class VisualSmoke implements ClientModInitializer {
         steps.add(()->check(staticField(MotionBlur.class,"history")==null,"disabling module frees GPU targets"));
         HudMoveSmoke.enqueue(this);
         HudMessagesSmoke.enqueue(this);
-        OptimizationSmoke.enqueue(this);ContainerSmoke.enqueue(this);
+        OptimizationSmoke.enqueue(this);ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);
         steps.add(()->mc.disconnectFromWorld(Component.empty()));
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"disconnect has no retained history");Files.writeString(out.resolve("result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         if(Boolean.getBoolean("lus.smoke.containersOnly")){
@@ -118,7 +118,7 @@ public final class VisualSmoke implements ClientModInitializer {
             steps.add(()->{Files.createDirectories(out);OrbHudClient.config=new OrbConfig();mc.options.guiScale().set(2);mc.resizeGui();mc.createWorldOpenFlows().createFreshLevel("lus-containers-"+System.currentTimeMillis(),new net.minecraft.world.level.LevelSettings("LUS container fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createFlatWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen());});
             waitUntil(()->mc.level!=null&&mc.player!=null&&mc.screen==null&&mc.getOverlay()==null);
             steps.add(()->{var board=mc.level.getScoreboard();var objective=board.addObjective("lus_fixture",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,Component.literal("SKYBLOCK"),net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,net.minecraft.network.chat.numbers.BlankFormat.INSTANCE);board.setDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR,objective);mc.player.getInventory().setItem(9,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND,12));});
-            ContainerSmoke.enqueue(this);
+            ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);
             steps.add(()->mc.disconnectFromWorld(Component.empty()));
             steps.add(()->{Files.writeString(out.resolve("container-result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         }

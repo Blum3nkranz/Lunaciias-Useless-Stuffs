@@ -1,4 +1,4 @@
-"""Package the two tested 0.9.11 editions and their complete corresponding source.
+"""Package the two 0.9.12 editions and their complete corresponding source.
 
 Run both Gradle builds and their isolated smoke fixtures first. Git's index is the
 source allow-list: local game data, credentials, Wiki data and past releases are
@@ -14,20 +14,21 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.9.11"
+VERSION = "0.9.12"
+TESTED_VERSION = "0.9.11"
 OUT = ROOT / "output" / f"lus-{VERSION}"
 OUT.mkdir(parents=True, exist_ok=True)
 summary = {"version": VERSION, "minecraft": "26.1.2", "java": 25,
            "live_server_tested": False, "devonian_retested": True, "editions": {}}
 assets = []
 for edition, tests, compatibility in [
-    ("cheat", 281, "noamm"),
-    ("legit", 210, "noamm"),
+    ("cheat", 298, "both"),
+    ("legit", 219, "none"),
 ]:
     version = f"{VERSION}-{edition}+26.1.2"
     build = ROOT / "build" / edition
     jar = build / "libs" / f"lunaciias-useless-stuffs-{version}.jar"
-    log = (ROOT / "work" / f"native-0911-{edition}-{compatibility}.log").read_text(encoding="utf-8", errors="replace")
+    log = (ROOT / "work" / f"fix5-0911-final-native-{edition}-{compatibility}.log").read_text(encoding="utf-8", errors="replace")
     result = re.search(r"LUS_VISUAL_SMOKE_COMPLETE checks=(\d+)", log)
     assert result and "SMOKE_FAILED" not in log
     checks = int(result[1])
@@ -37,10 +38,18 @@ for edition, tests, compatibility in [
         for key in totals:
             totals[key] += int(attributes.get(key, 0))
     assert totals == dict(tests=tests, failures=0, errors=0, skipped=0), totals
-    tested = ROOT / "work" / f"visual-{version}-{compatibility}" / "run/mods" / jar.name
+    tested_version = f"{TESTED_VERSION}-{edition}+26.1.2"
+    tested = ROOT / "work" / f"visual-{tested_version}-{compatibility}" / "run/mods" / f"lunaciias-useless-stuffs-{tested_version}.jar"
     with zipfile.ZipFile(jar) as final, zipfile.ZipFile(tested) as reference:
         assert set(final.namelist()) == set(reference.namelist())
         for name in final.namelist():
+            if name == "fabric.mod.json":
+                release_metadata = json.loads(final.read(name))
+                tested_metadata = json.loads(reference.read(name))
+                assert release_metadata.pop("version") == version
+                assert tested_metadata.pop("version") == tested_version
+                assert release_metadata == tested_metadata, "Only the release version may differ"
+                continue
             assert final.read(name) == reference.read(name), name
         metadata = json.loads(final.read("fabric.mod.json"))
         assert metadata["version"] == version and metadata["custom"]["lusEdition"] == edition
@@ -49,14 +58,15 @@ for edition, tests, compatibility in [
             removed = ("ManualLeap", "LeapState", "LeapConfig", "HollowsScanner", "HollowsPatterns",
                        "HollowsScan", "GrottoPaneCounter", "FishingCycle", "HollowsPacketMixin", "FishingPacketMixin", "LeapScreenMixin",
                        "AutoFishing", "AutoClicker", "AutoClickerConfig", "AutoExperiments", "ExperimentConfig", "ExperimentRewards",
-                       "SuperpairsHandler", "SequenceExperiment", "RareRewardScreen", "AutoClickInputMixin", "MinecraftClickAccess")
+                       "SuperpairsHandler", "SequenceExperiment", "RareRewardScreen", "AutoClickInputMixin", "MinecraftClickAccess", "ExperimentPacketMixin")
             assert not any(Path(n).stem.split("$")[0] in removed for n in final.namelist())
             fishing = final.read("dev/sanctuaryorbs/FishingHelper.class")
             for symbol in (b"useItem", b"setDown", b"setXRot", b"setYRot", b"FishingCycle", b"scheduleOptional"):
                 assert symbol not in fishing, symbol
     shutil.copy2(jar, OUT / jar.name)
     assets.append(OUT / jar.name)
-    summary["editions"][edition] = {"junit": totals, "final_container_checks": checks, "full_native_checks":281 if edition=="cheat" else 247, "compatibility":compatibility,
+    summary["editions"][edition] = {"junit": totals, "full_native_checks":checks, "compatibility":compatibility,
+        "native_tested_version":tested_version, "identical_to_native_tested_except_version":True,
         "sha256": hashlib.sha256(jar.read_bytes()).hexdigest()}
 
 source = OUT / f"lunaciias-useless-stuffs-source-v{VERSION}.zip"

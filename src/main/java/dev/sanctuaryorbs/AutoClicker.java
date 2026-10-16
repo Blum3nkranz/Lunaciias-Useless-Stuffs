@@ -27,7 +27,7 @@ public final class AutoClicker {
     public static boolean suppresses(int button){
         var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.screen!=null||!allowed(mc))return false;
         var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
-        return c.enabled&&(c.toggleMode||held(mc,button)||button==0&&term(mc,c));
+        return c.requested(held(mc,button),button==0&&term(mc,c));
     }
     private static boolean term(Minecraft mc,AutoClickerConfig c){
         if(!c.term||mc.screen!=null||!held(mc,1)||mc.player.isUsingItem())return false;
@@ -39,21 +39,22 @@ public final class AutoClicker {
         }return true;
     }
     public static void tick(Minecraft mc){
+        if(!OrbHudClient.config.leftClicker.enabled&&!OrbHudClient.config.rightClicker.enabled){reset();return;}
         if(mc.level!=bossLevel){bossLevel=mc.level;boss=false;}
         if(!allowed(mc)){reset();return;}
-        if(AutoExperiments.recognized()||InventorySearch.focused())return;
+        if(AutoExperiments.recognized()||InventorySearch.focused()){reset();return;}
         long now=System.nanoTime()/1_000_000;
         for(int button=0;button<2;button++){
             var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
             boolean term=button==0&&term(mc,c);
-            if(!c.enabled||!(c.toggleMode||held(mc,button)||term)){next[button]=0;continue;}
+            if(!c.requested(held(mc,button),term)){next[button]=0;continue;}
             if(now<next[button])continue;
             int min=Math.clamp(c.minCps,1,20),max=Math.clamp(c.maxCps,min,20);
             int cps=term?Math.clamp(c.termCps,5,10):ThreadLocalRandom.current().nextInt(min,max+1);
             next[button]=now+Math.max(50,1000/cps);
             sending=true;
             try{
-                if(mc.screen==null){if(button==0)((MinecraftClickAccess)mc).lus$attack();else ((MinecraftClickAccess)mc).lus$use();}
+                if(mc.screen==null){if(button==0){mc.missTime=0;((MinecraftClickAccess)mc).lus$attack();}else ((MinecraftClickAccess)mc).lus$use();}
                 else if(c.gui&&mc.screen instanceof AbstractContainerScreen<?> screen){
                     double x=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth(),y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
                     if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y))continue;

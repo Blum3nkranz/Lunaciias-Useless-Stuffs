@@ -36,8 +36,11 @@ public final class MotionBlur {
     }
     public static void render(boolean renderLevel){
         var mc=Minecraft.getInstance();var config=OrbHudClient.config;
-        if(config==null||!config.motionBlur.enabled||config.motionBlur.factor()==0||!renderLevel||mc.level==null||mc.player==null||mc.screen!=null||mc.getOverlay()!=null){if(history!=null)reset();return;}
+        if(config==null||!config.motionBlur.enabled||config.motionBlur.factor()==0||mc.level==null||mc.player==null){if(history!=null)reset();return;}
         if(world!=mc.level){reset();world=mc.level;}
+        // Menus pause the history, but do not repeatedly destroy/reallocate full-resolution targets.
+        // Reseed before the next blend so menu pixels and an old world frame can never ghost.
+        if(!renderLevel||mc.screen!=null||mc.getOverlay()!=null){seeded=false;lastFrame=0;return;}
         apply(mc.getMainRenderTarget(),config.motionBlur.factor());
     }
     static void apply(RenderTarget target,float factor){

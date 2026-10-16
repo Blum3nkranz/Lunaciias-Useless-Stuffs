@@ -198,6 +198,12 @@ renderer, offline scoped cache, expression parsers, scheduler and configuration.
 No upstream online inventory API, IRC or update service is included. The original
 CC0 dedication is retained in licenses/NoammAddons-CC0-1.0.txt.
 
+The optional ItemTooltipBridge follows the installed NoammAddons 1.3.0 / 26.1.2
+StorageOverlayScreen.setOverlayTooltip and ContainerEvent.Render.Tooltip flow.
+Live slots use Minecraft's actual container tooltip method; cached pages pass
+the original ItemStack through Noamm's tooltip callback without inventing a slot.
+For Chat HUD tooltips the callback receives a read-only InventoryScreen view of the actual player inventory menu; this view is never initialized/opened or used for input. The active screen/menu and third-party settings stay unchanged. Reflection is resolved once. No Noamm classes, settings or binary are bundled.
+
 ## AutoExperiments (0.9.11)
 
 OdinClient 0.3.6-r2, Copyright (c) 2026 Starred, BSD-3-Clause.

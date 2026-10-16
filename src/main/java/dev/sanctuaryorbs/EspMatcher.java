@@ -6,8 +6,9 @@ import java.util.function.Predicate;
 /** Compiles once after edits. Earlier rules win if several rules match one entity. */
 public final class EspMatcher {
     public record Style(int color,float width,boolean tracer) {}
-    private record Compiled(Predicate<EspCondition.Subject> condition,Style style,String name,EspConfig.Rule source) {}
+    private record Compiled(Predicate<EspCondition.Subject> condition,Style style,String name,EspConfig.Rule source,double maxDistance) {}
     private final List<Compiled> rules;
+    public double maxDistance(){return rules.stream().mapToDouble(Compiled::maxDistance).max().orElse(0);}
     public EspMatcher(EspConfig config) {
         rules=config.rules.stream().filter(r->r.enabled)
             .map(r->{
@@ -16,7 +17,8 @@ public final class EspMatcher {
                 if(condition==null||!condition.valid())return null;
                 Predicate<EspCondition.Subject> predicate=condition.compile();
                 if(r.simpleMode){var names=predicate;double radius=Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40;predicate=s->s.distance()<=radius&&names.test(s);}
-                return new Compiled(predicate,new Style(r.argb(),r.width,r.tracer),r.name,r);
+                double max=r.simpleMode?(Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40):condition.upperDistance();
+                return new Compiled(predicate,new Style(r.argb(),r.width,r.tracer),r.name,r,max);
             }).filter(java.util.Objects::nonNull).toList();
     }
     public boolean empty() { return rules.isEmpty(); }

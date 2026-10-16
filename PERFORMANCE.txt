@@ -1,3 +1,26 @@
+0.9.11 local optimization revision (2026-10-17):
+1. HUD geometry is shared between rendering, input and overlays. Exact layout inputs
+   invalidate it, including in-place placement edits, font sizing and screen changes.
+2. Custom ESP reuses normalized entity names and unchanged armor-stand associations.
+   Safe distance bounds prune candidates; OR/NOT semantics and nearest-mob lookup remain.
+3. Pet/Equipment observers compare menu and Tab inputs before parsing unchanged data.
+   Persisted observations are never expired, pruned or cleared by this optimization.
+4. Storage geometry no longer rebuilds on every tick or unchanged item packet.
+5. Inventory Search compares searchable name/lore, not whole items on every tick.
+   Counts and unrelated item data do not invalidate text matches; mutable text does.
+6. Owned JSON snapshots use one ordered background writer. Pending replacement saves
+   coalesce and append records batch without dropping records. Game objects and codecs
+   stay on the client thread. Experiment slot JSON is reused when items are unchanged.
+7. ClickGUI reuses fitted labels, wrapping, search spans and static vector commands.
+   Color/geometry/animation changes still redraw; font/resource reload invalidates text.
+8. Motion Blur keeps its existing two targets while a GUI pauses blending, then reseeds
+   before resuming. Disable, world change and disconnect still release GPU resources.
+Storage/HUD linkage now falls back to embedded inventory when Inventory HUD is moved
+away from its automatic position; it restores at the default position without changing
+the configured interaction switch. Shared cached geometry drives the position check.
+Evidence, exact test counts and logs: VALIDATION.md, 0.9.11 optimization entry.
+No live Hypixel FPS improvement is claimed; CPU extraction is not full-frame timing.
+
 0.9.10 local optimization revision (2026-10-16):
 One reused 640 x 128 RGBA atlas, maximum 20 timed updates/second.
 Liquid pixels, moving rims and Experience have independent dirty checks. Geometry,

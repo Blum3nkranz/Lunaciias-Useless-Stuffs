@@ -25,7 +25,6 @@ final class ContainerSmoke {
             field.set(s.mc.getConnection(),new net.minecraft.client.multiplayer.ServerData("offline fixture","localhost",net.minecraft.client.multiplayer.ServerData.Type.OTHER));
             OrbHudClient.config=new OrbConfig();OrbHudClient.preview=true;var c=OrbHudClient.config;c.storage.enabled=true;c.inventorySearch.enabled=true;c.inventoryHud.enabled=c.inventoryHud.equipment=c.inventoryHud.replaceHotbar=true;c.language=UiLanguage.ZH_CN;
             c.hudPositions.place(HudComponent.EQUIPMENT,new HudLayout.Rect(4,52,182,22),s.mc.getWindow().getGuiScaledWidth(),s.mc.getWindow().getGuiScaledHeight());
-            c.hudPositions.place(HudComponent.INVENTORY,new HudLayout.Rect(4,100,182,62),s.mc.getWindow().getGuiScaledWidth(),s.mc.getWindow().getGuiScaledHeight());
             c.hudPositions.place(HudComponent.HOTBAR,new HudLayout.Rect(4,170,182,22),s.mc.getWindow().getGuiScaledWidth(),s.mc.getWindow().getGuiScaledHeight());
             var menu=ChestMenu.sixRows(91,s.mc.player.getInventory());s.mc.player.containerMenu=menu;
             for(int i=9;i<54;i++){var stack=new ItemStack(i%2==0?Items.DIAMOND:Items.EMERALD,i);menu.getSlot(i).set(stack);}
@@ -67,6 +66,7 @@ final class ContainerSmoke {
                 s.check(s.mc.player.getInventory().getItem(14).getCount()==6&&s.mc.player.getInventory().getItem(15).getCount()==6,"native quick-craft distributes items across mapped HUD slots");
             }finally{s.mc.gameMode=originalMode;}
             StorageOverlay.message("Profile: LUS_0911_FIXTURE");StorageOverlay.updated();StorageOverlay.screenClosed();
+            LocalWrites.await();
             var saved=(Map<?,?>)VisualSmoke.staticField(StorageOverlay.class,"pages");s.check(saved.containsKey(0),"confirmed server page enters profile cache");
             var snapshot=saved.get(0);((Map<?,?>)VisualSmoke.staticField(StorageOverlay.class,"contexts")).clear();
             var context=StorageOverlay.class.getDeclaredField("context");context.setAccessible(true);context.set(null,"");StorageOverlay.tick();
@@ -78,10 +78,37 @@ final class ContainerSmoke {
             s.shot("0911-storage-hud-interaction");
             long start=System.nanoTime();for(int i=0;i<100;i++)screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             System.out.println("LUS_STORAGE_EXTRACT_MEAN_MS "+((System.nanoTime()-start)/100_000_000d));
+            long builds=(long)VisualSmoke.staticField(StorageOverlay.class,"geometryBuilds");
+            for(int i=0;i<200;i++)StorageOverlay.hovered(screen,inv.x()+5,inv.y()+5);
+            s.check((long)VisualSmoke.staticField(StorageOverlay.class,"geometryBuilds")==builds,"repeated slot hit testing reuses geometry without rebuilding");
+            for(int i=0;i<100;i++){StorageOverlay.tick();StorageOverlay.updated();StorageOverlay.hovered(screen,inv.x()+5,inv.y()+5);}
+            s.check((long)VisualSmoke.staticField(StorageOverlay.class,"geometryBuilds")==builds,"100 unchanged storage ticks and item packets retain geometry");
+            var config=OrbHudClient.config;
+            config.hudPositions.place(HudComponent.INVENTORY,new HudLayout.Rect(4,100,182,62),screen.width,screen.height);
+            screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            s.check(!(boolean)VisualSmoke.staticField(StorageOverlay.class,"hudInventory")&&!(boolean)VisualSmoke.staticField(StorageOverlay.class,"hudHotbar")&&config.storage.hudInteraction,"moved Inventory HUD disables linkage without changing configured switch");
+            var embedded=StorageOverlay.hovered(screen,(screen.width-182)/2d+5,screen.height-96+5);
+            s.check(embedded!=null&&embedded.container==s.mc.player.getInventory()&&embedded.getContainerSlot()==9,"moved HUD uses actual embedded inventory slots");
+            var embeddedSpy=new InputSpy(s);s.mc.gameMode=embeddedSpy;
+            try{
+                var click=new MouseButtonEvent((screen.width-182)/2d+5,screen.height-96+5,new MouseButtonInfo(0,0));
+                screen.mouseClicked(click,false);screen.mouseReleased(click);
+                s.check(embeddedSpy.clicks>0&&embeddedSpy.slot==embedded.index,"moved HUD fallback pickup sends the real embedded inventory slot");
+                screen.mouseClicked(click,false);screen.mouseReleased(click);
+                s.check(screen.getMenu().getCarried().isEmpty(),"moved HUD fallback returns carried items to the real slot");
+            }finally{s.mc.gameMode=originalMode;}
+            config.hudPositions.reset(HudComponent.INVENTORY);
+            screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            s.check((boolean)VisualSmoke.staticField(StorageOverlay.class,"hudInventory")&&StorageOverlay.hovered(screen,inv.x()+5,inv.y()+5).getContainerSlot()==9,"reset Inventory HUD restores linkage and exact slot mapping");
+            var tip=InventoryHudRenderer.hovered(screen.width,screen.height,inv.x()+5,inv.y()+5);
+            s.check(tip!=null&&tip.item()==s.mc.player.getInventory().getItem(9),"HUD tooltip uses actual inventory ItemStack");
+            s.check(InventoryHudRenderer.hovered(screen.width,screen.height,inv.x()+1,inv.y()+1)==null,"HUD gaps do not expose an unrelated tooltip");
+            InventoryHudRenderer.renderTooltip(g,(int)inv.x()+5,(int)inv.y()+5);
             OrbHudClient.config.storage.hudInteraction=false;screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             var fallback=StorageOverlay.hovered(screen,(screen.width-182)/2d+5,screen.height-96+5);
             s.check(fallback!=null&&fallback.getContainerSlot()==9,"disabled HUD interaction uses embedded inventory");
-            var old=StorageOverlay.hovered(screen,inv.x()+5,inv.y()+5);s.check(old==null||old.container!=s.mc.player.getInventory(),"disabled HUD area does not retain old player-slot map");
+            var oldHotbar=layout.bounds(HudComponent.HOTBAR);
+            var old=StorageOverlay.hovered(screen,oldHotbar.x()+5,oldHotbar.y()+5);s.check(old==null||old.container!=s.mc.player.getInventory(),"disabled HUD area does not retain old player-slot map");
         });
         s.steps.add(()->{s.shot("0911-storage-embedded");OrbHudClient.config.storage.enabled=false;s.mc.screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);s.check(!StorageOverlay.active(),"disabling storage restores vanilla container rendering");});
         s.steps.add(()->{
@@ -93,15 +120,45 @@ final class ContainerSmoke {
             s.mc.setScreen(new HudEditorScreen(null));s.shot("0911-search-position-editor");
         });
         s.steps.add(()->{
+            s.mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
+            s.mc.setScreen(new InventoryScreen(s.mc.player));InventorySearch.reset();
+            var screen=s.mc.screen;screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            s.check(VisualSmoke.staticField(InventorySearch.class,"owner")==screen,"survival inventory actually extracts search field despite recipe-book path");
+            screen.keyPressed(new KeyEvent(70,0,2));s.check(InventorySearch.focused(),"inventory Ctrl+F focuses exactly once");
+            screen.keyPressed(new KeyEvent(65,0,2));for(char c:"diamond".toCharArray())screen.charTyped(new CharacterEvent(c));
+            s.check(InventorySearch.query().equals("diamond"),"inventory recipe book cannot steal search characters");
+            screen.keyPressed(new KeyEvent(256,0,0));s.check(!InventorySearch.focused()&&s.mc.screen==screen,"inventory first Escape unfocuses search");
+        });
+        s.steps.add(()->{
+            s.shot("0911-fix-inventory-search");
+            var c=OrbHudClient.config;c.storage.enabled=true;c.storage.columns=2;c.storage.scale=.75;
+            var menu=ChestMenu.sixRows(94,s.mc.player.getInventory());s.mc.player.containerMenu=menu;
+            for(int i=9;i<18;i++){var stack=new ItemStack(i==9?Items.PURPLE_STAINED_GLASS_PANE:Items.RED_STAINED_GLASS_PANE);stack.set(DataComponents.CUSTOM_NAME,Component.literal(i==9?"Ender Chest Page 1":"Locked Page"));menu.getSlot(i).set(stack);}
+            s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Storage")));ContainerFeatures.updated(94);StorageOverlay.updated();
+            s.mc.screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            var tiles=(Map<Integer,HudLayout.Rect>)VisualSmoke.staticField(StorageOverlay.class,"tiles");
+            s.check(tiles.containsKey(0)&&tiles.keySet().stream().noneMatch(i->i>0&&i<9),"locked Ender Chest pages removed from layout and hitboxes");
+            s.check(Math.abs(tiles.get(0).width()-184*.75)<.01,"configured storage scale controls preview geometry");
+            s.check(tiles.get(0).y()==tiles.get(9).y()&&tiles.get(10).y()>tiles.get(0).y(),"two columns pack remaining pages without locked gaps");
+        });
+        s.steps.add(()->{
+            s.shot("0911-fix-storage-columns");s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
+            long start=System.nanoTime();for(int i=0;i<150;i++)InventoryHudRenderer.render(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),false);
+            System.out.println("LUS_INVENTORY_HUD_EXTRACT_MEAN_MS "+((System.nanoTime()-start)/150_000_000d));
+            long builds=(long)VisualSmoke.staticField(StorageOverlay.class,"geometryBuilds");
+            for(int i=0;i<100;i++)StorageOverlay.tick();s.check((long)VisualSmoke.staticField(StorageOverlay.class,"geometryBuilds")==builds,"closed storage performs no layout work");
+        });
+        s.steps.add(()->{
             var contexts=(Map<?,?>)VisualSmoke.staticField(StorageOverlay.class,"contexts");int count=contexts.size();StorageOverlay.worldChanged();
             s.check(VisualSmoke.staticField(StorageOverlay.class,"profile").equals("")&&contexts.size()==count,"world change requires fresh profile confirmation while retaining scoped storage cache");
             s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;OrbHudClient.config=new OrbConfig();OrbHudClient.preview=false;StorageOverlay.reset();InventorySearch.reset();
         });
         if(BuildEdition.CHEAT)s.steps.add(()->Class.forName("dev.sanctuaryorbs.ExperimentsSmoke").getMethod("run",VisualSmoke.class).invoke(null,s));
+        TooltipFixSmoke.enqueue(s);
     }
     static final class InputSpy extends net.minecraft.client.multiplayer.MultiPlayerGameMode{
-        final VisualSmoke smoke;int clicks,slot;
+        final VisualSmoke smoke;int clicks,slot;ContainerInput action;
         InputSpy(VisualSmoke s){super(s.mc,s.mc.getConnection());smoke=s;setLocalMode(net.minecraft.world.level.GameType.CREATIVE);}
-        @Override public void handleContainerInput(int id,int slot,int button,ContainerInput action,net.minecraft.world.entity.player.Player player){clicks++;this.slot=slot;smoke.check(id==player.containerMenu.containerId,"operation addresses current container");player.containerMenu.clicked(slot,button,action,player);}
+        @Override public void handleContainerInput(int id,int slot,int button,ContainerInput action,net.minecraft.world.entity.player.Player player){clicks++;this.slot=slot;this.action=action;smoke.check(id==player.containerMenu.containerId,"operation addresses current container");player.containerMenu.clicked(slot,button,action,player);}
     }
 }

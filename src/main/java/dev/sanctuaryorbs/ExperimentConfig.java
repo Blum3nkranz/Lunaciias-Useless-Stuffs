@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class ExperimentConfig {
-    public boolean enabled,chronomatron=true,ultrasequencer=true,superpairs=true,memoryOnly=true,autoClose=true,maxXp,record;
+    public boolean enabled,chronomatron=true,ultrasequencer=true,superpairs=true,autoClose=true,maxXp;
     public int clickDelay=200,delayVariety=50,serumCount,superpairsDelay=200;
     public List<String> rareRewards=new ArrayList<>();
     public java.util.Map<String,String> rareCatalog=new java.util.TreeMap<>();

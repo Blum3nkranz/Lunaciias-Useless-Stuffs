@@ -38,6 +38,36 @@ public final class EquipmentPetData<T> {
     private Identity identity;
     private long epoch;
     private Snapshot<T> current = new Snapshot<>();
+    private final java.util.function.BiPredicate<T,T> sameItem;
+    private long revision;
+    public EquipmentPetData(){this(Objects::equals);}
+    public EquipmentPetData(java.util.function.BiPredicate<T,T> sameItem){this.sameItem=sameItem;}
+    public long revision(){return revision;}
+    private boolean equalItem(T a,T b){return a==b||a!=null&&b!=null&&sameItem.test(a,b);}
+
+    /** Full snapshots, including unknown/empty distinction and all observed pet UUIDs. No eviction. */
+    public com.google.gson.JsonArray encode(java.util.function.Function<T,com.google.gson.JsonElement> encode){
+        var entries=new com.google.gson.JsonArray();var gson=new com.google.gson.Gson();
+        for(var entry:confirmed.entrySet()){
+            var json=new com.google.gson.JsonObject();var s=entry.getValue();
+            json.add("identity",gson.toJsonTree(entry.getKey()));
+            var equipment=new com.google.gson.JsonArray();
+            for(int i=0;i<4;i++)equipment.add(s.known[i]?encode.apply(s.equipment.get(i)):com.google.gson.JsonNull.INSTANCE);
+            json.add("equipment",equipment);var pets=new com.google.gson.JsonArray();
+            for(var p:s.pets.values()){var value=new com.google.gson.JsonObject();value.add("pet",gson.toJsonTree(p.pet));value.add("item",encode.apply(p.item));pets.add(value);}
+            json.add("pets",pets);json.addProperty("petName",s.petName);json.addProperty("petKnown",s.petKnown);json.addProperty("petConfirmedByMenu",s.petConfirmedByMenu);
+            if(s.pet!=null)json.add("activePet",encode.apply(s.pet));entries.add(json);
+        }return entries;
+    }
+    public void restore(com.google.gson.JsonArray entries,java.util.function.Function<com.google.gson.JsonElement,T> decode){
+        var gson=new com.google.gson.Gson();
+        for(var element:entries){var json=element.getAsJsonObject();var id=gson.fromJson(json.get("identity"),Identity.class);var s=new Snapshot<T>();
+            var equipment=json.getAsJsonArray("equipment");for(int i=0;i<4;i++)if(!equipment.get(i).isJsonNull()){s.known[i]=true;s.equipment.set(i,decode.apply(equipment.get(i)));}
+            for(var value:json.getAsJsonArray("pets")){var p=value.getAsJsonObject();var pet=gson.fromJson(p.get("pet"),Pet.class);s.pets.put(pet.key(),new CachedPet<>(pet,decode.apply(p.get("item"))));}
+            s.petName=json.get("petName").getAsString();s.petKnown=json.get("petKnown").getAsBoolean();s.petConfirmedByMenu=json.get("petConfirmedByMenu").getAsBoolean();
+            if(json.has("activePet"))s.pet=decode.apply(json.get("activePet"));confirmed.put(id,s);
+        }
+    }
 
     public static String clean(String value) {
         return value == null ? "" : FORMATTING.matcher(value).replaceAll("").replace('\u00a0', ' ').strip();
@@ -136,24 +166,26 @@ public final class EquipmentPetData<T> {
             if (!current.petKnown && !current.petName.isEmpty()) selectPet(current.petName);
             confirmed.put(identity,current); // Keep the provisional profile as an alias, not a stale copy.
         }
-        identity = next; epoch = profileEpoch;
+        identity = next; epoch = profileEpoch;revision++;
     }
-    public void equipment(int slot, T item) { current.equipment.set(slot, item); current.known[slot] = true; }
+    public void equipment(int slot, T item) { if(!current.known[slot]||!equalItem(current.equipment.get(slot),item))revision++;current.equipment.set(slot, item); current.known[slot] = true; }
     public T equipment(int slot) { return current.equipment.get(slot); }
     public boolean equipmentKnown(int slot) { return current.known[slot]; }
     public void observePet(Pet pet, T item, boolean active) {
+        var old=current.pets.get(pet.key());if(old==null||!old.pet.equals(pet)||!equalItem(old.item,item))revision++;
         current.pets.put(pet.key(), new CachedPet<>(pet, item));
-        if (active) { current.pet = item; current.petName = pet.name; current.petKnown = true; current.petConfirmedByMenu = true; }
+        if (active) { if(!current.petKnown||!current.petConfirmedByMenu||!equalItem(current.pet,item))revision++;current.pet = item; current.petName = pet.name; current.petKnown = true; current.petConfirmedByMenu = true; }
         else if (!current.petConfirmedByMenu && sameName(current.petName, pet.name)) selectPet(current.petName);
     }
     private static boolean sameName(String one, String two) { return !one.isEmpty() && clean(one).equalsIgnoreCase(clean(two)); }
     public void selectPet(String name) {
+        if(!current.petName.equals(name)||current.petKnown||current.petConfirmedByMenu)revision++;
         current.pet = null; current.petKnown = false; current.petName = name; current.petConfirmedByMenu = false;
         var candidates = current.pets.values().stream().filter(p -> sameName(p.pet.name, name)).toList();
         // Different UUIDs/skins of the same pet cannot be disambiguated by an Autopet name alone.
         if (candidates.size() == 1) { current.pet = candidates.getFirst().item; current.petKnown = true; }
     }
-    public void noPet() { current.pet = null; current.petName = ""; current.petKnown = true; current.petConfirmedByMenu = false; }
+    public void noPet() { if(current.pet!=null||!current.petName.isEmpty()||!current.petKnown)revision++;current.pet = null; current.petName = ""; current.petKnown = true; current.petConfirmedByMenu = false; }
     public T pet() { return current.pet; }
     public String petName() { return current.petName; }
     public boolean petKnown() { return current.petKnown; }

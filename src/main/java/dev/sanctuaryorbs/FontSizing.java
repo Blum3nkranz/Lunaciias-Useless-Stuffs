@@ -10,6 +10,7 @@ public final class FontSizing {
     private static volatile float chinese=1,latin=1;
     private static volatile long revision;
     public static long revision(){return revision;}
+    public static void invalidate(){revision++;}
     public record Run(int start,int limit,float scale){}
     public static void activate(double han,double roman){chinese=(float)FontSettings.normalizeScale(han);latin=(float)FontSettings.normalizeScale(roman);revision++;}
     public static float scale(int cp){return scale(cp,chinese,latin);}

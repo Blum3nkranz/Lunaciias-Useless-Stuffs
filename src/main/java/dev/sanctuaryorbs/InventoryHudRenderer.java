@@ -128,6 +128,40 @@ public final class InventoryHudRenderer {
         g.text(font,"?",(16-font.width("?"))/2,FontSizing.centeredY(0,16),UiTheme.MUTED,false);
         g.pose().popMatrix();
     }
+    record Hover(ItemStack item,String unknown){}
+    static Hover hovered(int width,int height,double mouseX,double mouseY){
+        var mc=Minecraft.getInstance();var c=OrbHudClient.config;
+        if(c==null||mc.player==null||mc.player.isSpectator())return null;
+        var layout=HudLayout.resolve(c,width,height);
+        // Same front-to-back ordering and slot rectangles as render(). Equipment remains read-only.
+        for(var component:new HudComponent[]{HudComponent.HOTBAR,HudComponent.EQUIPMENT,HudComponent.INVENTORY}){
+            if(!layout.enabled(component)||component!=HudComponent.HOTBAR&&c.inventoryHud.inventoryOverallOpacity<=0)continue;
+            var r=layout.bounds(component);if(!r.contains(mouseX,mouseY))continue;
+            double scale=r.width()/WIDTH,x=(mouseX-r.x())/scale-3,y=(mouseY-r.y())/scale-3;
+            if(x<0||y<0||x%20>=16||y%20>=16)return null;
+            int column=(int)(x/20),row=(int)(y/20);
+            if(column>=9||row>=(component==HudComponent.INVENTORY?3:1))return null;
+            if(component==HudComponent.HOTBAR)return new Hover(mc.player.getInventory().getItem(column),"");
+            if(component==HudComponent.INVENTORY)return new Hover(mc.player.getInventory().getItem(9+row*9+column),"");
+            if(column<4)return new Hover(mc.player.getItemBySlot(ARMOR[column]),"");
+            if(column==4)return new Hover(EquipmentPetCache.pet(),EquipmentPetCache.petKnown()?"":"lus.hud.pet.unknown");
+            return new Hover(EquipmentPetCache.equipment(column-5),EquipmentPetCache.equipmentKnown(column-5)?"":"lus.hud.equipment.unknown");
+        }return null;
+    }
+    public static void renderTooltip(GuiGraphicsExtractor g,int mouseX,int mouseY){
+        var hover=hovered(g.guiWidth(),g.guiHeight(),mouseX,mouseY);if(hover==null)return;
+        if(!hover.unknown.isEmpty())g.setTooltipForNextFrame(UiText.of(hover.unknown),mouseX,mouseY);
+        else if(!hover.item.isEmpty())ItemTooltipBridge.queue(g,hover.item,mouseX,mouseY);
+    }
+    public static void screenTooltip(net.minecraft.client.gui.screens.Screen screen,GuiGraphicsExtractor g,int x,int y){
+        if(!OrbHudClient.active()||StorageOverlay.active())return;
+        if(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container){
+            var a=(dev.sanctuaryorbs.mixin.ContainerAccess)container;
+            // Do not reveal HUD items hidden under the real container/recipe book.
+            if(x>=a.lus$left()&&x<a.lus$left()+a.lus$imageWidth()&&y>=a.lus$top()&&y<a.lus$top()+a.lus$imageHeight())return;
+        }else if(!(screen instanceof net.minecraft.client.gui.screens.ChatScreen))return;
+        renderTooltip(g,x,y);
+    }
     /** The editor can explain an unknown observed slot without adding text to normal gameplay. */
     public static void renderEditorTooltip(GuiGraphicsExtractor g,int mouseX,int mouseY) {
         var config=OrbHudClient.config;

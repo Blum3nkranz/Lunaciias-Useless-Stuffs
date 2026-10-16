@@ -18,10 +18,14 @@ public final class AutoExperiments {
     private static final SuperpairsHandler pairs=new SuperpairsHandler();
     private static SequenceExperiment sequence;
     private static AbstractContainerMenu menu;
+    private static ItemStack[] serverItems;
+    private static final Gson RECORD_GSON=new Gson();
+    private static final ItemStack[] recordedItems=new ItemStack[54];
+    private static final JsonObject[] recordedSlots=new JsonObject[54];
     private static String type="";
     private static final TreeSet<Integer> board=new TreeSet<>();
     private static final Map<String,String> discoveredRare=new TreeMap<>();
-    private static boolean sending,dirty,manualPause;
+    private static boolean sending,dirty,manualPause,autoStarted,focusPaused,recordingFailed;
     private static long lastUpdate,recordNumber;
     private static final Pattern NUMBER=Pattern.compile("[\\d,]+");
     private static HudLayout.Rect button;
@@ -29,81 +33,101 @@ public final class AutoExperiments {
     private static String type(String title){for(String prefix:List.of("Superpairs","Chronomatron","Ultrasequencer"))if(AdventureFeatures.clean(title).startsWith(prefix+" ("))return prefix;return null;}
     private static boolean selected(String name){var c=OrbHudClient.config.experiments;return c.enabled&&switch(name){case "Superpairs"->c.superpairs;case "Chronomatron"->c.chronomatron;case "Ultrasequencer"->c.ultrasequencer;default->false;};}
     public static Map<String,String> rareRewards(){return Map.copyOf(discoveredRare);}
-    public static void reset(){if(!discoveredRare.isEmpty()&&OrbHudClient.config!=null){OrbHudClient.config.experiments.rareCatalog.putAll(discoveredRare);OrbHudClient.config.save();}pairs.reset();sequence=null;menu=null;type="";board.clear();button=null;manualPause=false;dirty=false;recordNumber=0;discoveredRare.clear();}
-    public static void screenChanged(){reset();updated();}
+    public static void reset(){if(!discoveredRare.isEmpty()&&OrbHudClient.config!=null){OrbHudClient.config.experiments.rareCatalog.putAll(discoveredRare);OrbHudClient.config.save();}pairs.reset();sequence=null;menu=null;serverItems=null;type="";board.clear();button=null;manualPause=false;autoStarted=false;focusPaused=false;dirty=false;recordNumber=0;discoveredRare.clear();}
+    public static void screenChanged(){var mc=Minecraft.getInstance();if(!(mc.screen instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu)reset();updated();}
+    /** Called on the client thread before other mods can cancel or rewrite menu updates. */
+    public static void receivedSlot(int container,int slot,ItemStack item){
+        if(slot<0||slot>=54)return;updated();if(menu==null||menu.containerId!=container)return;
+        if(serverItems==null)serverItems=new ItemStack[54];serverItems[slot]=item.copy();
+    }
+    public static void receivedContent(int container,List<ItemStack> items){
+        updated();if(menu==null||menu.containerId!=container||items.size()<54)return;
+        serverItems=new ItemStack[54];for(int i=0;i<54;i++)serverItems[i]=items.get(i).copy();
+    }
+    private static ItemStack item(int slot){return serverItems==null?menu.getSlot(slot).getItem():serverItems[slot];}
     public static void updated(){
-        var mc=Minecraft.getInstance();if(!recognized()||!OrbHudClient.onSkyblock())return;
+        var mc=Minecraft.getInstance();if(!OrbHudClient.config.experiments.enabled||!recognized()||!OrbHudClient.onSkyblock())return;
         var s=(AbstractContainerScreen<?>)mc.screen;String t=type(s.getTitle().getString());
         if(!selected(t)||!(s.getMenu() instanceof ChestMenu chest)||chest.getRowCount()!=6)return;
         if(menu!=s.getMenu()){reset();menu=s.getMenu();type=t;if(!t.equals("Superpairs"))sequence=new SequenceExperiment(t.equals("Chronomatron")?SequenceExperiment.Type.CHRONOMATRON:SequenceExperiment.Type.ULTRASEQUENCER);}
-        dirty=true;lastUpdate=System.nanoTime()/1_000_000;
+        // Measure from the first unprocessed packet. Resetting on every timer packet can starve
+        // observation forever when packets arrive immediately before each client tick.
+        if(!dirty)lastUpdate=System.nanoTime()/1_000_000;dirty=true;
     }
     private static int number(ItemStack item,String field){String text=ExperimentRewards.name(item);if(!text.toLowerCase(Locale.ROOT).contains(field))return -1;var n=NUMBER.matcher(text);return n.find()?Integer.parseInt(n.group().replace(",","")):-1;}
     private static void observe(long now){
-        if(menu==null)return;var c=OrbHudClient.config.experiments;
+        if(menu==null||serverItems!=null&&Arrays.stream(serverItems).anyMatch(Objects::isNull))return;var c=OrbHudClient.config.experiments;
         if(type.equals("Superpairs")){
             // Discover the actual board from server labels, rather than assuming every difficulty is 7x4.
             if(board.isEmpty()){
-                var found=new TreeSet<Integer>();for(int i=9;i<45;i++)if(ExperimentRewards.back(menu.getSlot(i).getItem()))found.add(i);
+                var found=new TreeSet<Integer>();for(int i=9;i<45;i++)if(ExperimentRewards.back(item(i)))found.add(i);
                 if(Set.of(14,20,28).contains(found.size()))board.addAll(found);
             }
             if(board.isEmpty())return;
             int remaining=-1;boolean instant=false;
-            for(int i:List.of(4,49)){var stack=menu.getSlot(i).getItem();int n=number(stack,"remaining clicks");if(n>=0)remaining=n;for(String line:ExperimentRewards.lore(stack))if(line.toLowerCase(Locale.ROOT).matches(".*(?:instant find|insta-find).*(?:active|ready|next).*"))instant=true;}
+            for(int i:List.of(4,49)){var stack=item(i);int n=number(stack,"remaining clicks");if(n>=0)remaining=n;for(String line:ExperimentRewards.lore(stack))if(line.toLowerCase(Locale.ROOT).matches(".*(?:instant find|insta-find).*(?:active|ready|next).*"))instant=true;}
             var observations=new ArrayList<SuperpairsHandler.Observation>();
-            for(int index:board){var stack=menu.getSlot(index).getItem();String name=ExperimentRewards.name(stack);var reward=ExperimentRewards.reward(stack);
+            var turns=EnumSet.noneOf(SuperpairsHandler.Turn.class);
+            for(int index:board){var stack=item(index);String name=ExperimentRewards.name(stack);var reward=ExperimentRewards.reward(stack);
+                if(ExperimentRewards.instantBack(stack))instant=true;
                 SuperpairsHandler.Kind kind;
                 if(name.toLowerCase(Locale.ROOT).contains("matched")&&!name.toLowerCase(Locale.ROOT).contains("unmatched"))kind=SuperpairsHandler.Kind.MATCHED;
-                else if(ExperimentRewards.back(stack))kind=SuperpairsHandler.Kind.BACK;
+                else if(ExperimentRewards.back(stack)){kind=SuperpairsHandler.Kind.BACK;turns.add(ExperimentRewards.turn(stack));}
                 else if(ExperimentRewards.powerup(stack))kind=SuperpairsHandler.Kind.POWERUP;
                 else if(reward!=null)kind=SuperpairsHandler.Kind.REWARD;
                 else kind=SuperpairsHandler.Kind.UNRECOGNIZED;
                 if(reward!=null&&reward.tier()==SuperpairsHandler.Tier.RARE)discoveredRare.put(reward.identity(),reward.name());
                 observations.add(new SuperpairsHandler.Observation(index,kind,reward,name+"|"+stack.getCount()+"|"+ExperimentRewards.lore(stack)));
             }
-            pairs.whitelist(c.rareRewards);pairs.observe(observations,remaining,instant,now);
+            pairs.whitelist(c.rareRewards);pairs.observe(observations,remaining,instant,
+                turns.size()==1?turns.iterator().next():SuperpairsHandler.Turn.UNKNOWN,now);
         }else{
-            var center=menu.getSlot(49).getItem();boolean chrono=type.equals("Chronomatron");
+            var center=item(49);boolean chrono=type.equals("Chronomatron");
             var phase=center.is(Items.CLOCK)?SequenceExperiment.Phase.INPUT
                 :center.is(Items.GLOWSTONE)?SequenceExperiment.Phase.SHOW
                 :ExperimentRewards.name(center).toLowerCase(Locale.ROOT).contains("over")?SequenceExperiment.Phase.END:SequenceExperiment.Phase.UNKNOWN;
-            int round=number(menu.getSlot(4).getItem(),"round");var numbers=new TreeMap<Integer,Integer>();var glint=new TreeSet<Integer>();var cells=new TreeMap<Integer,String>();
-            for(int i=chrono?10:9;i<(chrono?44:45);i++){var stack=menu.getSlot(i).getItem();String name=ExperimentRewards.name(stack);if(name.matches("\\d+"))numbers.put(i,stack.getCount());if(stack.hasFoil())glint.add(i);cells.put(i,name+"|"+stack.getCount()+"|"+stack.hasFoil()+"|"+ExperimentRewards.lore(stack));}
+            int round=number(item(4),"round");var numbers=new TreeMap<Integer,Integer>();var glint=new TreeSet<Integer>();var cells=new TreeMap<Integer,String>();
+            for(int i=chrono?10:9;i<(chrono?44:45);i++){var stack=item(i);String name=ExperimentRewards.name(stack);if(name.matches("\\d+"))numbers.put(i,stack.getCount());if(stack.hasFoil())glint.add(i);cells.put(i,name+"|"+stack.getCount()+"|"+stack.hasFoil()+"|"+ExperimentRewards.lore(stack));}
             sequence.observe(new SequenceExperiment.Frame(phase,numbers,glint,cells,round),now);
         }
-        if(c.record)record("update");
+        record("update");
     }
-    public static void manual(){if(sending||menu==null)return;manualPause=true;pairs.pause("experiments.manual_pause");if(sequence!=null)sequence.pause("experiments.manual_pause");if(OrbHudClient.config.experiments.record)record("manual_click");}
-    public static void manualSlot(int slot,int button,ContainerInput action){if(sending||menu==null)return;manual();if(OrbHudClient.config.experiments.record)record("manual:"+slot+":"+button+":"+action);}
+    public static void manual(){if(sending||menu==null)return;manualPause=true;pairs.pause("experiments.manual_pause");if(sequence!=null)sequence.pause("experiments.manual_pause");record("manual_click");}
+    public static void manualSlot(int slot,int button,ContainerInput action){if(sending||menu==null)return;manual();record("manual:"+slot+":"+button+":"+action);}
     public static void startOrPause(){
-        if(menu==null)return;var c=OrbHudClient.config.experiments;
-        if(type.equals("Superpairs")){if(c.memoryOnly)return;if(pairs.running())pairs.pause("experiments.manual_pause");else pairs.start();}
+        if(menu==null)return;
+        if(type.equals("Superpairs")){autoStarted=true;if(pairs.running()){pairs.pause("experiments.manual_pause");manualPause=true;}else{pairs.start();manualPause=false;}}
         else if(sequence!=null){if(!sequence.running())sequence.resume();else sequence.pause("experiments.manual_pause");}
-        manualPause=!manualPause;
     }
     public static void tick(Minecraft mc){
         if(menu==null){updated();return;}
         if(!recognized()||!selected(type)||mc.player==null||mc.level==null||!mc.player.isAlive()||!(mc.screen instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu){reset();return;}
-        if(!mc.isWindowActive()||mc.getOverlay()!=null){manual();return;}
+        focusPaused=!mc.isWindowActive()||mc.getOverlay()!=null;
         long now=System.nanoTime()/1_000_000;
         // Coalesce a burst of individual slot packets before interpreting a phase/number sequence.
         if(dirty&&now-lastUpdate>=15){dirty=false;observe(now);}
+        if(focusPaused)return;
         var c=OrbHudClient.config.experiments;int slot=-1;
-        if(type.equals("Superpairs")){if(c.memoryOnly){if(pairs.running())pairs.pause("experiments.memory_only");return;}slot=pairs.next(now,c.superpairsDelay);}
+        if(type.equals("Superpairs")){
+            if(!autoStarted&&!manualPause&&!board.isEmpty()){pairs.start();autoStarted=pairs.running();}
+            slot=pairs.next(now,c.superpairsDelay);
+        }
         else if(sequence!=null){if(c.autoClose&&sequence.readyToClose(c.serumCount,c.maxXp)){mc.player.closeContainer();reset();return;}slot=sequence.next(now);}
         if(slot<0||dirty||mc.gameMode==null)return;
         sending=true;
         try{
             if(type.equals("Superpairs"))pairs.submitted(slot,now);else sequence.submitted(slot,now,c.clickDelay+(c.delayVariety==0?0:java.util.concurrent.ThreadLocalRandom.current().nextInt(c.delayVariety+1)));
-            if(c.record)record("click:"+slot);
-            mc.gameMode.handleContainerInput(menu.containerId,slot,0,ContainerInput.PICKUP,mc.player);
+            record("click:"+slot);
+            // Odin uses a middle/CLONE click: no local pickup prediction can erase the board item.
+            mc.gameMode.handleContainerInput(menu.containerId,slot,0,ContainerInput.CLONE,mc.player);
         }finally{sending=false;}
     }
-    public static String status(){if(menu==null)return UiText.of("experiments.observing").getString();return UiText.of(type.equals("Superpairs")?(board.isEmpty()?"experiments.board_unknown":pairs.reason()):sequence.reason()).getString();}
+    public static String status(){if(focusPaused)return UiText.of("experiments.foreground").getString();if(menu==null)return UiText.of("experiments.observing").getString();return UiText.of(type.equals("Superpairs")?(board.isEmpty()?"experiments.board_unknown":pairs.reason()):sequence.reason()).getString();}
     public static void render(AbstractContainerScreen<?> screen,GuiGraphicsExtractor g,int mx,int my){
         if(menu==null||screen.getMenu()!=menu||!selected(type))return;UiTheme.apply();var mc=Minecraft.getInstance();var access=(ContainerAccess)screen;
         button=new HudLayout.Rect(Math.max(4,screen.width/2d-90),Math.max(4,screen.height-48),180,20);
-        NativeUi.rounded(g,(int)button.x(),(int)button.y(),180,20,5,UiTheme.CARD,false);g.text(mc.font,UiText.of("experiments.start"),(int)button.x()+6,(int)button.y()+6,UiTheme.ACCENT,false);
+        String buttonKey=(type.equals("Superpairs")?pairs.running():sequence.running())?"experiments.pause":"experiments.begin";
+        NativeUi.rounded(g,(int)button.x(),(int)button.y(),180,20,5,UiTheme.CARD,false);g.text(mc.font,UiText.of(buttonKey),(int)button.x()+6,(int)button.y()+6,UiTheme.ACCENT,false);
         String status=mc.font.plainSubstrByWidth(status(),screen.width-8);g.text(mc.font,status,4,4,UiTheme.TEXT,true);
         if(type.equals("Superpairs")){
             int recommended=pairs.recommendation();
@@ -117,10 +141,17 @@ public final class AutoExperiments {
     }
     public static boolean click(AbstractContainerScreen<?> screen,MouseButtonEvent event){if(menu==screen.getMenu()&&button!=null&&button.contains(event.x(),event.y())){startOrPause();return true;}return false;}
     private static void record(String event){
-        if(menu==null||recordNumber>=5000)return;
-        try{var json=new JsonObject();json.addProperty("event",event);json.addProperty("sequence",++recordNumber);json.addProperty("time",System.nanoTime()/1_000_000);json.addProperty("experiment",type);json.addProperty("container",menu.containerId);json.addProperty("state",menu.getStateId());
-            var slots=new JsonArray();for(int i=0;i<54;i++){var stack=menu.getSlot(i).getItem();var value=new JsonObject();value.addProperty("slot",i);value.addProperty("name",ExperimentRewards.name(stack));value.addProperty("count",stack.getCount());value.addProperty("item",net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());value.addProperty("foil",stack.hasFoil());value.add("lore",new Gson().toJsonTree(ExperimentRewards.lore(stack)));var reward=ExperimentRewards.reward(stack);if(reward!=null){value.addProperty("rewardIdentity",reward.identity());value.addProperty("tier",reward.tier().name());value.addProperty("rewardKind",reward.kind().name());}slots.add(value);}json.add("slots",slots);
-            var dir=FabricLoader.getInstance().getGameDir().resolve("logs/lus-experiments");Files.createDirectories(dir);Files.writeString(dir.resolve("observations.jsonl"),json+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
-        }catch(Exception e){OrbHudClient.config.experiments.record=false;org.slf4j.LoggerFactory.getLogger("lus-experiments").warn("Recording stopped",e);}
+        if(menu==null||recordNumber>=5000||recordingFailed)return;
+        try{var json=new JsonObject();json.addProperty("event",event);json.addProperty("sequence",++recordNumber);json.addProperty("time",System.nanoTime()/1_000_000);json.addProperty("experiment",type);json.addProperty("container",menu.containerId);json.addProperty("state",menu.getStateId());json.addProperty("observationSource",serverItems==null?"menu":"server-packets");json.addProperty("status",type.equals("Superpairs")?pairs.reason():sequence.reason());
+            var slots=new JsonArray();for(int i=0;i<54;i++){
+                var stack=item(i);if(stack==null)stack=ItemStack.EMPTY;
+                if(recordedItems[i]==null||!ItemStack.matches(recordedItems[i],stack)){
+                    var value=new JsonObject();value.addProperty("slot",i);value.addProperty("name",ExperimentRewards.name(stack));value.addProperty("count",stack.getCount());value.addProperty("item",net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());value.addProperty("foil",stack.hasFoil());value.add("lore",RECORD_GSON.toJsonTree(ExperimentRewards.lore(stack)));var reward=ExperimentRewards.reward(stack);if(reward!=null){value.addProperty("rewardIdentity",reward.identity());value.addProperty("tier",reward.tier().name());value.addProperty("rewardKind",reward.kind().name());}
+                    recordedItems[i]=stack.copy();recordedSlots[i]=value;
+                }
+                slots.add(recordedSlots[i]);
+            }json.add("slots",slots);
+            LocalWrites.append(FabricLoader.getInstance().getGameDir().resolve("logs/lus-experiments/observations.jsonl"),json);
+        }catch(Exception e){recordingFailed=true;org.slf4j.LoggerFactory.getLogger("lus-experiments").warn("Recording stopped",e);}
     }
 }

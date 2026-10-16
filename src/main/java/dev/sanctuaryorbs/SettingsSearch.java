@@ -9,15 +9,15 @@ public final class SettingsSearch {
     public record Entry(String section,String key,EspConfig.Rule rule,String extra) {}
     public static List<Entry> entries(OrbConfig config) {
         var entries=new ArrayList<Entry>();
-        for(String key:List.of("title","enabled","binding","hud_interaction"))entries.add(new Entry("storage","storage."+key,null,"仓库 背包 Storage Overlay Ender Chest Backpack"));
+        for(String key:List.of("title","enabled","binding","hud_interaction","columns","scale"))entries.add(new Entry("storage","storage."+key,null,"仓库 背包 列数 缩放 Storage Overlay Ender Chest Backpack"));
         for(String key:List.of("title","enabled","binding","lore","ignore_case","color","position"))entries.add(new Entry("search","search."+key,null,"物品 搜索 计算 移动 inventory search calculator && ||"));
 // #if CHEAT
         for(String id:List.of("leftclicker","rightclicker")){
-            for(String key:List.of("title","enabled","binding"))entries.add(new Entry(id,id+"."+key,null,"自动点击 AutoClicker"));
-            for(String key:List.of("toggle_mode","gui","min_cps","max_cps"))entries.add(new Entry(id,"clicker."+key,null,"自动点击 AutoClicker"));
+            for(String key:List.of("title","enabled","binding"))entries.add(new Entry(id,id+"."+key,null,"连点器 自动点击 持续 按住 AutoClicker"));
+            for(String key:List.of("toggle_mode","gui","min_cps","max_cps"))entries.add(new Entry(id,"clicker."+key,null,"连点器 自动点击 持续 按住 AutoClicker"));
         }
         for(String key:List.of("term","term_cps","disable_rend"))entries.add(new Entry("leftclicker","clicker."+key,null,"Terminator Salvation 自动点击"));
-        for(String key:List.of("title","enabled","binding","start_binding","chronomatron","ultrasequencer","superpairs","delay","variety","auto_close","serum","max_xp","memory_only","superpairs_delay","rare_list","record"))entries.add(new Entry("experiments","experiments."+key,null,"自动实验 自动翻牌 配对 极稀有 稀有 经验瓶 AutoExperiments Superpairs"));
+        for(String key:List.of("title","enabled","binding","chronomatron","ultrasequencer","superpairs","delay","variety","auto_close","serum","max_xp","superpairs_delay","rare_list","foreground"))entries.add(new Entry("experiments","experiments."+key,null,"自动附魔桌 自动实验 自动翻牌 配对 极稀有 稀有 经验瓶 AutoExperiments Superpairs"));
         for(String key:List.of("auto","auto_status","reel_delay","recast_delay","jump","move","rotate","lotus_jump"))entries.add(new Entry("fishing","fishing."+key,null,"自动钓鱼 AutoFish"));
 // #endif
         for(String key:List.of("title","enabled","hide_date","hide_server_id","replace_ip","server_ip","replace_title","custom_title"))entries.add(new Entry("scoreboard","scoreboard."+key,null,"计分板 标题 第一行 日期 服务器 IP scoreboard title SKYBLOCK date server id"));

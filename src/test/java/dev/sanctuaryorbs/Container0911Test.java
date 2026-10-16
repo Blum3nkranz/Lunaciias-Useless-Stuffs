@@ -5,6 +5,16 @@ import com.google.gson.Gson;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Container0911Test {
+    @Test void storageSettingsUpgradeAndClamp(){var c=new Gson().fromJson("{\"enabled\":true}",StorageConfig.class);assertEquals(3,c.columns);assertEquals(1,c.scale);c.columns=99;c.scale=Double.NaN;c.normalize();assertEquals(6,c.columns);assertEquals(1,c.scale);}
+    @Test void gridScaleColumnsAndScrollShareGeometry(){
+        for(int columns=1;columns<=6;columns++)for(double scale:new double[]{.5,1,2}){
+            var grid=StorageGrid.fit(640,360,columns,scale,24,10000);
+            assertEquals(columns,grid.columns());assertTrue(grid.panel().x()>=0);assertTrue(grid.panel().right()<=640);
+            assertTrue(grid.scale()<=scale);assertTrue(grid.scroll()>=0);
+        }
+        assertTrue(StorageGrid.fit(640,360,3,1,27,9999).scroll()>StorageGrid.fit(640,360,3,1,20,9999).scroll());
+    }
+    @Test void lockedIsNotTheSameAsUnvisited(){assertEquals(-1,StoragePage.access("Locked Page",true));assertEquals(1,StoragePage.access("Ender Chest Page 3",false));assertEquals(0,StoragePage.access("",false));assertEquals(0,StoragePage.access("Not loaded",false));}
     @Test void booleanPrecedenceAndQuotedOperators(){
         var q=InventoryQuery.compile("sword && (sharpness || smite)",true);
         assertTrue(q.matches("SWORD\nSHARPNESS V"));assertTrue(q.matches("sword smite"));assertFalse(q.matches("bow smite"));

@@ -40,6 +40,7 @@ public final class OrbHudClient implements ClientModInitializer {
             GLFW.GLFW_KEY_RIGHT_SHIFT,category));
         EspShortcut.init(category);
         AdventureFeatures.init(category);ContainerFeatures.init(category);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{EquipmentPetCache.flush();StorageOverlay.screenClosed();LocalWrites.await();});
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
             ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->{if(!(s instanceof HudEditorScreen))NotificationHud.render(graphics);}));
         // Observe the original message before other mods can remove its stats.
@@ -72,6 +73,7 @@ public final class OrbHudClient implements ClientModInitializer {
 // #endif
             AdventureFeatures.tick(client);ContainerFeatures.tick(client);
             if(config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.tick(client);
+            EquipmentPetCache.savePending();
             DiscoveryChat.tick(client);
             if (client.level == null || !onSkyblock()) STATE.clear();
             while(openKey.consumeClick())if(client.screen==null)openSettings=true;
