@@ -43,6 +43,12 @@ public final class OrbConfig {
     public ScoreboardConfig scoreboard=new ScoreboardConfig();
     public MotionBlurConfig motionBlur=new MotionBlurConfig();
     public HudTextSettings hudText=new HudTextSettings();
+    public StorageConfig storage=new StorageConfig();
+    public InventorySearchConfig inventorySearch=new InventorySearchConfig();
+// #if CHEAT
+    public AutoClickerConfig leftClicker=new AutoClickerConfig(),rightClicker=new AutoClickerConfig();
+    public ExperimentConfig experiments=new ExperimentConfig();
+// #endif
     public static OrbConfig load() {
         Path target=path();
         return load(!BuildEdition.CHEAT&&!Files.exists(target)?target.resolveSibling("sanctuary-orbs.json"):target);
@@ -80,6 +86,13 @@ public final class OrbConfig {
                     if(config.scoreboard==null)config.scoreboard=new ScoreboardConfig();config.scoreboard.normalize();
                     if(config.motionBlur==null)config.motionBlur=new MotionBlurConfig();config.motionBlur.normalize();
                     if(config.hudText==null)config.hudText=new HudTextSettings();config.hudText.normalize();
+                    if(config.storage==null)config.storage=new StorageConfig();
+                    if(config.inventorySearch==null)config.inventorySearch=new InventorySearchConfig();
+// #if CHEAT
+                    if(config.leftClicker==null)config.leftClicker=new AutoClickerConfig();config.leftClicker.normalize();
+                    if(config.rightClicker==null)config.rightClicker=new AutoClickerConfig();config.rightClicker.normalize();
+                    if(config.experiments==null)config.experiments=new ExperimentConfig();config.experiments.normalize();
+// #endif
                     return config;
                 }
             }

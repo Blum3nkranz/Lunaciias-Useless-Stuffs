@@ -1,6 +1,6 @@
-# Third-party notices for LUS 0.9.10
+# Third-party notices for LUS 0.9.11
 
-The combined 0.9.8 distribution is licensed under GPL-3.0-only (LICENSE).
+The combined distribution is licensed under GPL-3.0-only (LICENSE).
 Existing independently authored LUS code retains its original MIT grant (LICENSE-MIT).
 
 ## HUD editor and inventory presentation (0.9.10)
@@ -186,3 +186,34 @@ included at licenses/motionblur-fabric-GPL-3.0.txt. LUS replaces the Satin/legac
 post-chain integration with native Minecraft 26.1.2 GPU passes, two reusable frame
 targets, configurable strength, world-only rendering and explicit history reset.
 No upstream configuration or command framework is bundled.
+
+## Storage, search and Terminator conditions (0.9.11)
+
+NoammAddons, Noamm9 and contributors, CC0-1.0.
+https://github.com/Noamm9/NoammAddons
+Reference commit: 26f11d3b695aa11b4737bb8dc1f9b07241cd52a0.
+Storage page addressing and local container interaction, Inventory Search behavior,
+and TermAutoClicker conditions were used as references. LUS supplies its own Java
+renderer, offline scoped cache, expression parsers, scheduler and configuration.
+No upstream online inventory API, IRC or update service is included. The original
+CC0 dedication is retained in licenses/NoammAddons-CC0-1.0.txt.
+
+## AutoExperiments (0.9.11)
+
+OdinClient 0.3.6-r2, Copyright (c) 2026 Starred, BSD-3-Clause.
+https://github.com/skies-starred/OdinClient
+Reference commit: 4df18c564c097ae630ef0eb2aa1f42837e62fdcf.
+AutoExperiments.kt supplies the Chronomatron and Ultrasequencer observation
+rules, Serum thresholds, maximum XP targets and settings. LUS replaces the input
+implementation with server-confirmed sequential operations and manual-pause
+handling. Superpairs memory/selection and its reward policy are original LUS code;
+they are not part of this Odin module. Full terms: licenses/OdinClient-BSD-3-Clause.txt.
+
+## Restored AutoFish (0.9.11, Cheat only)
+
+Restores the prior LUS tick-state adaptation of SkyDiao AutoFish,
+AbstractFishingListener, LotusAtollHelper and their necessary signal association
+helpers at 7a0776fb219f200852f15da0d6796b8ca574e02e.
+Copyright (c) 2026 Super_Shadiao; MIT terms remain in licenses/SkyDiao-MIT.txt.
+No large-sea-creature alert module is restored. No source background thread,
+Thread.sleep, global macro manager or input bus is included.

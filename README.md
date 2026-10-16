@@ -5,6 +5,11 @@
 | 更好的血条 / Better Health Bar | 支持 | 支持 |
 | 组件位置编辑 / HUD Editor | 支持 | 支持 |
 | 背包、盔甲、Equipment 与 Pet 显示 / Inventory HUD | 支持 | 支持 |
+| 储物覆盖界面 / Storage Overlay | 支持 | 支持 |
+| 背包搜索与快速计算 / Inventory Search | 支持 | 支持 |
+| 左键 / 右键连点 / Left / Right AutoClicker | 支持 | 不包含 |
+| 自动钓鱼 / AutoFish | 支持 | 不包含 |
+| 自动实验 / AutoExperiments（Chronomatron、Ultrasequencer、Superpairs） | 支持 | 不包含 |
 | 自定义高亮 / Custom ESP | 支持，可选穿墙 | 支持，不提供穿墙 |
 | 快捷 Leap / Quick Leap | 支持 | 不包含 |
 | 钓鱼热点显示 / Fishing Hotspots | 支持 | 支持 |

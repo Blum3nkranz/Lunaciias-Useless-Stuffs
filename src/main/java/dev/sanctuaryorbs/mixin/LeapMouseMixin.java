@@ -20,7 +20,7 @@ public abstract class LeapMouseMixin {
         var mc = Minecraft.getInstance();
         if (window != mc.getWindow().handle()) return;
         var event = new MouseButtonEvent(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), info);
-        if (EspShortcut.mouse(event, action)
+        if (dev.sanctuaryorbs.ContainerFeatures.mouse(event,action)||EspShortcut.mouse(event, action)
 // #if CHEAT
  || ManualLeap.mouse(event, action)
 // #endif

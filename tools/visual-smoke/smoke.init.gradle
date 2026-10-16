@@ -6,6 +6,7 @@ allprojects {
             def smokeDir = "work/visual-${p.version}${compatibility == null ? '' : '-'+compatibility}/run"
             p.sourceSets.create('smoke') {
                 java.srcDir 'tools/visual-smoke/java'
+                if (!p.lusCheat) java.exclude '**/ExperimentsSmoke.java'
                 resources.srcDir 'tools/visual-smoke/resources'
                 compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
             }
@@ -14,6 +15,7 @@ allprojects {
             p.loom.runs.client {
                 runDir smokeDir
                 if (p.hasProperty('uiOnly')) vmArg '-Dlus.smoke.uiOnly=true'
+                if (p.hasProperty('containersOnly')) vmArg '-Dlus.smoke.containersOnly=true'
                 programArgs '--assetsDir', 'D:/skb 高版本/.minecraft/assets', '--assetIndex', '30', '--width', '1100', '--height', '740'
             }
             p.tasks.register('stagePixelSmokeJar', Copy) {

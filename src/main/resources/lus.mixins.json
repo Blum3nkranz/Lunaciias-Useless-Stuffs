@@ -27,7 +27,16 @@
     "FontLineHeightMixin",
     "ScoreboardMixin",
     "HudMessagePositionMixin",
-    "MotionBlurMixin"
+    "MotionBlurMixin",
+    "ContainerPacketMixin",
+    "ContainerScreenMixin",
+    "ContainerClickMixin",
+    "MinecraftClickAccess",
+    "FishingPacketMixin",
+    "ContainerAccess",
+    "AutoClickInputMixin",
+    "StorageBackgroundMixin",
+    "NoammStorageMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -91,3 +91,11 @@ show Minecraft rendering with demo values, not a connected Hypixel gameplay scen
   embedded. Full attribution and changes: THIRD_PARTY_NOTICES.md.
 
 - ClickGUI 0.8.6: independently implemented collapsible setting columns plus a separate Noamm-style category view with draggable/resizable feature windows, per-window scrolling and global search, visually informed by NoammAddons FeatureConfigWindow at commit 4164abc38500e041a805e03ca0f01b46e37bd8a5 (link above). No Kotlin source was copied.
+# LUS 0.9.11 container and experiment references
+
+- NoammAddons, CC0-1.0, commit `26f11d3b695aa11b4737bb8dc1f9b07241cd52a0`: Storage, Inventory Search and TermAutoClicker. https://github.com/Noamm9/NoammAddons/tree/26f11d3b695aa11b4737bb8dc1f9b07241cd52a0
+- OdinClient 0.3.6-r2, BSD-3-Clause, commit `4df18c564c097ae630ef0eb2aa1f42837e62fdcf`: https://github.com/skies-starred/OdinClient/blob/0.3.6-r2/src/main/kotlin/foo/starred/odinclient/features/impl/general/AutoExperiments.kt
+- SkyDiao, MIT, commit `7a0776fb219f200852f15da0d6796b8ca574e02e`: restored previously ported AutoFish signals and timing, without large-sea-creature reporting.
+- Local Wiki corpus snapshot: 2026-10-13. Experiments revision 847282 (2026-09-28): https://hypixelskyblock.minecraft.wiki/?oldid=847282
+- Metaphysical Serum revision 833515 (2026-09-06): https://hypixelskyblock.minecraft.wiki/?oldid=833515
+- Experimentation Table/UI revision 767735. Wiki descriptions establish game concepts, not proof of the current server's packet ordering or menu labels. Native fixtures in this change are synthetic. Live phase transitions and Superpairs special effects still require passive manual captures.

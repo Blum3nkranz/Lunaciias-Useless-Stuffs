@@ -110,7 +110,7 @@ public final class InventoryHudRenderer {
         float scale=(float)(rect.width()/WIDTH);
         screenItem(g,item,rect.x()+(3+column*SLOT_PITCH)*scale,rect.y()+(3+row*SLOT_PITCH)*scale,scale,hotbar);
     }
-    private static void screenItem(GuiGraphicsExtractor g,ItemStack item,double screenX,double screenY,float scale,boolean hotbar) {
+    public static void screenItem(GuiGraphicsExtractor g,ItemStack item,double screenX,double screenY,float scale,boolean hotbar) {
         if(item.isEmpty())return;
         // Pass actual screen coordinates to providers even while scaling their native 16px geometry.
         int x=(int)Math.round(screenX),y=(int)Math.round(screenY);
@@ -118,6 +118,7 @@ public final class InventoryHudRenderer {
         RarityBackgroundBridge.draw(g,item,x,y,hotbar);
         g.item(item,x,y);
         g.itemDecorations(Minecraft.getInstance().font,item,x,y);
+        InventorySearch.highlight(g,item,x,y);
         g.pose().popMatrix();
     }
     private static void unknown(GuiGraphicsExtractor g,HudLayout.Rect rect,int column) {

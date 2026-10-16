@@ -40,7 +40,7 @@ final class OptimizationSmoke {
                 s.steps.add(()->{OrbHudClient.config.language=language;s.mc.setScreen(new LusScreen("fishing",null,false,""));});
                 s.steps.add(()->{
                     var keys=new HashSet<String>();for(Object row:rows(s).children())keys.add((String)VisualSmoke.field(row,"key"));
-                    s.check(keys.contains("fishing.hotspots")&&keys.contains("fishing.hotspot_color")&&!keys.contains("fishing.auto")&&!keys.contains("fishing.big_alerts"),"HOTSPOT-only controls "+style+" "+language);
+                    s.check(keys.contains("fishing.hotspots")&&keys.contains("fishing.hotspot_color")&&keys.contains("fishing.auto")==BuildEdition.CHEAT&&!keys.contains("fishing.big_alerts"),"HOTSPOT-only controls "+style+" "+language);
                     s.shot("hotspot-only-"+style+"-"+language);
                 });
             }

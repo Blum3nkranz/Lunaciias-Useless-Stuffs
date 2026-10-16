@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditionTest {
     @TempDir Path dir;
     @Test void removedImplementationsAreNotOnTheLegitClasspath() {
-        for(String name:List.of("ManualLeap","LeapConfig","LeapState","HollowsScanner","HollowsPatterns","HollowsScan","GrottoPaneCounter"))
+        for(String name:List.of("ManualLeap","LeapConfig","LeapState","HollowsScanner","HollowsPatterns","HollowsScan","GrottoPaneCounter","AutoFishing","FishingCycle","AutoClicker","AutoExperiments","SuperpairsHandler","SequenceExperiment","ExperimentRewards"))
             assertEquals(BuildEdition.CHEAT,getClass().getResource("/dev/sanctuaryorbs/"+name+".class")!=null,name);
     }
     @Test void oldConfigCannotEnableRemovedFeaturesOrBypassDepth() throws Exception {
@@ -29,7 +29,7 @@ class EditionTest {
         c.save(p);var json=com.google.gson.JsonParser.parseString(Files.readString(p)).getAsJsonObject();
         assertEquals(BuildEdition.CHEAT,json.has("leap"));assertEquals(BuildEdition.CHEAT,json.has("hollows"));
         for(String field:List.of("autoFish","jump","move","rotate","lotusKeepJump","reelDelayMs","recastDelayMs"))
-            assertFalse(json.getAsJsonObject("fishing").has(field),field);
+            assertEquals(BuildEdition.CHEAT,json.getAsJsonObject("fishing").has(field),field);
     }
     @Test void searchAndNotificationSettingsRespectEdition() {
         var c=new OrbConfig();
@@ -38,8 +38,8 @@ class EditionTest {
             assertEquals(BuildEdition.CHEAT,NotificationConfig.MODULES.contains(id));
             assertEquals(BuildEdition.CHEAT,SettingsSearch.entries(c).stream().anyMatch(e->e.section().equals(id)));
         }
-        for(String key:List.of("esp.through_walls","fishing.auto","fishing.jump","fishing.move","fishing.rotate","fishing.lotus_keep_jump","fishing.reel_delay","fishing.recast_delay"))
-            assertEquals(key.equals("esp.through_walls")&&BuildEdition.CHEAT,SettingsSearch.entries(c).stream().anyMatch(e->e.key().equals(key)),key);
+        for(String key:List.of("esp.through_walls","fishing.auto","fishing.jump","fishing.move","fishing.rotate","fishing.lotus_jump","fishing.reel_delay","fishing.recast_delay"))
+            assertEquals(BuildEdition.CHEAT,SettingsSearch.entries(c).stream().anyMatch(e->e.key().equals(key)),key);
         for(String query:List.of("尸体","corpse","HOTSPOT","ESP","血条","font"))
             assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
         if(!BuildEdition.CHEAT)for(String query:List.of("自动钓鱼","Quick Leap","Crystal Hollows","穿墙"))assertTrue(SettingsSearch.find(c,query).isEmpty(),query);

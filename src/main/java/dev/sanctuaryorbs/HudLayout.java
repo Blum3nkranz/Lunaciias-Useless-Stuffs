@@ -48,6 +48,7 @@ public final class HudLayout {
         int textExtra=(int)Math.ceil(9*(Math.max(1,Math.max(c.fonts.chineseScale,c.fonts.latinScale))-1));
         double notificationHeight=Math.max(90,2*(2*(11+textExtra)+14)+6);
         layout.add(c,HudComponent.NOTIFICATIONS,new Rect(width-232,height-32-notificationHeight,220,notificationHeight),true);
+        layout.add(c,HudComponent.SEARCH,new Rect(width-204,4,200,22),c.inventorySearch.enabled);
         return layout;
     }
     private void add(OrbConfig c,HudComponent component,Rect fallback,boolean visible){

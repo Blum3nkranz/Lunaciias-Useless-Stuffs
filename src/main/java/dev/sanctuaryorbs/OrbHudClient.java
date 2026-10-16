@@ -39,13 +39,14 @@ public final class OrbHudClient implements ClientModInitializer {
         var openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.settings",
             GLFW.GLFW_KEY_RIGHT_SHIFT,category));
         EspShortcut.init(category);
-        AdventureFeatures.init(category);
+        AdventureFeatures.init(category);ContainerFeatures.init(category);
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
             ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->{if(!(s instanceof HudEditorScreen))NotificationHud.render(graphics);}));
         // Observe the original message before other mods can remove its stats.
         var phase = id("observe_original_actionbar");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
+            if(!overlay)ContainerFeatures.message(message.getString());
             if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(message.getString());
 // #if CHEAT
             if (!overlay) ManualLeap.chat(message.getString());
@@ -69,7 +70,7 @@ public final class OrbHudClient implements ClientModInitializer {
 // #if CHEAT
             ManualLeap.tick(client);
 // #endif
-            AdventureFeatures.tick(client);
+            AdventureFeatures.tick(client);ContainerFeatures.tick(client);
             if(config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.tick(client);
             DiscoveryChat.tick(client);
             if (client.level == null || !onSkyblock()) STATE.clear();
@@ -77,7 +78,7 @@ public final class OrbHudClient implements ClientModInitializer {
             if (openSettings) { openSettings = false; client.setScreen(new OrbSettingsScreen()); }
         });
         for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
-                VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
+                VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
             HudElementRegistry.replaceElement(element, original -> (graphics, delta) -> {
                 if (!active() || !config.hideVanillaBars) original.extractRenderState(graphics, delta);
             });
@@ -87,7 +88,7 @@ public final class OrbHudClient implements ClientModInitializer {
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("orbs"), (graphics, delta) -> {
             if (active()&&!(Minecraft.getInstance().screen instanceof HudEditorScreen)) {
-                OrbRenderer.render(graphics, preview);InventoryHudRenderer.render(graphics,preview);
+                OrbRenderer.render(graphics, preview);if(!StorageOverlay.active())InventoryHudRenderer.render(graphics,preview);
             }
         });
         HudElementRegistry.addLast(id("notifications"),(graphics,delta)->{
@@ -104,7 +105,7 @@ public final class OrbHudClient implements ClientModInitializer {
 // #if CHEAT
 ManualLeap.cancel();
 // #endif
-AdventureFeatures.cancel(); config = OrbConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); GlobalFonts.reload();return 1; }))
+AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); GlobalFonts.reload();return 1; }))
             .then(literal("status").executes(ctx -> {
                 var status=UiText.of("lus.status",config.enabled,preview,onSkyblock(),STATE.fresh(System.currentTimeMillis()),active());
                 ctx.getSource().sendFeedback(status);
@@ -114,7 +115,7 @@ AdventureFeatures.cancel(); config = OrbConfig.load(); MotionBlur.reset(); OrbRe
             dispatcher.register(literal("orbhud").executes(ctx->{openSettings=true;return 1;}).redirect(command));
         });
     }
-    private static void reset(boolean disconnected) { MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
+    private static void reset(boolean disconnected) { ContainerFeatures.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
 // #if CHEAT
 ManualLeap.reset();
 // #endif

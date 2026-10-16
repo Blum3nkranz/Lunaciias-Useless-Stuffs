@@ -43,11 +43,11 @@ class OptimizationTest {
         cache.get(stack.frames(210_000_000L).getFirst(),"font2/220/zh",build);assertEquals(3,builds.get());
         cache.retain(Set.of());cache.get(stack.frames(210_000_000L).getFirst(),"font2/220/zh",build);assertEquals(4,builds.get());
     }
-    @Test void bothEditionsRemoveFishingAutomationAndCreatureSettings(){
-        for(String name:List.of("FishingCycle","FishingSignals","mixin/FishingPacketMixin"))assertNull(getClass().getResource("/dev/sanctuaryorbs/"+name+".class"));
+    @Test void legitRemovesAutomationAndBothRemoveCreatureSettings(){
+        for(String name:List.of("FishingCycle","FishingSignals","mixin/FishingPacketMixin"))assertEquals(BuildEdition.CHEAT,getClass().getResource("/dev/sanctuaryorbs/"+name+".class")!=null);
         var config=new OrbConfig();var entries=SettingsSearch.entries(config).stream().filter(e->e.section().equals("fishing")).toList();
         assertFalse(entries.isEmpty());
-        for(var e:entries)assertTrue(Set.of("fishing.title","fishing.enabled","fishing.binding","fishing.status","fishing.hotspots","fishing.hotspot_color").contains(e.key()),e.key());
-        for(String query:List.of("自动钓鱼","大型海怪","Jumper"))assertTrue(SettingsSearch.find(config,query).isEmpty(),query);
+        if(!BuildEdition.CHEAT)for(var e:entries)assertTrue(Set.of("fishing.title","fishing.enabled","fishing.binding","fishing.status","fishing.hotspots","fishing.hotspot_color").contains(e.key()),e.key());
+        for(String query:List.of("大型海怪","Jumper"))assertTrue(SettingsSearch.find(config,query).isEmpty(),query);
     }
 }

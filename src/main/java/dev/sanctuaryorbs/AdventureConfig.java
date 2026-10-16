@@ -16,7 +16,15 @@ public final class AdventureConfig {
     public static final class Fishing {
         public boolean enabled,hotspots=true;
         public int hotspotColor=0xffff55ff;
-        public void normalize(){}
+        // #if CHEAT
+        public boolean autoFish,jump,move,rotate,lotusKeepJump;
+        public int reelDelayMs=700,recastDelayMs;
+// #endif
+        public void normalize(){
+// #if CHEAT
+            reelDelayMs=Math.clamp(reelDelayMs,0,5000);recastDelayMs=Math.clamp(recastDelayMs,0,5000);
+// #endif
+        }
     }
 // #if CHEAT
     public static final class StructureMark {

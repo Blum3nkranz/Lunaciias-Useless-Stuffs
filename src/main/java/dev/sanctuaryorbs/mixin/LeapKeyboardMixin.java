@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LeapKeyboardMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void lus$leapKey(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (window == Minecraft.getInstance().getWindow().handle() && (EspShortcut.key(event, action)
+        if (window == Minecraft.getInstance().getWindow().handle() && (dev.sanctuaryorbs.ContainerFeatures.key(event,action)||EspShortcut.key(event, action)
 // #if CHEAT
  || ManualLeap.key(event, action)
 // #endif

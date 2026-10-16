@@ -1,0 +1,66 @@
+// Terminator conditions adapted from NoammAddons, CC0-1.0, commit 26f11d3.
+package dev.sanctuaryorbs;
+
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import dev.sanctuaryorbs.mixin.ContainerAccess;
+import dev.sanctuaryorbs.mixin.MinecraftClickAccess;
+import org.lwjgl.glfw.GLFW;
+
+public final class AutoClicker {
+    private static final long[] next={0,0};
+    private static boolean sending,boss;
+    private static Object bossLevel;
+    private static final Set<String> SECRET_SKULLS=Set.of("2865274b-3097-394e-8149-ec629c72d850","e0f3e929-869e-3dca-9504-54c666ee6f23","fed95410-aba1-39df-9b95-1d4f361eb66e");
+    public static void reset(){next[0]=next[1]=0;sending=false;}
+    public static void message(String text){if(AdventureLocation.is("dungeon")&&AdventureFeatures.clean(text).startsWith("[BOSS]")&&!text.contains("The Watcher"))boss=true;}
+    private static boolean held(Minecraft mc,int button){return GLFW.glfwGetMouseButton(mc.getWindow().handle(),button)==GLFW.GLFW_PRESS;}
+    private static boolean allowed(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.isWindowActive()&&mc.getOverlay()==null&&!AutoFishing.operating();}
+    public static boolean suppresses(int button){
+        var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.screen!=null||!allowed(mc))return false;
+        var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
+        return c.enabled&&(c.toggleMode||held(mc,button)||button==0&&term(mc,c));
+    }
+    private static boolean term(Minecraft mc,AutoClickerConfig c){
+        if(!c.term||mc.screen!=null||!held(mc,1)||mc.player.isUsingItem())return false;
+        var item=mc.player.getMainHandItem();if(!AdventureFeatures.itemId(item).equals("TERMINATOR"))return false;
+        if(c.disableRend&&item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty("enchantments").contains("ultimate_rend"))return false;
+        if(!boss&&mc.hitResult instanceof BlockHitResult hit){var state=mc.level.getBlockState(hit.getBlockPos());
+            if(state.is(Blocks.CHEST)||state.is(Blocks.TRAPPED_CHEST)||state.is(Blocks.LEVER))return false;
+            if(mc.level.getBlockEntity(hit.getBlockPos()) instanceof SkullBlockEntity skull&&skull.getOwnerProfile()!=null){var id=skull.getOwnerProfile().partialProfile().id();if(id!=null&&SECRET_SKULLS.contains(id.toString()))return false;}
+        }return true;
+    }
+    public static void tick(Minecraft mc){
+        if(mc.level!=bossLevel){bossLevel=mc.level;boss=false;}
+        if(!allowed(mc)){reset();return;}
+        if(AutoExperiments.recognized()||InventorySearch.focused())return;
+        long now=System.nanoTime()/1_000_000;
+        for(int button=0;button<2;button++){
+            var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
+            boolean term=button==0&&term(mc,c);
+            if(!c.enabled||!(c.toggleMode||held(mc,button)||term)){next[button]=0;continue;}
+            if(now<next[button])continue;
+            int min=Math.clamp(c.minCps,1,20),max=Math.clamp(c.maxCps,min,20);
+            int cps=term?Math.clamp(c.termCps,5,10):ThreadLocalRandom.current().nextInt(min,max+1);
+            next[button]=now+Math.max(50,1000/cps);
+            sending=true;
+            try{
+                if(mc.screen==null){if(button==0)((MinecraftClickAccess)mc).lus$attack();else ((MinecraftClickAccess)mc).lus$use();}
+                else if(c.gui&&mc.screen instanceof AbstractContainerScreen<?> screen){
+                    double x=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth(),y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
+                    if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y))continue;
+                    var slot=((ContainerAccess)screen).lus$hovered(x,y);if(slot==null||!slot.isActive()||!slot.mayPickup(mc.player))continue;
+                    var event=new MouseButtonEvent(x,y,new MouseButtonInfo(button,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
+                }
+            }finally{sending=false;}
+        }
+    }
+}

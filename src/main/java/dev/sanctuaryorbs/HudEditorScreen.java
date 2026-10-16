@@ -27,7 +27,7 @@ public final class HudEditorScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         mouseX=mx;mouseY=my;UiTheme.apply();
         g.fill(0,0,width,height,0x5510151d);
-        OrbRenderer.render(g,true);InventoryHudRenderer.render(g,true);NotificationHud.renderEditor(g);
+        OrbRenderer.render(g,true);InventoryHudRenderer.render(g,true);NotificationHud.renderEditor(g);InventorySearch.renderEditor(g);
         var layout=layout();
         for(var component:HudComponent.values())if(layout.enabled(component)){
             var r=layout.hitBounds(component);boolean selected=selection.selected().contains(component),hover=r.contains(mx,my);
