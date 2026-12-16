@@ -209,7 +209,7 @@ public final class StorageOverlay {
         if(hovered(screen,event.x(),event.y())!=null)return false;
         if(!panel.contains(event.x(),event.y()))return false;
         for(var entry:tiles.entrySet())if(entry.getValue().contains(event.x(),event.y())){
-            if(event.button()!=0||!screen.getMenu().getCarried().isEmpty()||pendingPage>=0)return true;
+            if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||!screen.getMenu().getCarried().isEmpty()||pendingPage>=0)return true;
             if(current!=null&&current.index()==entry.getKey())return true;
             pendingPage=entry.getKey();requestAt=System.nanoTime()/1_000_000;Minecraft.getInstance().getConnection().sendCommand(StoragePage.command(pendingPage));return true;
         }return true;

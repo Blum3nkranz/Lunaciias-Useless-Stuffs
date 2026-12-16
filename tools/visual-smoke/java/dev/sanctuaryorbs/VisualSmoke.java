@@ -36,7 +36,7 @@ public final class VisualSmoke implements ClientModInitializer {
                 var entry=((List<?>)rows.children()).stream().filter(r->{try{return field(r,"key").equals(section+".enabled");}catch(Exception e){throw new RuntimeException(e);}}).findFirst().orElseThrow();
                 var button=(AbstractWidget)((List<?>)field(entry,"widgets")).getFirst();
                 boolean before=section.equals("scoreboard")?OrbHudClient.config.scoreboard.enabled:OrbHudClient.config.motionBlur.enabled;
-                var event=new net.minecraft.client.input.MouseButtonEvent(button.getX()+button.getWidth()/2d,button.getY()+button.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                var event=new net.minecraft.client.input.MouseButtonEvent(button.getX()+button.getWidth()/2d,button.getY()+button.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
                 mc.gui.screen().mouseClicked(event,false);mc.gui.screen().mouseReleased(event);
                 check(before!=(section.equals("scoreboard")?OrbHudClient.config.scoreboard.enabled:OrbHudClient.config.motionBlur.enabled),section+" toggle responds "+style+" "+lang);
                 shot(section+"-"+style+"-"+lang);});
@@ -56,7 +56,7 @@ public final class VisualSmoke implements ClientModInitializer {
                 NotificationHud.clear();
             });
         }
-        steps.add(()->{MotionBlur.reset();target=new TextureTarget("LUS GPU test",16,16,false,com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.5f);sample();});
+        steps.add(()->{MotionBlur.reset();target=new TextureTarget("LUS GPU test",16,16,com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM,null);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.5f);sample();});
         steps.add(()->{System.out.println("BLUR_SEED "+Integer.toHexString(pixel));check((pixel&0xffffff)==0xff0000,"first frame keeps scene without black smear");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.5f);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(0,0,1,1));MotionBlur.apply(target,.5f);sample();});
         steps.add(()->{System.out.println("BLUR_MIX "+Integer.toHexString(pixel));check(Math.abs(((pixel>>16)&255)-128)<=1&&Math.abs((pixel&255)-128)<=1,"GPU blends current blue with previous red at 50 percent");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(0,1,0,1));MotionBlur.apply(target,.9f);sample();});
         steps.add(()->{check((pixel&0xffffff)==0x00ff00,"reset discards prior history");target.resize(20,20);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.9f);sample();});

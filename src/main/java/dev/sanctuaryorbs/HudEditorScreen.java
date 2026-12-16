@@ -51,14 +51,14 @@ public final class HudEditorScreen extends Screen {
     private HudComponent hit(HudLayout layout,double x,double y){var values=HudComponent.values();for(int i=values.length-1;i>=0;i--){var c=values[i];if(layout.enabled(c)&&layout.hitBounds(c).contains(x,y))return c;}return null;}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){
         if(super.mouseClicked(e,doubleClick))return true;
-        if(e.button()!=0)return false;
+        if(e.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return false;
         dragStart=layout();pressX=mouseX=e.x();pressY=mouseY=e.y();append=e.hasControlDown();original=Set.copyOf(selection.selected());
         var component=hit(dragStart,e.x(),e.y());
         selection.click(component,append);marquee=component==null;dragging=component!=null&&selection.selected().contains(component);
         setFocused(null);return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
-        if(e.button()!=0||dragStart==null)return super.mouseDragged(e,dx,dy);
+        if(e.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||dragStart==null)return super.mouseDragged(e,dx,dy);
         mouseX=e.x();mouseY=e.y();
         if(dragging)selection.move(OrbHudClient.config.hudPositions,dragStart,e.x()-pressX,e.y()-pressY,width,height);
         else if(marquee)selection.marquee(dragStart,HudLayout.Rect.between(pressX,pressY,e.x(),e.y()),append,original);
@@ -66,8 +66,8 @@ public final class HudEditorScreen extends Screen {
     }
     @Override public boolean mouseReleased(MouseButtonEvent e){boolean active=dragStart!=null;dragging=marquee=false;dragStart=null;return super.mouseReleased(e)||active;}
     @Override public boolean keyPressed(KeyEvent e){
-        if(e.key()==256){onClose();return true;}
-        int dx=e.key()==263?-1:e.key()==262?1:0,dy=e.key()==265?-1:e.key()==264?1:0;
+        if(e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){onClose();return true;}
+        int dx=e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_LEFT?-1:e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT?1:0,dy=e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_UP?-1:e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_DOWN?1:0;
         if(dx!=0||dy!=0){int step=e.hasShiftDown()?10:1;selection.move(OrbHudClient.config.hudPositions,layout(),dx*step,dy*step,width,height);return true;}
         return super.keyPressed(e);
     }

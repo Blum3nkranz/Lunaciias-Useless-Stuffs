@@ -40,7 +40,7 @@ final class ItemListHudSmoke {
             var visible=ItemListHudBridge.exclusions(screen);
             s.check(visible.equals(List.of(area(layout.bounds(HudComponent.SEARCH))))&&!layout.enabled(HudComponent.INVENTORY)&&!layout.enabled(HudComponent.EQUIPMENT)&&layout.petProgressBounds()==null,"ordinary chest hides item rows and Pet frame without phantom REI exclusion areas");
             var search=layout.bounds(HudComponent.SEARCH);var inv=layout.bounds(HudComponent.INVENTORY);
-            InventorySearch.click(new MouseButtonEvent(search.x()+5,search.y()+5,new MouseButtonInfo(0,0)),false);
+            InventorySearch.click(new MouseButtonEvent(search.x()+5,search.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
             s.check(InventorySearch.focused()&&ItemListHudBridge.hovered(screen,inv.x()+8,inv.y()+8).isEmpty(),"focused independent inventory search does not supply a REI recipe-key target");
             s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(new InventoryScreen(s.mc.player));
             s.check(ItemListHudBridge.exclusions(s.mc.gui.screen()).size()==1,"opening native inventory removes only the hidden HUD item regions");

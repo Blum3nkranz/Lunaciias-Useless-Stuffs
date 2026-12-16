@@ -42,7 +42,7 @@ marks.addAll(MineshaftCorpses.waypoints());marks.addAll(FishingHelper.waypoints(
             // Clamp physical label distance so far-off loaded landmarks remain readable.
             if(delta.length()>64)delta=delta.normalize().scale(64);
             var stack=ctx.poseStack();stack.pushPose();stack.translate(delta.x,delta.y,delta.z);
-            stack.mulPose(mc.gameRenderer.mainCamera().rotation());
+            stack.rotate(mc.gameRenderer.mainCamera().rotation());
             float labelScale=.02f*(float)Math.max(1,delta.length()/8);
             stack.scale(labelScale,-labelScale,labelScale);
             int row=0;for(String text:textLines)for(var wrapped:mc.font.split(net.minecraft.network.chat.Component.literal(text),160)){

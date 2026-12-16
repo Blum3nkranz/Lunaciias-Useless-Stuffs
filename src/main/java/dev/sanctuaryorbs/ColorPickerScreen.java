@@ -11,7 +11,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.system.MemoryUtil;
 
 /** HSV palette with a cached SV texture, presets, hex input and apply/cancel semantics. */
@@ -89,10 +89,10 @@ public final class ColorPickerScreen extends Screen {
         @Override protected void onDrag(MouseButtonEvent e,double dx,double dy){pick(e.x(),e.y());}
         @Override public boolean keyPressed(KeyEvent e){
             if(!isFocused())return false;double step=e.hasShiftDown()?.1:.01;
-            if(e.key()!=GLFW.GLFW_KEY_LEFT&&e.key()!=GLFW.GLFW_KEY_RIGHT&&e.key()!=GLFW.GLFW_KEY_UP&&e.key()!=GLFW.GLFW_KEY_DOWN)return false;
-            if(hueBar){hue=(hue+((e.key()==GLFW.GLFW_KEY_UP||e.key()==GLFW.GLFW_KEY_LEFT)?-step:step)+1)%1;dirty=true;}
-            else if(e.key()==GLFW.GLFW_KEY_LEFT||e.key()==GLFW.GLFW_KEY_RIGHT)saturation=Math.clamp(saturation+(e.key()==GLFW.GLFW_KEY_LEFT?-step:step),0,1);
-            else value=Math.clamp(value+(e.key()==GLFW.GLFW_KEY_UP?step:-step),0,1);
+            if(e.key()!=InputConstants.KEY_LEFT&&e.key()!=InputConstants.KEY_RIGHT&&e.key()!=InputConstants.KEY_UP&&e.key()!=InputConstants.KEY_DOWN)return false;
+            if(hueBar){hue=(hue+((e.key()==InputConstants.KEY_UP||e.key()==InputConstants.KEY_LEFT)?-step:step)+1)%1;dirty=true;}
+            else if(e.key()==InputConstants.KEY_LEFT||e.key()==InputConstants.KEY_RIGHT)saturation=Math.clamp(saturation+(e.key()==InputConstants.KEY_LEFT?-step:step),0,1);
+            else value=Math.clamp(value+(e.key()==InputConstants.KEY_UP?step:-step),0,1);
             syncHex();return true;
         }
         @Override protected void updateWidgetNarration(NarrationElementOutput output){defaultButtonNarrationText(output);}

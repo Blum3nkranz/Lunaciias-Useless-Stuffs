@@ -61,7 +61,7 @@ public final class HudMoveSmoke {
                 click(button);smoke.check(smoke.mc.gui.screen() instanceof HudEditorScreen,"position button opens native HUD editor "+style);
             });
             smoke.steps.add(()->{
-                smoke.mc.gui.screen().keyPressed(new KeyEvent(256,0,0));
+                smoke.mc.gui.screen().keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));
                 smoke.check(smoke.mc.gui.screen()==parent,"editor returns exact parent screen "+style);
                 smoke.check(((EditBox)VisualSmoke.field(parent,"search")).getValue().equals("HUD"),"search survives HUD editor "+style);
                 smoke.check(near(((net.minecraft.client.gui.components.AbstractSelectionList<?>)VisualSmoke.field(parent,"rows")).scrollAmount(),searchScroll),"search scroll survives HUD editor "+style);
@@ -78,7 +78,7 @@ public final class HudMoveSmoke {
             drag(h.x()+h.width()/2,h.y()+h.height()/2,h.x()+h.width()/2+8,h.y()+h.height()/2-10,false);
             var moved=layout();smoke.check(near(moved.bounds(HudComponent.HEALTH).x(),h.x()+8)&&near(moved.bounds(HudComponent.MANA).x(),m.x()+8),"native group drag moves both selected x coordinates");
             smoke.check(near(moved.bounds(HudComponent.HEALTH).y(),h.y()-10)&&near(moved.bounds(HudComponent.MANA).y(),m.y()-10),"native group drag preserves relative y coordinates");
-            smoke.mc.gui.screen().keyPressed(new KeyEvent(262,0,0));smoke.mc.gui.screen().keyPressed(new KeyEvent(265,0,1));
+            smoke.mc.gui.screen().keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT,0,0));smoke.mc.gui.screen().keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_UP,0,com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT));
             smoke.check(near(layout().bounds(HudComponent.HEALTH).x(),h.x()+9)&&near(layout().bounds(HudComponent.HEALTH).y(),h.y()-20),"arrow and Shift arrow nudge by one and ten pixels");
         });
         for(int direction=0;direction<4;direction++){
@@ -167,7 +167,7 @@ public final class HudMoveSmoke {
     private void place(HudComponent component,double x,double y,HudLayout l){var r=l.bounds(component);OrbHudClient.config.hudPositions.place(component,new HudLayout.Rect(x,y,r.width(),r.height()),width(),height());}
     private static boolean near(double a,double b){return Math.abs(a-b)<.01;}
     private Set<HudComponent> selected()throws Exception{return ((HudSelection)VisualSmoke.field(smoke.mc.gui.screen(),"selection")).selected();}
-    private static MouseButtonEvent event(double x,double y,boolean ctrl){return new MouseButtonEvent(x,y,new MouseButtonInfo(0,ctrl?2:0));}
+    private static MouseButtonEvent event(double x,double y,boolean ctrl){return new MouseButtonEvent(x,y,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,ctrl?com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL:0));}
     private void click(AbstractWidget widget){var e=event(widget.getX()+widget.getWidth()/2d,widget.getY()+widget.getHeight()/2d,false);smoke.mc.gui.screen().mouseClicked(e,false);smoke.mc.gui.screen().mouseReleased(e);}
     private void click(HudLayout.Rect r,boolean ctrl){var e=event(r.x()+r.width()/2,r.y()+r.height()/2,ctrl);smoke.mc.gui.screen().mouseClicked(e,false);smoke.mc.gui.screen().mouseReleased(e);}
     private void drag(double x1,double y1,double x2,double y2,boolean ctrl){Screen screen=smoke.mc.gui.screen();screen.mouseClicked(event(x1,y1,ctrl),false);screen.mouseDragged(event(x2,y2,ctrl),x2-x1,y2-y1);screen.mouseReleased(event(x2,y2,ctrl));}

@@ -88,7 +88,7 @@ public final class ChatHistoryScreen extends Screen {
     }
     private void export(){try{status=tr("正在导出…","Exporting…");ChatHistory.export(filter(),selection()).whenComplete((path,error)->minecraft.execute(()->status=error==null?tr("已导出：","Exported: ")+path:tr("导出失败：","Export failed: ")+error.getCause()));}catch(Exception ex){status=tr("请检查日期","Check dates");}}
     @Override public void tick(){if(debounce>0&&--debounce==0)refresh();if(pauseButton!=null)pauseButton.setMessage(Component.literal(pauseLabel()));}
-    @Override public boolean keyPressed(KeyEvent key){if(key.hasControlDown()&&key.key()==67&&!anyInputFocused()){copy();return true;}if(key.hasControlDown()&&key.key()==65&&!anyInputFocused()){messages.forEach(m->selected.add(m.id()));return true;}return super.keyPressed(key);}
+    @Override public boolean keyPressed(KeyEvent key){if(key.hasControlDown()&&key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_C&&!anyInputFocused()){copy();return true;}if(key.hasControlDown()&&key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_A&&!anyInputFocused()){messages.forEach(m->selected.add(m.id()));return true;}return super.keyPressed(key);}
     private boolean anyInputFocused(){return List.of(content,account,server).stream().anyMatch(EditBox::isFocused);}
     @Override public void removed(){generation++;ChatHistory.cancelSearch();if(content!=null)draft=new String[]{content.getValue(),"","",account.getValue(),server.getValue()};}
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
@@ -118,7 +118,7 @@ public final class ChatHistoryScreen extends Screen {
             for(var line:lines){g.text(font,line,x+5,lineY,UiTheme.TEXT,false);lineY+=FontSizing.height(10);}
             if(hovered)g.setTooltipForNextFrame(font,tooltip,mx,my);
         }
-        @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){if(e.button()!=0)return false;
+        @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){if(e.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return false;
             if(e.hasShiftDown()&&lastSelected>=0){if(!e.hasControlDown())selected.clear();for(int i=Math.min(lastSelected,index);i<=Math.max(lastSelected,index);i++)selected.add(messages.get(i).id());}
             else if(e.hasControlDown()){if(!selected.remove(message.id()))selected.add(message.id());lastSelected=index;}
             else{selected.clear();selected.add(message.id());lastSelected=index;}setFocused(null);return true;

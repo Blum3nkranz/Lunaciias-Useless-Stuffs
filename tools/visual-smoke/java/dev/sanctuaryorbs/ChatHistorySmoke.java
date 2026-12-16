@@ -63,6 +63,6 @@ final class ChatHistorySmoke {
     }
     private static void click(net.minecraft.client.gui.screens.Screen screen,String label){
         var b=screen.children().stream().filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance).map(net.minecraft.client.gui.components.AbstractWidget.class::cast).filter(w->w.getMessage().getString().equals(label)).findFirst().orElseThrow();
-        var event=new net.minecraft.client.input.MouseButtonEvent(b.getX()+b.getWidth()/2d,b.getY()+b.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(0,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
+        var event=new net.minecraft.client.input.MouseButtonEvent(b.getX()+b.getWidth()/2d,b.getY()+b.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
     }
 }

@@ -93,15 +93,15 @@ public final class GreenhouseScreen extends Screen {
     @Override public boolean mouseScrolled(double xx,double yy,double horizontal,double vertical){if(xx>=px&&xx<px+pw&&yy>=paletteTop&&yy<paletteBottom){scrollRow-=Integer.signum((int)Math.signum(vertical));rebuildPalette();return true;}return super.mouseScrolled(xx,yy,horizontal,vertical);}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){
         if(captureBinding){finishBinding(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(e.button()));return true;}
-        if(e.x()>=x&&e.x()<x+cell*10&&e.y()>=y&&e.y()<y+cell*10&&(e.button()==0||e.button()==1)){
+        if(e.x()>=x&&e.x()<x+cell*10&&e.y()>=y&&e.y()<y+cell*10&&(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)){
             int row=(int)(e.y()-y)/cell,col=(int)(e.x()-x)/cell;
-            try{if(mode==1)preset.paintGround(row,col,e.button()==1?null:ground);else if(e.button()==1)preset.erase(row,col);else preset.plant(row,col,selected,false,library==null||library.autoGround);}catch(Exception err){error(err);}return true;
+            try{if(mode==1)preset.paintGround(row,col,e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT?null:ground);else if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)preset.erase(row,col);else preset.plant(row,col,selected,false,library==null||library.autoGround);}catch(Exception err){error(err);}return true;
         }return super.mouseClicked(e,doubleClick);
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
         if(captureBinding){
-            if(event.key()==org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE)finishBinding(null);
-            else finishBinding(event.key()==org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE||event.key()==org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE?com.mojang.blaze3d.platform.InputConstants.UNKNOWN:com.mojang.blaze3d.platform.InputConstants.getKey(event));
+            if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE)finishBinding(null);
+            else finishBinding(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE||event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_DELETE?com.mojang.blaze3d.platform.InputConstants.UNKNOWN:com.mojang.blaze3d.platform.InputConstants.getKey(event));
             return true;
         }return super.keyPressed(event);
     }

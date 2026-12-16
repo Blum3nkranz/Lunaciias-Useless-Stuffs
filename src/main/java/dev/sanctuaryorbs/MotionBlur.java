@@ -1,12 +1,13 @@
 package dev.sanctuaryorbs;
 
 import java.util.Optional;
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.pipeline.*;
-import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -26,7 +27,7 @@ public final class MotionBlur {
     public static void init(){
         pipeline=RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET).withLocation(OrbHudClient.id("pipeline/motion_blur"))
             .withVertexShader("core/screenquad").withFragmentShader(OrbHudClient.id("core/motion_blur"))
-            .withBindGroupLayout(BindGroupLayout.builder().withSampler("InSampler").withSampler("HistorySampler").withUniform("BlurSettings",UniformType.UNIFORM_BUFFER).build())
+            .withBindGroupLayout(BindGroupLayout.builder().withUniform("InSampler",UniformType.COMBINED_IMAGE_SAMPLER).withUniform("HistorySampler",UniformType.COMBINED_IMAGE_SAMPLER).withUniform("BlurSettings",UniformType.UNIFORM_BUFFER).build())
             .withCull(false).withDepthStencilState(Optional.empty()).withColorTargetState(ColorTargetState.DEFAULT).build());
     }
     public static void reset(){
@@ -47,8 +48,8 @@ public final class MotionBlur {
         if(history==null||history.width!=target.width||history.height!=target.height){
             var currentWorld=world;reset();world=currentWorld;
             var format=target.getColorTexture()!=null?target.getColorTexture().getFormat():GpuFormat.RGBA8_UNORM;
-            history=new TextureTarget("LUS blur history",target.width,target.height,false,format);
-            scratch=new TextureTarget("LUS blur blend",target.width,target.height,false,format);
+            history=new TextureTarget("LUS blur history",target.width,target.height,format,null);
+            scratch=new TextureTarget("LUS blur blend",target.width,target.height,format,null);
             uniform=RenderSystem.getDevice().createBuffer(()->"LUS blur strength",GpuBuffer.USAGE_UNIFORM|GpuBuffer.USAGE_COPY_DST,16);
         }
         if(now-lastFrame>500_000_000L)seeded=false;lastFrame=now;
@@ -62,8 +63,8 @@ public final class MotionBlur {
             var data=stack.calloc(16);data.putFloat(0,factor);encoder.writeToBuffer(uniform.slice(),data);
         }
         try(var pass=encoder.createRenderPass(()->"LUS motion blur",scratch.getColorTextureView(),Optional.empty())){
-            pass.setPipeline(pipeline);RenderSystem.bindDefaultUniforms(pass);var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-            pass.bindTexture("InSampler",target.getColorTextureView(),sampler);pass.bindTexture("HistorySampler",history.getColorTextureView(),sampler);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));RenderSystem.bindDefaultUniforms(pass);var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+            pass.setUniform("InSampler",target.getColorTextureView(),sampler);pass.setUniform("HistorySampler",history.getColorTextureView(),sampler);
             pass.setUniform("BlurSettings",uniform);pass.draw(3,1,0,0);
         }
         encoder.copyTextureToTexture(scratch.getColorTexture(),target.getColorTexture(),0,0,0,0,0,target.width,target.height);

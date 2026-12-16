@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 public final class EspShortcut {
     private static KeyMapping key;
@@ -25,11 +24,11 @@ public final class EspShortcut {
     }
     public static boolean key(KeyEvent event,int action){
         if(key==null||!key.matches(event)||!inGame())return false;
-        if(action==GLFW.GLFW_PRESS)toggle();
-        return action!=GLFW.GLFW_RELEASE;
+        if(action==InputConstants.PRESS)toggle();
+        return action!=InputConstants.RELEASE;
     }
     public static boolean mouse(MouseButtonEvent event,int action){
-        if(key==null||!key.matchesMouse(event)||!inGame()||action!=GLFW.GLFW_PRESS)return false;
+        if(key==null||!key.matchesMouse(event)||!inGame()||action!=InputConstants.PRESS)return false;
         toggle();return true;
     }
 }

@@ -52,7 +52,7 @@ final class DirectFeatureSmoke {
                     if(style==ClickGuiConfig.Style.SIDEBAR)revealSidebar(s,parent,feature);
                     var before=snapshot(parent);
                     if(style==ClickGuiConfig.Style.SIDEBAR)click(s,parent,sidebarButton(parent,feature));
-                    else clickCategory(s,parent,feature,0);
+                    else clickCategory(s,parent,feature,com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
                     checkPage(s,parent,feature,label+" direct");
                     s.mc.gui.screen().onClose();checkReturn(s,parent,before,label+" direct");
 
@@ -143,7 +143,7 @@ final class DirectFeatureSmoke {
     }
     private static void click(VisualSmoke s,LusScreen parent,AbstractWidget widget){
         s.check(widget.visible&&widget.active,"native direct-feature target is visible and interactive");
-        click(s,parent,widget.getX()+widget.getWidth()/2d,widget.getY()+widget.getHeight()/2d,0);
+        click(s,parent,widget.getX()+widget.getWidth()/2d,widget.getY()+widget.getHeight()/2d,com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
     }
     private static void click(VisualSmoke s,LusScreen parent,double x,double y,int button){
         var event=new MouseButtonEvent(x,y,new MouseButtonInfo(button,0));

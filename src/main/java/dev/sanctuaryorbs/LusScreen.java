@@ -690,7 +690,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         if(captureKey!=null){finishBinding(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(e.button()));return true;}
         if(dropdownLayout)return dropdownClick(e,doubleClick);
         layoutSidebar(System.nanoTime());
-        if(blocks&&search.getValue().isBlank()&&e.button()==0){
+        if(blocks&&search.getValue().isBlank()&&e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){
             for(var p:paletteHits)if(hit(e.x(),e.y(),p.x,p.y,p.w,p.h)){draggedType=p.type;pressX=e.x();pressY=e.y();moved=false;return true;}
             for(var n:nodeHits)if(hit(e.x(),e.y(),n.x,n.y,n.w,n.h)){
                 EspCondition actual=n.node;
@@ -898,15 +898,15 @@ default->{openWindow(id);return;}}
         for(int i=windows.size()-1;i>=0;i--){var w=windows.get(i);if(!hit(e.x(),e.y(),w.x,w.y,w.w,w.h))continue;
             if(!w.motion.interactive(System.nanoTime()))return true;
             windows.remove(w);windows.add(w);setFocused(w.list);
-            if(e.button()==0&&hit(e.x(),e.y(),w.x+w.w-22,w.y,22,24)){w.motion.close(System.nanoTime());return true;}
-            if(e.button()==0&&(e.y()<w.y+24||hit(e.x(),e.y(),w.x+w.w-10,w.y+w.h-10,10,10))){
+            if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&hit(e.x(),e.y(),w.x+w.w-22,w.y,22,24)){w.motion.close(System.nanoTime());return true;}
+            if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&(e.y()<w.y+24||hit(e.x(),e.y(),w.x+w.w-10,w.y+w.h-10,10,10))){
                 movingWindow=w;resizingWindow=e.y()>=w.y+w.h-10;dragOffsetX=e.x()-w.x;dragOffsetY=e.y()-w.y;return true;
             }
-            if(w.list.mouseClicked(e,doubleClick)&&e.button()==0)setDragging(true);return true;
+            if(w.list.mouseClicked(e,doubleClick)&&e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)setDragging(true);return true;
         }
         for(int i=categories.size()-1;i>=0;i--){var c=categories.get(i);if(!hit(e.x(),e.y(),c.x,c.y,c.w,24+(c.folded?0:c.features.size()*categoryRowHeight())))continue;
-            if(e.y()<c.y+24){if(e.button()==1)c.folded=!c.folded;else if(e.button()==0){movingCategory=c;dragOffsetX=e.x()-c.x;dragOffsetY=e.y()-c.y;}}
-            else{String id=c.features.get((int)(e.y()-c.y-24)/categoryRowHeight());if(e.button()==1||e.x()>c.x+c.w-18)openWindow(id);else if(e.button()==0)featureClick(id);}
+            if(e.y()<c.y+24){if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)c.folded=!c.folded;else if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){movingCategory=c;dragOffsetX=e.x()-c.x;dragOffsetY=e.y()-c.y;}}
+            else{String id=c.features.get((int)(e.y()-c.y-24)/categoryRowHeight());if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT||e.x()>c.x+c.w-18)openWindow(id);else if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)featureClick(id);}
             return true;
         }
         setFocused(null);return false;
@@ -923,12 +923,12 @@ default->{openWindow(id);return;}}
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent key){
         if(motion.closing())return true;
         if(captureKey!=null){
-            if(key.key()==256)finishBinding(null);
-            else finishBinding(key.key()==259||key.key()==261?com.mojang.blaze3d.platform.InputConstants.UNKNOWN:com.mojang.blaze3d.platform.InputConstants.getKey(key));
+            if(key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE)finishBinding(null);
+            else finishBinding(key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE||key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_DELETE?com.mojang.blaze3d.platform.InputConstants.UNKNOWN:com.mojang.blaze3d.platform.InputConstants.getKey(key));
             return true;
         }
-        if(dropdownLayout&&key.hasControlDown()&&key.key()==70){setFocused(search);return true;}
-        if(dropdownLayout&&key.key()==256&&!windows.isEmpty()&&search.getValue().isBlank()){
+        if(dropdownLayout&&key.hasControlDown()&&key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_F){setFocused(search);return true;}
+        if(dropdownLayout&&key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&!windows.isEmpty()&&search.getValue().isBlank()){
             windows.getLast().motion.close(System.nanoTime());return true;
         }
         return super.keyPressed(key);
@@ -1131,8 +1131,8 @@ default->{openWindow(id);return;}}
         @Override protected void updateMessage(){if(getter!=null)setMessage(Component.literal(format.apply(getter.getAsDouble())));}
         @Override protected void applyValue(){setter.accept(min+value*(max-min));onChange.run();}
         @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent key){
-            if(active&&keyboardStep>0&&canChangeValue&&(key.key()==263||key.key()==262)){
-                setValue((Math.clamp(getter.getAsDouble()+(key.key()==262?keyboardStep:-keyboardStep),min,max)-min)/(max-min));return true;
+            if(active&&keyboardStep>0&&canChangeValue&&(key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_LEFT||key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT)){
+                setValue((Math.clamp(getter.getAsDouble()+(key.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT?keyboardStep:-keyboardStep),min,max)-min)/(max-min));return true;
             }
             return super.keyPressed(key);
         }

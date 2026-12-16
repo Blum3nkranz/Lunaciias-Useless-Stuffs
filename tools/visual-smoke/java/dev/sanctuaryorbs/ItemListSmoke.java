@@ -143,7 +143,7 @@ final class ItemListSmoke {
         var renderer=screenRegistry.getClass().getDeclaredField("lastRendererProvider");renderer.setAccessible(true);System.out.println("ITEMLIST_DIAGNOSTIC renderer="+renderer.get(screenRegistry));
         s.shot("item-list-before-visible-check");
         s.check(width>0&&height>0&&x>=0&&y>=0&&x+width<=s.mc.gui.screen().width&&y+height<=s.mc.gui.screen().height,"REI search field has visible in-window bounds on the host");
-        var event=new net.minecraft.client.input.MouseButtonEvent(x+width/2d,y+height/2d,new net.minecraft.client.input.MouseButtonInfo(0,0));
+        var event=new net.minecraft.client.input.MouseButtonEvent(x+width/2d,y+height/2d,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
         Object eventObject=Class.forName("dev.architectury.event.events.client.ClientScreenInputEvent").getField("MOUSE_CLICKED_PRE").get(null);Object invoker=Class.forName("dev.architectury.event.Event").getMethod("invoker").invoke(eventObject);
         Class.forName("dev.architectury.event.events.client.ClientScreenInputEvent$MouseClicked").getMethod("mouseClicked",net.minecraft.client.Minecraft.class,Screen.class,net.minecraft.client.input.MouseButtonEvent.class,boolean.class).invoke(invoker,s.mc,s.mc.gui.screen(),event,false);
         s.check((Boolean)Class.forName("me.shedaniel.rei.api.client.gui.widgets.TextField").getMethod("isFocused").invoke(search),"actual host input event focuses native REI search");

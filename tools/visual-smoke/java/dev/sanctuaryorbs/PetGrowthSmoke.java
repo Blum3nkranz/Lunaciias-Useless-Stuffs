@@ -223,10 +223,10 @@ final class PetGrowthSmoke {
             for(var target:List.of(new double[]{slotX(gear,8)+5,gear.y()+8},new double[]{frame.x()+3,frame.y()+10})) {
                 double x=target[0],y=target[1];
                 s.check(StorageOverlay.equipmentAt(x,y)&&StorageOverlay.hovered(screen,x,y)==null,"Pet icon and XP frame have no Storage container-slot target");
-                var press=new MouseButtonEvent(x,y,new MouseButtonInfo(0,0));
+                var press=new MouseButtonEvent(x,y,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
                 s.check(screen.mouseClicked(press,false)&&screen.mouseDragged(press,4,3)&&screen.mouseReleased(press),"Pet icon and XP frame consume pickup and drag input");
                 mouseX.setDouble(mouse,x*s.mc.getWindow().getScreenWidth()/screen.width);mouseY.setDouble(mouse,y*s.mc.getWindow().getScreenHeight()/screen.height);
-                s.check(screen.keyPressed(new KeyEvent(49,0,0)),"Pet icon and XP frame consume hotbar-swap key");
+                s.check(screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_1,0,0)),"Pet icon and XP frame consume hotbar-swap key");
             }
             s.check(spy.clicks==0&&menu.getCarried().is(Items.EMERALD)&&menu.getCarried().getCount()==7,"read-only Pet Growth blocks click-through without changing cursor stack");
             menu.setCarried(ItemStack.EMPTY);

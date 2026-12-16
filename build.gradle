@@ -11,9 +11,9 @@ loom { accessWidenerPath = file('src/main/resources/lus.accesswidener') }
 configurations { bundledLibrarySources }
 dependencies {
     // REI is an optional installed mod, never bundled into LUS.
-    compileOnly('me.shedaniel:RoughlyEnoughItems-api-fabric:26.2.821') { transitive = false }
+    compileOnly('me.shedaniel:RoughlyEnoughItems-api-fabric:26.3.824') { transitive = false }
     compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
-    compileOnly('dev.architectury:architectury-fabric:21.2.14') { transitive = false }
+    compileOnly('dev.architectury:architectury-fabric:22.1.7') { transitive = false }
     implementation('net.azureaaron:legacy-item-dfu:1.0.6+26.2') { transitive = false }
     include('net.azureaaron:legacy-item-dfu:1.0.6+26.2') { transitive = false }
     implementation('org.xerial:sqlite-jdbc:3.53.4.0') { transitive = false }
@@ -31,12 +31,15 @@ dependencies {
         include("dev.icyllis:arc3d-${part}:2026.2.0") { transitive = false }
         bundledLibrarySources("dev.icyllis:arc3d-${part}:2026.2.0:sources") { transitive = false }
     }
-    implementation 'org.lwjgl:lwjgl-nanovg:3.4.1'
-    include 'org.lwjgl:lwjgl-nanovg:3.4.1'
+    implementation 'org.lwjgl:lwjgl-nanovg:3.4.3'
+    include 'org.lwjgl:lwjgl-nanovg:3.4.3'
     ['windows','windows-arm64','linux','linux-arm64','macos','macos-arm64'].each { platform ->
-        runtimeOnly "org.lwjgl:lwjgl-nanovg:3.4.1:natives-${platform}"
-        include "org.lwjgl:lwjgl-nanovg:3.4.1:natives-${platform}"
+        runtimeOnly "org.lwjgl:lwjgl-nanovg:3.4.3:natives-${platform}"
+        include "org.lwjgl:lwjgl-nanovg:3.4.3:natives-${platform}"
     }
+    // modernui-core's Core class references GLFW types during JVM class verification even though LUS never initializes GLFW.
+    implementation('org.lwjgl:lwjgl-glfw:3.4.3') { transitive = false }
+    include('org.lwjgl:lwjgl-glfw:3.4.3') { transitive = false }
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"

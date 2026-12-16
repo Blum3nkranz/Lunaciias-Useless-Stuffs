@@ -48,20 +48,20 @@ final class ContainerSmoke {
             s.check(target!=null&&target.container==s.mc.player.getInventory()&&target.getContainerSlot()==9,"HUD inventory points to actual inventory slot nine");
             s.check(StorageOverlay.hovered(screen,gear.x()+5,gear.y()+5)==null,"armor and pet row has no interactive slot");
             s.check(StorageOverlay.equipmentAt(gear.x()+5,gear.y()+5),"equipment blocks click-through");
-            s.check(screen.mouseClicked(new MouseButtonEvent(gear.x()+5,gear.y()+5,new MouseButtonInfo(0,0)),false),"equipment press consumed");
-            s.check(screen.mouseReleased(new MouseButtonEvent(gear.x()+5,gear.y()+5,new MouseButtonInfo(0,0))),"equipment release consumed");
+            s.check(screen.mouseClicked(new MouseButtonEvent(gear.x()+5,gear.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false),"equipment press consumed");
+            s.check(screen.mouseReleased(new MouseButtonEvent(gear.x()+5,gear.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0))),"equipment release consumed");
             var originalMode=s.mc.gameMode;var spy=new InputSpy(s);s.mc.gameMode=spy;
             try{
-                var click=new MouseButtonEvent(inv.x()+5,inv.y()+5,new MouseButtonInfo(0,0));
+                var click=new MouseButtonEvent(inv.x()+5,inv.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
                 screen.mouseClicked(click,false);screen.mouseReleased(click);
                 s.check(spy.clicks>0&&spy.slot==target.index,"native screen pickup sends mapped player slot");
                 s.check(!screen.getMenu().getCarried().isEmpty(),"native pickup moves real stack onto cursor");
                 int before=spy.clicks;
-                var blocked=new MouseButtonEvent(gear.x()+5,gear.y()+5,new MouseButtonInfo(0,0));screen.mouseClicked(blocked,false);screen.mouseDragged(blocked,5,5);screen.mouseReleased(blocked);
+                var blocked=new MouseButtonEvent(gear.x()+5,gear.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(blocked,false);screen.mouseDragged(blocked,5,5);screen.mouseReleased(blocked);
                 s.check(spy.clicks==before&&!screen.getMenu().getCarried().isEmpty(),"read-only equipment cannot receive carried stack or drag");
                 screen.mouseClicked(click,false);screen.mouseReleased(click);s.check(screen.getMenu().getCarried().isEmpty(),"second native pickup returns stack to real inventory");
                 s.mc.player.getInventory().setItem(14,ItemStack.EMPTY);s.mc.player.getInventory().setItem(15,ItemStack.EMPTY);screen.getMenu().setCarried(new ItemStack(Items.EMERALD,12));
-                var first=new MouseButtonEvent(inv.x()+105,inv.y()+5,new MouseButtonInfo(0,0));var second=new MouseButtonEvent(inv.x()+125,inv.y()+5,new MouseButtonInfo(0,0));
+                var first=new MouseButtonEvent(inv.x()+105,inv.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));var second=new MouseButtonEvent(inv.x()+125,inv.y()+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
                 screen.mouseClicked(first,false);screen.mouseDragged(first,1,0);screen.mouseDragged(second,20,0);screen.mouseReleased(second);
                 s.check(s.mc.player.getInventory().getItem(14).getCount()==6&&s.mc.player.getInventory().getItem(15).getCount()==6,"native quick-craft distributes items across mapped HUD slots");
             }finally{s.mc.gameMode=originalMode;}
@@ -91,7 +91,7 @@ final class ContainerSmoke {
             s.check(embedded!=null&&embedded.container==s.mc.player.getInventory()&&embedded.getContainerSlot()==9,"moved HUD uses actual embedded inventory slots");
             var embeddedSpy=new InputSpy(s);s.mc.gameMode=embeddedSpy;
             try{
-                var click=new MouseButtonEvent((screen.width-182)/2d+5,screen.height-96+5,new MouseButtonInfo(0,0));
+                var click=new MouseButtonEvent((screen.width-182)/2d+5,screen.height-96+5,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
                 screen.mouseClicked(click,false);screen.mouseReleased(click);
                 s.check(embeddedSpy.clicks>0&&embeddedSpy.slot==embedded.index,"moved HUD fallback pickup sends the real embedded inventory slot");
                 screen.mouseClicked(click,false);screen.mouseReleased(click);
@@ -113,10 +113,10 @@ final class ContainerSmoke {
         s.steps.add(()->{s.shot("0911-storage-embedded");OrbHudClient.config.storage.enabled=false;s.mc.gui.screen().extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);s.check(!StorageOverlay.active(),"disabling storage restores vanilla container rendering");});
         s.steps.add(()->{
             var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();var r=HudLayout.resolve(OrbHudClient.config,screen.width,screen.height).bounds(HudComponent.SEARCH);
-            s.check(screen.mouseClicked(new MouseButtonEvent(r.x()+8,r.y()+8,new MouseButtonInfo(0,0)),false),"container search input receives focus");
-            screen.keyPressed(new KeyEvent(65,0,2));screen.charTyped(new CharacterEvent('2'));screen.charTyped(new CharacterEvent('*'));screen.charTyped(new CharacterEvent('3'));
+            s.check(screen.mouseClicked(new MouseButtonEvent(r.x()+8,r.y()+8,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false),"container search input receives focus");
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_A,'a',com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL));screen.charTyped(new CharacterEvent('2'));screen.charTyped(new CharacterEvent('*'));screen.charTyped(new CharacterEvent('3'));
             s.check(InventorySearch.query().equals("2*3"),"search handles native Ctrl+A and character input");
-            screen.keyPressed(new KeyEvent(256,0,0));s.check(!InventorySearch.focused(),"first Escape unfocuses search without closing container");
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));s.check(!InventorySearch.focused(),"first Escape unfocuses search without closing container");
             s.mc.gui.setScreen(new HudEditorScreen(null));s.shot("0911-search-position-editor");
         });
         s.steps.add(()->{
@@ -124,10 +124,10 @@ final class ContainerSmoke {
             s.mc.gui.setScreen(new InventoryScreen(s.mc.player));InventorySearch.reset();
             var screen=s.mc.gui.screen();screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             s.check(VisualSmoke.staticField(InventorySearch.class,"owner")==screen,"survival inventory actually extracts search field despite recipe-book path");
-            screen.keyPressed(new KeyEvent(70,0,2));s.check(InventorySearch.focused(),"inventory Ctrl+F focuses exactly once");
-            screen.keyPressed(new KeyEvent(65,0,2));for(char c:"diamond".toCharArray())screen.charTyped(new CharacterEvent(c));
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_F,'f',com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL));s.check(InventorySearch.focused(),"inventory Ctrl+F focuses exactly once");
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_A,'a',com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL));for(char c:"diamond".toCharArray())screen.charTyped(new CharacterEvent(c));
             s.check(InventorySearch.query().equals("diamond"),"inventory recipe book cannot steal search characters");
-            screen.keyPressed(new KeyEvent(256,0,0));s.check(!InventorySearch.focused()&&s.mc.gui.screen()==screen,"inventory first Escape unfocuses search");
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));s.check(!InventorySearch.focused()&&s.mc.gui.screen()==screen,"inventory first Escape unfocuses search");
         });
         s.steps.add(()->{
             s.shot("0911-fix-inventory-search");

@@ -21,17 +21,17 @@ public abstract class MouseHandlerMixin {
     @Unique private double lus$oldX,lus$oldY;
     @Inject(method="grabMouse",at=@At(value="FIELD",target="Lnet/minecraft/client/MouseHandler;mouseGrabbed:Z",opcode=Opcodes.PUTFIELD))
     private void lus$remember(CallbackInfo ci){lus$oldX=xpos;lus$oldY=ypos;}
-    @WrapOperation(method="grabMouse",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/platform/InputConstants;grabOrReleaseMouse(Lcom/mojang/blaze3d/platform/Window;IDD)V"))
-    private void lus$grab(Window window,int mode,double x,double y,Operation<Void> original){
+    @WrapOperation(method="grabMouse",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/platform/InputConstants;grabMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
+    private void lus$grab(Window window,double x,double y,Operation<Void> original){
         if(ScreenTweaks.cursorEnabled())ScreenTweaks.CURSOR.save(lus$oldX,lus$oldY,x,y,System.nanoTime());
         else ScreenTweaks.CURSOR.clear();
-        original.call(window,mode,x,y);
+        original.call(window,x,y);
     }
-    @WrapOperation(method="releaseMouse",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/platform/InputConstants;grabOrReleaseMouse(Lcom/mojang/blaze3d/platform/Window;IDD)V"))
-    private void lus$release(Window window,int mode,double x,double y,Operation<Void> original){
+    @WrapOperation(method="releaseMouse",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/platform/InputConstants;releaseMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
+    private void lus$release(Window window,double x,double y,Operation<Void> original){
         var restored=ScreenTweaks.cursorEnabled()?ScreenTweaks.CURSOR.take(x,y,System.nanoTime(),ScreenTweaks.config().cursorResetMillis):null;
         if(restored!=null){x=restored.x();y=restored.y();xpos=x;ypos=y;}
         else ScreenTweaks.CURSOR.clear();
-        original.call(window,mode,x,y);
+        original.call(window,x,y);
     }
 }

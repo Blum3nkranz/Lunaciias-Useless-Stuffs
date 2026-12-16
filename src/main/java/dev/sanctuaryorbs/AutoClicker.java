@@ -13,7 +13,8 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import dev.sanctuaryorbs.mixin.ContainerAccess;
 import dev.sanctuaryorbs.mixin.MinecraftClickAccess;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.sdl.SDLMouse;
 
 public final class AutoClicker {
     private static final AutoClickSchedule[] schedules={new AutoClickSchedule(),new AutoClickSchedule()};
@@ -30,7 +31,7 @@ public final class AutoClicker {
         return AutoClickerConfig.identity(uuid,uuid.isBlank()?AdventureFeatures.itemId(item):"",AdventureFeatures.clean(item.getHoverName().getString()));
     }
     public static void message(String text){if(AdventureLocation.is("dungeon")&&AdventureFeatures.clean(text).startsWith("[BOSS]")&&!text.contains("The Watcher"))boss=true;}
-    private static boolean held(Minecraft mc,int button){return GLFW.glfwGetMouseButton(mc.getWindow().handle(),button)==GLFW.GLFW_PRESS;}
+    private static boolean held(Minecraft mc,int button){int b=button==0?InputConstants.MOUSE_BUTTON_LEFT:InputConstants.MOUSE_BUTTON_RIGHT;return (SDLMouse.SDL_GetMouseState(null,null)&(1<<(b-1)))!=0;}
     private static boolean allowed(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.isWindowActive()&&mc.gui.overlay()==null&&!AutoFishing.operating();}
     public static boolean suppresses(int button){
         var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.gui.screen()!=null)return false;
@@ -76,7 +77,7 @@ public final class AutoClicker {
             try{
                 if(mc.gui.screen()==null){if(button==0){mc.missTime=0;((MinecraftClickAccess)mc).lus$attack();}else ((MinecraftClickAccess)mc).lus$use();}
                 else if(c.gui&&mc.gui.screen() instanceof AbstractContainerScreen<?> screen){
-                    var event=new MouseButtonEvent(x,y,new MouseButtonInfo(button,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
+                    var event=new MouseButtonEvent(x,y,new MouseButtonInfo(button==0?InputConstants.MOUSE_BUTTON_LEFT:InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
                 }
             }finally{sending=false;}
         }

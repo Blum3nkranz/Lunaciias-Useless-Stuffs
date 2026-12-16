@@ -53,8 +53,8 @@ public final class AutoFishing {
         var mc=Minecraft.getInstance();
         if(mc!=null&&mc.getWindow()!=null){
             var bound=KeyMappingHelper.getBoundKeyOf(key);
-            boolean physical=bound.getType()==InputConstants.Type.KEYSYM&&bound.getValue()>=0&&InputConstants.isKeyDown(mc.getWindow(),bound.getValue())
-                ||bound.getType()==InputConstants.Type.MOUSE&&org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(),bound.getValue())==org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean physical=bound.getType()==InputConstants.Type.KEYBOARD&&bound.getValue()>=0&&InputConstants.isKeyDown(bound.getValue())
+                ||bound.getType()==InputConstants.Type.MOUSE&&bound.getValue()>=1&&bound.getValue()<=31&&(org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null,null)&(1<<(bound.getValue()-1)))!=0;
             key.setDown(physical);
         }
         pressed.remove(key);
@@ -132,8 +132,9 @@ public final class AutoFishing {
     public static void moved(ClientboundMoveEntityPacket packet){
         var mc=Minecraft.getInstance();if(!operating||!canOperate(mc)||AdventureLocation.skyblock()||mc.level==null)return;
         var hook=ownHook(mc);if(hook==null||packet.getEntity(mc.level)!=hook||!hook.isInLiquid())return;
-        if(packet.getYa()>0)packetReady=true;
-        else if(packetReady&&packet.getYa()<-300){packetReady=false;cycle.signal(UUID.randomUUID(),hook.getUUID(),now(),OrbHudClient.config.fishing.reelDelayMs);groundTicks=groundFailures=0;}
+        double dy=packet.getPositionDelta().decode(new net.minecraft.network.protocol.game.VecDeltaCodec()).endPosition().y;
+        if(dy>0)packetReady=true;
+        else if(packetReady&&dy<-300d/4096d){packetReady=false;cycle.signal(UUID.randomUUID(),hook.getUUID(),now(),OrbHudClient.config.fishing.reelDelayMs);groundTicks=groundFailures=0;}
     }
     public static void title(Component title){
         if(!operating||!canOperate(Minecraft.getInstance()))return;

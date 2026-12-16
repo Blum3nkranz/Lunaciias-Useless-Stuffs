@@ -2,8 +2,7 @@
 // Java / MC 26.1.2 port: content cache, one screen layer, owned stencil, complete GL state restoration.
 package dev.sanctuaryorbs;
 
-import com.mojang.blaze3d.opengl.GlTexture;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -31,7 +30,7 @@ public final class NvgUiRenderer extends PictureInPictureRenderer<NvgUi.Frame> {
         long started=System.nanoTime();
         try(GlSnapshot snapshot=new GlSnapshot();MemoryStack stack=MemoryStack.stackPush()){
             if(vg==0){vg=nvgCreate(NVG_ANTIALIAS);if(vg==0)throw new IllegalStateException("NanoVG context creation failed");}
-            var target=RenderSystem.outputColorTextureOverride;
+            var target=this.textureView;
             if(target==null||!(target.texture() instanceof GlTexture texture))throw new IllegalStateException("NanoVG requires OpenGL");
             int w=target.getWidth(0),h=target.getHeight(0);
             if(fbo==0){fbo=glGenFramebuffers();stencil=glGenRenderbuffers();}

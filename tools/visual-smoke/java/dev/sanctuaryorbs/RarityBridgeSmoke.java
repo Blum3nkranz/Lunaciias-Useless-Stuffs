@@ -44,7 +44,11 @@ public final class RarityBridgeSmoke {
                 devHotbar=setting(readStatic(type,"SETTING_RENDER_HOTBAR"),undo);devHotbar.set(true);
             }
             if(hasNoamm) {
-                Class<?> type=Class.forName("com.github.noamm9.features.impl.general.FEAT_ItemRarity");
+                Class<?> type=null;
+                for(String name:new String[]{"com.github.noamm9.features.impl.general.ItemRarityFeature","com.github.noamm9.features.impl.general.FEAT_ItemRarity"}) {
+                    try {type=Class.forName(name);break;}catch(ClassNotFoundException ignored){}
+                }
+                if(type==null)throw new ClassNotFoundException("com.github.noamm9.features.impl.general.ItemRarityFeature");
                 Object feature=type.getField("INSTANCE").get(null);
                 noammEnabled=flag(feature,"enabled",undo);noammEnabled.set(false);
                 Field world=Class.forName("com.github.noamm9.utils.location.LocationUtils").getField("inSkyblock");

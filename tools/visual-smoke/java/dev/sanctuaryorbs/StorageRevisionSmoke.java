@@ -113,6 +113,6 @@ final class StorageRevisionSmoke {
         int[] count={0};state.forEachItem(item->count[0]++);return count[0];
     }
     private static void click(AbstractContainerScreen<?> screen){
-        var event=new MouseButtonEvent(screen.width-18,screen.height-18,new MouseButtonInfo(0,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
+        var event=new MouseButtonEvent(screen.width-18,screen.height-18,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
     }
 }

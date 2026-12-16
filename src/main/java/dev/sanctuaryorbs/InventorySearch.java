@@ -62,7 +62,7 @@ public final class InventorySearch {
     public static boolean focused(){return active()&&field().isFocused();}
     public static boolean hit(double x,double y){return active()&&field().isMouseOver(x,y);}
     public static boolean click(MouseButtonEvent event,boolean twice){if(!active())return false;var box=field();boolean hit=box.isMouseOver(event.x(),event.y());box.setFocused(hit);return hit&&box.mouseClicked(event,twice);}
-    public static boolean key(KeyEvent event){if(!active())return false;var box=field();if(event.hasControlDown()&&event.key()==70){box.setFocused(!box.isFocused());return true;}if(!box.isFocused())return false;if(event.key()==256){box.setFocused(false);return true;}box.keyPressed(event);return true;}
+    public static boolean key(KeyEvent event){if(!active())return false;var box=field();if(event.hasControlDown()&&event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_F){box.setFocused(!box.isFocused());return true;}if(!box.isFocused())return false;if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){box.setFocused(false);return true;}box.keyPressed(event);return true;}
     public static boolean character(CharacterEvent event){return focused()&&field().charTyped(event);}
     public static void render(GuiGraphicsExtractor g,int mx,int my,float delta){if(!active())return;UiTheme.apply();var box=field();box.extractRenderState(g,mx,my,delta);
         String label=!calculation.isEmpty()?"= "+calculation:compiled.error.isEmpty()?"":UiText.of(compiled.error).getString();

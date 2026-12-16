@@ -53,7 +53,11 @@ public final class RarityBackgroundBridge {
         };
     }
     private static Provider noamm() throws ReflectiveOperationException {
-        Class<?> type=Class.forName("com.github.noamm9.features.impl.general.FEAT_ItemRarity");
+        Class<?> type=null;
+        for(String name:new String[]{"com.github.noamm9.features.impl.general.ItemRarityFeature","com.github.noamm9.features.impl.general.FEAT_ItemRarity"}) {
+            try {type=Class.forName(name);break;}catch(ClassNotFoundException ignored){}
+        }
+        if(type==null)throw new ClassNotFoundException("com.github.noamm9.features.impl.general.ItemRarityFeature");
         Object instance=type.getField("INSTANCE").get(null);
         MethodHandle enabled=MethodHandles.publicLookup().unreflectGetter(type.getField("enabled")).bindTo(instance);
         Object setting=type.getMethod("getDrawOnHotbar").invoke(null);

@@ -16,7 +16,6 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.PlayerTeam;
-import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 
 /** All actions start at a physical press. Chat, position and tab updates only observe state. */
@@ -89,16 +88,16 @@ public final class ManualLeap {
     public static boolean key(KeyEvent event, int action) {
         if (key == null || !key.matches(event) || !enabled()) return false;
         var mc = Minecraft.getInstance();
-        // Consume GLFW repeats in this menu without issuing another click.
+        // Consume repeats in this menu without issuing another click.
         if (leapMenu(mc.gui.screen()) != null) {
-            if (action == GLFW.GLFW_PRESS) menuPress();
-            return action != GLFW.GLFW_RELEASE;
+            if (action == InputConstants.PRESS) menuPress();
+            return action != InputConstants.RELEASE;
         }
-        if (action == GLFW.GLFW_PRESS && mc.gui.screen() == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc)) return quickPress();
+        if (action == InputConstants.PRESS && mc.gui.screen() == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc)) return quickPress();
         return false;
     }
     public static boolean mouse(MouseButtonEvent event, int action) {
-        if (!enabled() || action != GLFW.GLFW_PRESS) return false;
+        if (!enabled() || action != InputConstants.PRESS) return false;
         var mc = Minecraft.getInstance();
         if (leapMenu(mc.gui.screen()) != null) {
             if (key != null && key.matchesMouse(event)) { menuPress(); return true; }
@@ -106,7 +105,7 @@ public final class ManualLeap {
             pending = null;
         }
         if (mc.gui.screen() == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc) &&
-            (event.button() == 0 || key != null && key.matchesMouse(event))) return quickPress();
+            (event.button() == InputConstants.MOUSE_BUTTON_LEFT || key != null && key.matchesMouse(event))) return quickPress();
         return false;
     }
     private static boolean holdingLeap(Minecraft mc) {

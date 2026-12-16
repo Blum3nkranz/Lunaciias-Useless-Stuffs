@@ -21,7 +21,6 @@
 package dev.sanctuaryorbs.fontengine.text.mixin;
 
 import dev.sanctuaryorbs.fontengine.text.TextLayoutEngine;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,7 +34,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinGameRenderer {
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void lus$finishFrame(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+    private void lus$finishFrame(CallbackInfo ci) {
         dev.sanctuaryorbs.fontengine.text.GlyphManager.getInstance().onEndRenderTick();
     }
 
@@ -45,12 +44,12 @@ public class MixinGameRenderer {
     }*/
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void renderLevelStart(DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void renderLevelStart(CallbackInfo ci) {
         TextLayoutEngine.sCurrentInWorldRendering = true;
     }
 
     @Inject(method = "renderLevel", at = @At("TAIL"))
-    private void renderLevelEnd(DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void renderLevelEnd(CallbackInfo ci) {
         TextLayoutEngine.sCurrentInWorldRendering = false;
     }
 }

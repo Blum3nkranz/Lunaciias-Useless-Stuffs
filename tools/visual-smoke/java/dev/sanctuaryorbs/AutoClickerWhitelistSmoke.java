@@ -65,5 +65,5 @@ final class AutoClickerWhitelistSmoke {
         for(Object row:((AbstractSelectionList<?>)rows).children())if(VisualSmoke.field(row,"key").equals(key))return (AbstractWidget)((List<?>)VisualSmoke.field(row,"widgets")).getFirst();
         throw new AssertionError("missing control "+key);
     }
-    static void press(VisualSmoke s,String key)throws Exception{((Button)button(s,key)).onPress(new net.minecraft.client.input.MouseButtonEvent(0,0,new net.minecraft.client.input.MouseButtonInfo(0,0)));}
+    static void press(VisualSmoke s,String key)throws Exception{((Button)button(s,key)).onPress(new net.minecraft.client.input.MouseButtonEvent(0,0,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)));}
 }

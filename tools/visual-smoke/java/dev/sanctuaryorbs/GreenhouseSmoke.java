@@ -17,23 +17,23 @@ final class GreenhouseSmoke {
             s.check(names.stream().noneMatch(n->n.contains("模拟周期")||n.contains("初始库存")||n.contains("结果 / 库存")),"simulation controls removed");
             s.check(names.stream().noneMatch(n->n.contains("目标空地")),"target category removed");
             int x=(int)VisualSmoke.field(page,"x"),y=(int)VisualSmoke.field(page,"y"),cell=(int)VisualSmoke.field(page,"cell");page.library.autoGround=false;
-            page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(0,0)),false);
+            page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
             s.check(GreenhouseGround.at(p,0,3)==null&&p.at(0,3)!=null,"auto-ground off keeps a real empty ground cell");
             page.library.autoGround=true;
-            page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(0,0)),false);
+            page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
             s.check("farmland".equals(GreenhouseGround.at(p,0,3)),"auto-ground on paints the selected crop ground");
-            page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(1,0)),false);
+            page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,0)),false);
             s.check(p.at(0,3)==null&&GreenhouseGround.at(p,0,3)==null,"planting right click clears crop and soil");
-            p.paintGround(0,3,"sand");page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(1,0)),false);
+            p.paintGround(0,3,"sand");page.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x+3*cell+1,y+1,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,0)),false);
             s.check(GreenhouseGround.at(p,0,3)==null,"planting right click clears soil without a crop");
         });
         s.steps.add(()->s.shot("greenhouse-planner"));
         s.steps.add(()->{
             var binding=(UiTheme.FlatButton)VisualSmoke.field(page,"bindingButton");click(page,binding.getMessage().getString());
-            page.keyPressed(new net.minecraft.client.input.KeyEvent(71,0,0));
-            var key=net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse");s.check(key.matches(new net.minecraft.client.input.KeyEvent(71,0,0)),"greenhouse UI captures a keyboard shortcut");
-            click(page,binding.getMessage().getString());page.keyPressed(new net.minecraft.client.input.KeyEvent(256,0,0));s.check(key.matches(new net.minecraft.client.input.KeyEvent(71,0,0)),"Escape cancels binding without changing the key");
-            click(page,binding.getMessage().getString());page.keyPressed(new net.minecraft.client.input.KeyEvent(261,0,0));s.check(key.isUnbound(),"Delete clears greenhouse shortcut");
+            page.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_G,0,0));
+            var key=net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse");s.check(key.matches(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_G,0,0)),"greenhouse UI captures a keyboard shortcut");
+            click(page,binding.getMessage().getString());page.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));s.check(key.matches(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_G,0,0)),"Escape cancels binding without changing the key");
+            click(page,binding.getMessage().getString());page.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_DELETE,0,0));s.check(key.isUnbound(),"Delete clears greenhouse shortcut");
         });
         s.steps.add(()->{for(int i=0;i<6;i++)page.mouseScrolled(page.width-30,110,0,-1);});
         s.steps.add(()->s.shot("greenhouse-palette"));
@@ -59,8 +59,8 @@ final class GreenhouseSmoke {
         s.steps.add(()->{s.check(s.mc.gui.screen() instanceof LusScreen&&VisualSmoke.field(s.mc.gui.screen(),"section").equals("esp"),"lus esp opens ESP settings");net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher().execute("lus greenhouse",null);});
         s.steps.add(()->{s.check(s.mc.gui.screen() instanceof GreenhouseScreen,"lus greenhouse opens greenhouse");s.mc.gui.screen().onClose();net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher().execute("lus gh",null);});
         s.steps.add(()->{s.check(s.mc.gui.screen() instanceof GreenhouseScreen,"lus gh opens greenhouse");s.mc.gui.screen().onClose();
-            var key=net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse");key.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(71));net.minecraft.client.KeyMapping.resetMapping();
-            net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(71));
+            var key=net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse");key.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_G));net.minecraft.client.KeyMapping.resetMapping();
+            net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_G));
         });
         s.steps.add(()->{s.check(s.mc.gui.screen() instanceof GreenhouseScreen,"greenhouse shortcut opens the editor in game");s.mc.gui.screen().onClose();
             net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse").setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);net.minecraft.client.KeyMapping.resetMapping();s.mc.options.save();
@@ -97,6 +97,6 @@ final class GreenhouseSmoke {
     }
     private static void click(net.minecraft.client.gui.screens.Screen screen,String label){
         var b=screen.children().stream().filter(c->c instanceof net.minecraft.client.gui.components.AbstractWidget w&&w.getMessage().getString().equals(label)).map(c->(net.minecraft.client.gui.components.AbstractWidget)c).findFirst().orElseThrow();
-        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b.getX()+b.getWidth()/2d,b.getY()+b.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(0,0)),false);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b.getX()+b.getWidth()/2d,b.getY()+b.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
     }
 }

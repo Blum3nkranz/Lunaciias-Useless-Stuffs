@@ -13,10 +13,10 @@ public final class ContainerFeatures {
     private static boolean changed;
     public static boolean key(net.minecraft.client.input.KeyEvent event,int action){
         var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused())return false;
-        for(var e:keys.entrySet())if(e.getValue().matches(event)){if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS)shortcut(e.getKey());return action!=org.lwjgl.glfw.GLFW.GLFW_RELEASE;}return false;
+        for(var e:keys.entrySet())if(e.getValue().matches(event)){if(action==InputConstants.PRESS)shortcut(e.getKey());return action!=InputConstants.RELEASE;}return false;
     }
     public static boolean mouse(net.minecraft.client.input.MouseButtonEvent event,int action){
-        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=org.lwjgl.glfw.GLFW.GLFW_PRESS)return false;
+        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=InputConstants.PRESS)return false;
         for(var e:keys.entrySet())if(e.getValue().matchesMouse(event)){shortcut(e.getKey());return true;}return false;
     }
     private static void shortcut(String id){

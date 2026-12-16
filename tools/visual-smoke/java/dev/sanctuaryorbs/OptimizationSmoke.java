@@ -69,6 +69,6 @@ final class OptimizationSmoke {
     }
     static void change(AbstractWidget widget)throws Exception{
         if(widget instanceof AbstractSliderButton slider){var method=AbstractSliderButton.class.getDeclaredMethod("setValue",double.class);method.setAccessible(true);method.invoke(slider,.12);method.invoke(slider,.31);}
-        else widget.onClick(new net.minecraft.client.input.MouseButtonEvent(widget.getX()+2,widget.getY()+2,new net.minecraft.client.input.MouseButtonInfo(0,0)),false);
+        else widget.onClick(new net.minecraft.client.input.MouseButtonEvent(widget.getX()+2,widget.getY()+2,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
     }
 }
