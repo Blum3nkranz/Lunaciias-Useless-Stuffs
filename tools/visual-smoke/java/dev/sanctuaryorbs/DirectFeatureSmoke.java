@@ -33,20 +33,20 @@ final class DirectFeatureSmoke {
             s.check((float)get(button,"hoverAmount")==1,"keyboard-focused action button retains accessible focus indication");
         }finally{s.mc.setLastInputType(oldInput);}
 
-        var previousConfig=OrbHudClient.config;var previousScreen=s.mc.screen;
+        var previousConfig=OrbHudClient.config;var previousScreen=s.mc.gui.screen();
         try {
             OrbHudClient.config=new OrbConfig();
             for(var style:ClickGuiConfig.Style.values())for(var language:List.of(UiLanguage.EN_US,UiLanguage.ZH_CN)) {
                 OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=language;
                 {
-                    var parent=new LusScreen();s.mc.setScreen(parent);settle(parent);
+                    var parent=new LusScreen();s.mc.gui.setScreen(parent);settle(parent);
                     search(parent).setValue("Item list");render(s,parent);click(s,parent,searchButton(parent,"itemlist"));
-                    s.check(s.mc.screen instanceof LusScreen,"Item list search opens ordinary ClickGUI settings, not a dedicated catalogue");parent=(LusScreen)s.mc.screen;
+                    s.check(s.mc.gui.screen() instanceof LusScreen,"Item list search opens ordinary ClickGUI settings, not a dedicated catalogue");parent=(LusScreen)s.mc.gui.screen();
                     if(style==ClickGuiConfig.Style.SIDEBAR)s.check(get(parent,"section").equals("itemlist"),"sidebar selects Item list import settings");
                     else s.check(windowStates(parent).stream().anyMatch(w->w.section().equals("itemlist")),"dropdown opens Item list import settings");
                 }
                 for(String feature:List.of("chathistory")) {
-                    var parent=new LusScreen();s.mc.setScreen(parent);settle(parent);
+                    var parent=new LusScreen();s.mc.gui.setScreen(parent);settle(parent);
                     String label=style+" "+language+" "+feature;
                     // Exercise the actual category/sidebar click, not openDirectFeature by reflection.
                     if(style==ClickGuiConfig.Style.SIDEBAR)revealSidebar(s,parent,feature);
@@ -54,7 +54,7 @@ final class DirectFeatureSmoke {
                     if(style==ClickGuiConfig.Style.SIDEBAR)click(s,parent,sidebarButton(parent,feature));
                     else clickCategory(s,parent,feature,0);
                     checkPage(s,parent,feature,label+" direct");
-                    s.mc.screen.onClose();checkReturn(s,parent,before,label+" direct");
+                    s.mc.gui.screen().onClose();checkReturn(s,parent,before,label+" direct");
 
                     if(style==ClickGuiConfig.Style.DROPDOWN)seedWindow(parent);
                     // Keep the search active while opening, then verify exact text/scroll restoration.
@@ -63,18 +63,18 @@ final class DirectFeatureSmoke {
                     before=snapshot(parent);
                     click(s,parent,searchButton(parent,feature));
                     checkPage(s,parent,feature,label+" search");
-                    s.mc.screen.onClose();checkReturn(s,parent,before,label+" search");
+                    s.mc.gui.screen().onClose();checkReturn(s,parent,before,label+" search");
                     search(parent).setValue("");render(s,parent);
                     s.check(windowStates(parent).equals(before.windows()),label+" leaving search restores existing floating settings");
                 }
             }
         } finally {
-            s.mc.setScreen(null);OrbHudClient.config=previousConfig;s.mc.setScreen(previousScreen);
+            s.mc.gui.setScreen(null);OrbHudClient.config=previousConfig;s.mc.gui.setScreen(previousScreen);
         }
     }
 
     private static void checkPage(VisualSmoke s,LusScreen parent,String feature,String label)throws Exception {
-        var page=s.mc.screen;
+        var page=s.mc.gui.screen();
         String expected=feature.equals("chathistory")?"dev.sanctuaryorbs.ChatHistoryScreen":"ChatHistoryScreen";
         s.check(page!=null&&page.getClass().getName().equals(expected),label+" opens its dedicated page immediately");
         s.check(page!=parent&&!(page instanceof LusScreen),label+" does not open an empty settings page");
@@ -87,7 +87,7 @@ final class DirectFeatureSmoke {
         }
     }
     private static void checkReturn(VisualSmoke s,LusScreen parent,ParentState before,String label)throws Exception {
-        s.check(s.mc.screen==parent,label+" returns to the same parent screen instance");
+        s.check(s.mc.gui.screen()==parent,label+" returns to the same parent screen instance");
         render(s,parent);var after=snapshot(parent);
         s.check(after.search().equals(before.search())&&close(after.scroll(),before.scroll()),label+" restores search text and result scroll");
         s.check(close(after.sidebarScroll(),before.sidebarScroll()),label+" restores sidebar scroll");

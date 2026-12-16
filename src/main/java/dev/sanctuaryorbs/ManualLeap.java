@@ -71,7 +71,7 @@ public final class ManualLeap {
         if (request == null) return;
         if (request.world != mc.level || request.config != OrbHudClient.config.leap || request.config.menuOnly) { pending = null; return; }
         if (System.nanoTime() >= request.deadline) { pending = null; message("leap.error.timeout"); return; }
-        var menu = leapMenu(mc.screen);
+        var menu = leapMenu(mc.gui.screen());
         if (menu != null && request.menu == menu.getMenu()) {
             var slot = targetSlot(menu, request.target);
             if (slot >= 0) { pending = null; click(menu, slot,request.target); }
@@ -90,22 +90,22 @@ public final class ManualLeap {
         if (key == null || !key.matches(event) || !enabled()) return false;
         var mc = Minecraft.getInstance();
         // Consume GLFW repeats in this menu without issuing another click.
-        if (leapMenu(mc.screen) != null) {
+        if (leapMenu(mc.gui.screen()) != null) {
             if (action == GLFW.GLFW_PRESS) menuPress();
             return action != GLFW.GLFW_RELEASE;
         }
-        if (action == GLFW.GLFW_PRESS && mc.screen == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc)) return quickPress();
+        if (action == GLFW.GLFW_PRESS && mc.gui.screen() == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc)) return quickPress();
         return false;
     }
     public static boolean mouse(MouseButtonEvent event, int action) {
         if (!enabled() || action != GLFW.GLFW_PRESS) return false;
         var mc = Minecraft.getInstance();
-        if (leapMenu(mc.screen) != null) {
+        if (leapMenu(mc.gui.screen()) != null) {
             if (key != null && key.matchesMouse(event)) { menuPress(); return true; }
             // A normal manual menu click supersedes the earlier shortcut.
             pending = null;
         }
-        if (mc.screen == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc) &&
+        if (mc.gui.screen() == null && !OrbHudClient.config.leap.menuOnly && holdingLeap(mc) &&
             (event.button() == 0 || key != null && key.matchesMouse(event))) return quickPress();
         return false;
     }
@@ -139,7 +139,7 @@ public final class ManualLeap {
     private static void menuPress() {
         var mc = Minecraft.getInstance();
         pending = null;
-        var menu = leapMenu(mc.screen);
+        var menu = leapMenu(mc.gui.screen());
         if (menu == null || menu.getMenu() == clickedMenu) return;
         var selection = selection(mc);
         if (!selection.ready()) { message(selection.error()); return; }
@@ -165,7 +165,7 @@ public final class ManualLeap {
     }
     private static void click(AbstractContainerScreen<?> screen, int slot,String target) {
         var mc = Minecraft.getInstance();
-        if (mc.gameMode == null || mc.player == null || mc.screen != screen || mc.player.containerMenu != screen.getMenu() || clickedMenu == screen.getMenu()) return;
+        if (mc.gameMode == null || mc.player == null || mc.gui.screen() != screen || mc.player.containerMenu != screen.getMenu() || clickedMenu == screen.getMenu()) return;
         clickedMenu = screen.getMenu();
         mc.gameMode.handleContainerInput(screen.getMenu().containerId, slot, 0, ContainerInput.PICKUP, mc.player);
         NotificationHud.message("leap",UiText.of("leap.notice.target",STATE.targetLabel(target)).getString());

@@ -16,7 +16,7 @@ import dev.sanctuaryorbs.mixin.ContainerAccess;
 final class ContainerSmoke {
     static void enqueue(VisualSmoke s){
         for(var style:ClickGuiConfig.Style.values())for(var language:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))for(String section:List.of("storage","search","leftclicker","rightclicker","experiments"))if(BuildEdition.feature(section)){
-            s.steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=language;s.mc.setScreen(new LusScreen(section,null,false,""));});
+            s.steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=language;s.mc.gui.setScreen(new LusScreen(section,null,false,""));});
             s.steps.add(()->{s.check(OptimizationSmoke.widget(s,section+".enabled")!=null,"new module control "+section+" "+style+" "+language);s.shot("0911-"+section+"-"+style+"-"+language);});
         }
         s.steps.add(()->{
@@ -28,10 +28,10 @@ final class ContainerSmoke {
             c.hudPositions.place(HudComponent.HOTBAR,new HudLayout.Rect(4,170,182,22),s.mc.getWindow().getGuiScaledWidth(),s.mc.getWindow().getGuiScaledHeight());
             var menu=ChestMenu.sixRows(91,s.mc.player.getInventory());s.mc.player.containerMenu=menu;
             for(int i=9;i<54;i++){var stack=new ItemStack(i%2==0?Items.DIAMOND:Items.EMERALD,i);menu.getSlot(i).set(stack);}
-            s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (1/9)")));ContainerFeatures.updated(91);
+            s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (1/9)")));ContainerFeatures.updated(91);
         });
         s.steps.add(()->{
-            var screen=(AbstractContainerScreen<?>)s.mc.screen;s.check(StorageOverlay.active(),"recognized storage owns only its real container");
+            var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();s.check(StorageOverlay.active(),"recognized storage owns only its real container");
             if(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("noammaddons")){
                 var type=Class.forName("com.github.noamm9.features.impl.general.storageoverlay.StorageOverlay");var feature=type.getField("INSTANCE").get(null);
                 var enabled=type.getSuperclass().getDeclaredField("enabled");enabled.setAccessible(true);boolean before=enabled.getBoolean(feature);
@@ -110,39 +110,39 @@ final class ContainerSmoke {
             var oldHotbar=layout.bounds(HudComponent.HOTBAR);
             var old=StorageOverlay.hovered(screen,oldHotbar.x()+5,oldHotbar.y()+5);s.check(old==null||old.container!=s.mc.player.getInventory(),"disabled HUD area does not retain old player-slot map");
         });
-        s.steps.add(()->{s.shot("0911-storage-embedded");OrbHudClient.config.storage.enabled=false;s.mc.screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);s.check(!StorageOverlay.active(),"disabling storage restores vanilla container rendering");});
+        s.steps.add(()->{s.shot("0911-storage-embedded");OrbHudClient.config.storage.enabled=false;s.mc.gui.screen().extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);s.check(!StorageOverlay.active(),"disabling storage restores vanilla container rendering");});
         s.steps.add(()->{
-            var screen=(AbstractContainerScreen<?>)s.mc.screen;var r=HudLayout.resolve(OrbHudClient.config,screen.width,screen.height).bounds(HudComponent.SEARCH);
+            var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();var r=HudLayout.resolve(OrbHudClient.config,screen.width,screen.height).bounds(HudComponent.SEARCH);
             s.check(screen.mouseClicked(new MouseButtonEvent(r.x()+8,r.y()+8,new MouseButtonInfo(0,0)),false),"container search input receives focus");
             screen.keyPressed(new KeyEvent(65,0,2));screen.charTyped(new CharacterEvent('2'));screen.charTyped(new CharacterEvent('*'));screen.charTyped(new CharacterEvent('3'));
             s.check(InventorySearch.query().equals("2*3"),"search handles native Ctrl+A and character input");
             screen.keyPressed(new KeyEvent(256,0,0));s.check(!InventorySearch.focused(),"first Escape unfocuses search without closing container");
-            s.mc.setScreen(new HudEditorScreen(null));s.shot("0911-search-position-editor");
+            s.mc.gui.setScreen(new HudEditorScreen(null));s.shot("0911-search-position-editor");
         });
         s.steps.add(()->{
             s.mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
-            s.mc.setScreen(new InventoryScreen(s.mc.player));InventorySearch.reset();
-            var screen=s.mc.screen;screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            s.mc.gui.setScreen(new InventoryScreen(s.mc.player));InventorySearch.reset();
+            var screen=s.mc.gui.screen();screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             s.check(VisualSmoke.staticField(InventorySearch.class,"owner")==screen,"survival inventory actually extracts search field despite recipe-book path");
             screen.keyPressed(new KeyEvent(70,0,2));s.check(InventorySearch.focused(),"inventory Ctrl+F focuses exactly once");
             screen.keyPressed(new KeyEvent(65,0,2));for(char c:"diamond".toCharArray())screen.charTyped(new CharacterEvent(c));
             s.check(InventorySearch.query().equals("diamond"),"inventory recipe book cannot steal search characters");
-            screen.keyPressed(new KeyEvent(256,0,0));s.check(!InventorySearch.focused()&&s.mc.screen==screen,"inventory first Escape unfocuses search");
+            screen.keyPressed(new KeyEvent(256,0,0));s.check(!InventorySearch.focused()&&s.mc.gui.screen()==screen,"inventory first Escape unfocuses search");
         });
         s.steps.add(()->{
             s.shot("0911-fix-inventory-search");
             var c=OrbHudClient.config;c.storage.enabled=true;c.storage.columns=2;c.storage.scale=.75;
             var menu=ChestMenu.sixRows(94,s.mc.player.getInventory());s.mc.player.containerMenu=menu;
-            for(int i=9;i<18;i++){var stack=new ItemStack(i==9?Items.PURPLE_STAINED_GLASS_PANE:Items.RED_STAINED_GLASS_PANE);stack.set(DataComponents.CUSTOM_NAME,Component.literal(i==9?"Ender Chest Page 1":"Locked Page"));menu.getSlot(i).set(stack);}
-            s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Storage")));ContainerFeatures.updated(94);StorageOverlay.updated();
-            s.mc.screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            for(int i=9;i<18;i++){var stack=new ItemStack(i==9?Items.STAINED_GLASS_PANE.purple():Items.STAINED_GLASS_PANE.red());stack.set(DataComponents.CUSTOM_NAME,Component.literal(i==9?"Ender Chest Page 1":"Locked Page"));menu.getSlot(i).set(stack);}
+            s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Storage")));ContainerFeatures.updated(94);StorageOverlay.updated();
+            s.mc.gui.screen().extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             var tiles=(Map<Integer,HudLayout.Rect>)VisualSmoke.staticField(StorageOverlay.class,"tiles");
             s.check(tiles.containsKey(0)&&tiles.keySet().stream().noneMatch(i->i>0&&i<9),"locked Ender Chest pages removed from layout and hitboxes");
             s.check(Math.abs(tiles.get(0).width()-184*.75)<.01,"configured storage scale controls preview geometry");
             s.check(tiles.get(0).y()==tiles.get(9).y()&&tiles.get(10).y()>tiles.get(0).y(),"two columns pack remaining pages without locked gaps");
         });
         s.steps.add(()->{
-            s.shot("0911-fix-storage-columns");s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
+            s.shot("0911-fix-storage-columns");s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
             long start=System.nanoTime();for(int i=0;i<150;i++)InventoryHudRenderer.render(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),false);
             System.out.println("LUS_INVENTORY_HUD_EXTRACT_MEAN_MS "+((System.nanoTime()-start)/150_000_000d));
             long builds=(long)VisualSmoke.staticField(StorageOverlay.class,"geometryBuilds");
@@ -151,7 +151,7 @@ final class ContainerSmoke {
         s.steps.add(()->{
             var contexts=(Map<?,?>)VisualSmoke.staticField(StorageOverlay.class,"contexts");int count=contexts.size();StorageOverlay.worldChanged();
             s.check(VisualSmoke.staticField(StorageOverlay.class,"profile").equals("")&&contexts.size()==count,"world change requires fresh profile confirmation while retaining scoped storage cache");
-            s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;OrbHudClient.config=new OrbConfig();OrbHudClient.preview=false;StorageOverlay.reset();InventorySearch.reset();
+            s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;OrbHudClient.config=new OrbConfig();OrbHudClient.preview=false;StorageOverlay.reset();InventorySearch.reset();
         });
         if(BuildEdition.CHEAT)s.steps.add(()->Class.forName("dev.sanctuaryorbs.ExperimentsSmoke").getMethod("run",VisualSmoke.class).invoke(null,s));
         TooltipFixSmoke.enqueue(s);

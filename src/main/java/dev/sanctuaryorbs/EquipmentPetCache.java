@@ -116,7 +116,7 @@ public final class EquipmentPetCache {
         if (!context(client)) return;
         if (++ticks % 5 != 0) return;
         observeTab(client);
-        if (client.screen instanceof AbstractContainerScreen<?> screen && screen.getMenu() instanceof ChestMenu menu) {
+        if (client.gui.screen() instanceof AbstractContainerScreen<?> screen && screen.getMenu() instanceof ChestMenu menu) {
             String title = EquipmentPetData.clean(screen.getTitle().getString());
             int count = Math.min(menu.slots.size(), menu.getRowCount() * 9);
             if (EquipmentPetData.equipmentMenu(title) || EquipmentPetData.petsMenu(title)) {
@@ -221,7 +221,7 @@ public final class EquipmentPetCache {
         for (int i = 0; i < items.size(); i++) {
             ItemStack item = items.get(i);
             slots.add(new EquipmentPetData.Slot(i, item.getHoverName().getString(), item.isEmpty(),
-                item.is(Items.BLACK_STAINED_GLASS_PANE), item.is(Items.LIME_DYE)));
+                item.is(Items.STAINED_GLASS_PANE.black()), item.is(Items.DYE.lime())));
         }
         int[] selected = EquipmentPetData.equipmentSlots(title, slots);
         if (selected == null) return;

@@ -19,7 +19,7 @@ public final class ChatHistoryFormatting {
                 String hex=value.substring(i+2,i+8);if(hex.matches("[0-9a-fA-F]{6}")){next=Style.EMPTY.withColor(Integer.parseInt(hex,16));length=8;}
             }else{
                 var format=ChatFormatting.getByCode(code);
-                if(format!=null)next=format==ChatFormatting.RESET?Style.EMPTY:format.isColor()?Style.EMPTY.withColor(format):style.applyFormat(format);
+                if(format!=null)next=format==ChatFormatting.RESET?Style.EMPTY:format.ordinal()<16?Style.EMPTY.withColor(format):style.applyFormat(format);
             }
             if(next==null){text.append(c);continue;}
             if(!text.isEmpty()){out.append(Component.literal(text.toString()).withStyle(style));text.setLength(0);}

@@ -143,7 +143,7 @@ public class LusScreen extends Screen {
             next.foldedSidebar.addAll(foldedSidebar);next.sidebarScroll=sidebarScroll;
             for(int i=0;i<CATEGORY_KEYS.size();i++)if(CATEGORY_FEATURES.get(i).contains(next.section))next.foldedSidebar.remove(CATEGORY_KEYS.get(i));
         }
-        minecraft.setScreen(screen);
+        minecraft.gui.setScreen(screen);
     }
     private static UiTheme.FlatButton flat(String key,Runnable action){return new UiTheme.FlatButton(UiText.of(key),action);}
     private void initEditorButton(int x,int y,int height){
@@ -152,13 +152,13 @@ public class LusScreen extends Screen {
     }
     private void openHudEditor(){
         restoredSearch=search.getValue();savedScroll=rows.scrollAmount();rememberWindows();
-        OrbHudClient.config.save();minecraft.setScreen(new HudEditorScreen(this));
+        OrbHudClient.config.save();minecraft.gui.setScreen(new HudEditorScreen(this));
     }
     private boolean openDirectFeature(String id){
         if(!id.equals("chathistory")&&!id.equals("greenhouse"))return false;
         restoredSearch=search.getValue();savedScroll=rows.scrollAmount();rememberWindows();
         OrbHudClient.config.save();
-        minecraft.setScreen(id.equals("greenhouse")?new GreenhouseScreen(this):new ChatHistoryScreen(this));
+        minecraft.gui.setScreen(id.equals("greenhouse")?new GreenhouseScreen(this):new ChatHistoryScreen(this));
         return true;
     }
     private void navigateFeature(String id,EspConfig.Rule targetRule,String key){
@@ -434,7 +434,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("search.lore",()->c.lore,()->c.lore=!c.lore);
         toggle("search.ignore_case",()->c.ignoreCase,()->c.ignoreCase=!c.ignoreCase);
         colorSetting("search.color",c.color,v->c.color=v);
-        rows.add("search.position",null,List.of(flat("hud.editor",()->minecraft.setScreen(new HudEditorScreen(this)))));
+        rows.add("search.position",null,List.of(flat("hud.editor",()->minecraft.gui.setScreen(new HudEditorScreen(this)))));
     }
     private void integerSetting(String key,int min,int max,IntSupplier get,IntConsumer set,String suffix){
         var slider=new Slider(min,max,()->get.getAsInt(),v->set.accept((int)Math.round(v)),v->Math.round(v)+suffix);slider.keyboardStep=1;
@@ -478,7 +478,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows.heading("experiments.superpairs");
         toggle("experiments.superpairs",()->c.superpairs,()->c.superpairs=!c.superpairs);
         integerSetting("experiments.superpairs_delay",100,2000,()->c.superpairsDelay,v->c.superpairsDelay=v," ms");
-        rows.add("experiments.rare_list",null,List.of(flat("experiments.rare_list",()->minecraft.setScreen(new RareRewardScreen(this)))));
+        rows.add("experiments.rare_list",null,List.of(flat("experiments.rare_list",()->minecraft.gui.setScreen(new RareRewardScreen(this)))));
     }
 // #endif
     private void scoreboard(){
@@ -783,7 +783,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     @Override public void onClose(){finishBinding(null);motion.close(System.nanoTime());OrbHudClient.config.save();}
     @Override public void tick(){
         long now=System.nanoTime();
-        if(motion.frame(now).finished()){minecraft.setScreen(null);return;}
+        if(motion.frame(now).finished()){minecraft.gui.setScreen(null);return;}
         if(windows.stream().anyMatch(w->w.motion.frame(now).finished())){
             rememberWindows();windows.removeIf(w->w.motion.frame(now).finished());rebuildWidgets();
         }

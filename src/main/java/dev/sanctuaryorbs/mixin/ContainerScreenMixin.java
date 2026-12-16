@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 public abstract class ContainerScreenMixin extends Screen {
     protected ContainerScreenMixin(Component title){super(title);}
     @Shadow protected Slot hoveredSlot;
+    @Shadow protected boolean isQuickCrafting;
     @Unique private AbstractContainerScreen<?> lus$self(){return (AbstractContainerScreen<?>)(Object)this;}
     @Inject(method="extractRenderState",at=@At("HEAD"),cancellable=true)
     private void lus$storage(GuiGraphicsExtractor g,int x,int y,float delta,CallbackInfo ci){if(StorageOverlay.active()){hoveredSlot=StorageOverlay.hovered(lus$self(),x,y);StorageOverlay.render(lus$self(),g,x,y,delta);ci.cancel();}}
@@ -35,7 +36,7 @@ public abstract class ContainerScreenMixin extends Screen {
     private void lus$outside(double x,double y,int left,int top,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.active())cir.setReturnValue(StorageOverlay.outside(lus$self(),x,y));}
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
     private void lus$click(MouseButtonEvent e,boolean twice,CallbackInfoReturnable<Boolean> cir){
-        if(InventorySearch.click(e,twice)||StorageOverlay.click(lus$self(),e)){lus$self().clearDraggingState();cir.setReturnValue(true);return;}
+        if(InventorySearch.click(e,twice)||StorageOverlay.click(lus$self(),e)){lus$self().setDragging(false);isQuickCrafting=false;cir.setReturnValue(true);return;}
 // #if CHEAT
         if(AutoExperiments.click(lus$self(),e)){cir.setReturnValue(true);return;}
 // #endif
@@ -44,7 +45,7 @@ public abstract class ContainerScreenMixin extends Screen {
     @Inject(method="mouseDragged",at=@At("HEAD"),cancellable=true)
     private void lus$drag(MouseButtonEvent e,double dx,double dy,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.equipmentAt(e.x(),e.y())||InventorySearch.focused())cir.setReturnValue(true);}
     @Inject(method="mouseReleased",at=@At("HEAD"),cancellable=true)
-    private void lus$release(MouseButtonEvent e,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.equipmentAt(e.x(),e.y())||InventorySearch.hit(e.x(),e.y())){lus$self().clearDraggingState();cir.setReturnValue(true);}}
+    private void lus$release(MouseButtonEvent e,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.equipmentAt(e.x(),e.y())||InventorySearch.hit(e.x(),e.y())){lus$self().setDragging(false);isQuickCrafting=false;cir.setReturnValue(true);}}
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
     private void lus$key(KeyEvent e,CallbackInfoReturnable<Boolean> cir){if(InventorySearch.key(e)){cir.setReturnValue(true);return;}if(StorageOverlay.active()){
         double x=minecraft.mouseHandler.xpos()*width/minecraft.getWindow().getScreenWidth(),y=minecraft.mouseHandler.ypos()*height/minecraft.getWindow().getScreenHeight();

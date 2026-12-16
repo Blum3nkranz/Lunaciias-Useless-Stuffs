@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -26,10 +26,10 @@ final class HudMessagesSmoke {
     private void enqueue(){
         s.steps.add(()->{
             tool=new ItemStack(Items.DIAMOND_SWORD);tool.set(DataComponents.CUSTOM_NAME,Component.literal(ITEM).withStyle(ChatFormatting.AQUA));
-            item=Gui.class.getDeclaredMethod("extractSelectedItemName",GuiGraphicsExtractor.class);item.setAccessible(true);
-            action=Gui.class.getDeclaredMethod("extractOverlayMessage",GuiGraphicsExtractor.class,DeltaTracker.class);action.setAccessible(true);
+            item=Hud.class.getDeclaredMethod("extractSelectedItemName",GuiGraphicsExtractor.class);item.setAccessible(true);
+            action=Hud.class.getDeclaredMethod("extractOverlayMessage",GuiGraphicsExtractor.class,DeltaTracker.class);action.setAccessible(true);
             OrbHudClient.config=new OrbConfig();OrbHudClient.config.experienceBar=false;OrbHudClient.preview=true;s.mc.options.guiScale().set(2);s.mc.resizeGui();
-            FontSizing.activate(1,1);s.mc.setScreen(new Preview());
+            FontSizing.activate(1,1);s.mc.gui.setScreen(new Preview());
             var original=extract();
             s.check(original.get(ITEM)==nativeItemY()&&original.get(ACTION)==height()-72,"native item and actionbar baseline unchanged without center rows: "+original);
         });
@@ -53,20 +53,20 @@ final class HudMessagesSmoke {
             s.check(p.get(ITEM)==nativeItemY()&&p.get(ACTION)==height()-72,"disabling Better Health Bar restores both vanilla label positions");
             c.enabled=true;OrbHudClient.preview=false;p=extract();
             s.check(p.get(ITEM)==nativeItemY()&&p.get(ACTION)==height()-72,"inactive HUD does not move labels in other game environments");
-            c.inventoryHud.enabled=c.inventoryHud.equipment=c.inventoryHud.replaceHotbar=true;OrbHudClient.preview=true;s.mc.setScreen(new Preview());
+            c.inventoryHud.enabled=c.inventoryHud.equipment=c.inventoryHud.replaceHotbar=true;OrbHudClient.preview=true;s.mc.gui.setScreen(new Preview());
         });
-        s.steps.add(()->{s.shot("hud-native-messages-final");OrbHudClient.preview=false;s.mc.setScreen(null);});
+        s.steps.add(()->{s.shot("hud-native-messages-final");OrbHudClient.preview=false;s.mc.gui.setScreen(null);});
     }
     private void seed()throws Exception{
         set("lastToolHighlight",tool);set("toolHighlightTimer",100);
         set("overlayMessageString",Component.literal(ACTION).withStyle(ChatFormatting.GREEN));set("overlayMessageTime",100);
     }
-    private void set(String name,Object value)throws Exception{var f=Gui.class.getDeclaredField(name);f.setAccessible(true);f.set(s.mc.gui,value);}
-    private void draw(GuiGraphicsExtractor g)throws Exception{seed();item.invoke(s.mc.gui,g);action.invoke(s.mc.gui,g,s.mc.getDeltaTracker());}
+    private void set(String name,Object value)throws Exception{var f=Hud.class.getDeclaredField(name);f.setAccessible(true);f.set(s.mc.gui.hud,value);}
+    private void draw(GuiGraphicsExtractor g)throws Exception{seed();item.invoke(s.mc.gui.hud,g);action.invoke(s.mc.gui.hud,g,s.mc.getDeltaTracker());}
     private Map<String,Integer> extract()throws Exception{
         var state=new GuiRenderState();var g=new GuiGraphicsExtractor(s.mc,state,0,0);draw(g);var result=new HashMap<String,Integer>();
-        state.forEachText(t->{var text=new StringBuilder();t.text.accept((index,style,cp)->{text.appendCodePoint(cp);return true;});
-            Vector2f position=t.pose.transformPosition(t.x,t.y,new Vector2f());result.put(text.toString(),Math.round(position.y));});
+        state.forEachText(t->{try{var text=new StringBuilder();((net.minecraft.util.FormattedCharSequence)VisualSmoke.field(t,"text")).accept((index,style,cp)->{text.appendCodePoint(cp);return true;});
+            Vector2f position=t.pose.transformPosition((int)VisualSmoke.field(t,"x"),(int)VisualSmoke.field(t,"y"),new Vector2f());result.put(text.toString(),Math.round(position.y));}catch(Exception e){throw new RuntimeException(e);}});
         s.check(result.containsKey(ITEM)&&result.containsKey(ACTION),"both vanilla text payloads survive layout adjustment");return result;
     }
     private int width(){return s.mc.getWindow().getGuiScaledWidth();}

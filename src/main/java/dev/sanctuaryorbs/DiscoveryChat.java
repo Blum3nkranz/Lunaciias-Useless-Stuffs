@@ -16,12 +16,12 @@ public final class DiscoveryChat {
     public static void found(DiscoveryMessages.Key key,java.util.function.Supplier<DiscoveryConfig> settings,String name,int x,int y,int z,BooleanSupplier valid){
         var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null)return;
         messages.observe(key,settings,DiscoveryMessages.text(name,x,y,z),valid,
-            text->mc.gui.getChat().addClientSystemMessage(Component.literal("[LUS] "+text)));
+            text->mc.gui.hud.getChat().addClientSystemMessage(Component.literal("[LUS] "+text)));
     }
     public static void foundGroup(DiscoveryMessages.Key key,java.util.function.Supplier<DiscoveryConfig> settings,String name,int x,int y,int z,double distance,BooleanSupplier valid){
         var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null)return;
         messages.observeGroup(key,settings,name,x,y,z,distance,valid,
-            text->mc.gui.getChat().addClientSystemMessage(Component.literal("[LUS] "+text)),
+            text->mc.gui.hud.getChat().addClientSystemMessage(Component.literal("[LUS] "+text)),
             (label,count)->label+" · "+UiText.of("discovery.found_count",count).getString(),System.nanoTime());
     }
     public static void tick(Minecraft mc){

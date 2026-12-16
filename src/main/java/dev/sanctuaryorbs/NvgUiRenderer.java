@@ -6,7 +6,7 @@ import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import org.lwjgl.nanovg.*;
 import org.lwjgl.system.MemoryStack;
@@ -20,14 +20,14 @@ public final class NvgUiRenderer extends PictureInPictureRenderer<NvgUi.Frame> {
     private int fbo,stencil,rawWidth,rawHeight;
     private List<NvgUi.Shape> previous;
     public static long rendered,cached,renderNanos;
-    public static void init(){PictureInPictureRendererRegistry.register(ctx->new NvgUiRenderer(ctx.bufferSource()));}
-    private NvgUiRenderer(MultiBufferSource.BufferSource buffers){super(buffers);}
+    public static void init(){PictureInPictureRendererRegistry.register(ctx->new NvgUiRenderer());}
+    private NvgUiRenderer(){super();}
     public Class<NvgUi.Frame> getRenderStateClass(){return NvgUi.Frame.class;}
     protected String getTextureLabel(){return "LUS NanoVG UI";}
     protected boolean textureIsReadyToBlit(NvgUi.Frame state){
         if(state.commands.equals(previous)){cached++;return true;}return false;
     }
-    protected void renderToTexture(NvgUi.Frame frame,PoseStack ignored){
+    protected void renderToTexture(NvgUi.Frame frame,PoseStack ignored,SubmitNodeCollector collector){
         long started=System.nanoTime();
         try(GlSnapshot snapshot=new GlSnapshot();MemoryStack stack=MemoryStack.stackPush()){
             if(vg==0){vg=nvgCreate(NVG_ANTIALIAS);if(vg==0)throw new IllegalStateException("NanoVG context creation failed");}

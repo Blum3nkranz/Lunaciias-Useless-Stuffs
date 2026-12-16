@@ -33,7 +33,7 @@ public final class GreenhouseScreen extends Screen {
         UiTheme.apply();cards.clear();modes.clear();
         cell=Math.max(4,Math.min(32,Math.min((height-180)/10,(width/2-27)/10)));x=23;y=94;
         px=x+cell*10+22;pw=width-px-23;paletteTop=91;paletteBottom=height-88;
-        presetsButton=button(preset.name+" ▾",20,39,Math.max(85,width/3-24),()->{if(library!=null)minecraft.setScreen(new GreenhousePresetsScreen(this));});
+        presetsButton=button(preset.name+" ▾",20,39,Math.max(85,width/3-24),()->{if(library!=null)minecraft.gui.setScreen(new GreenhousePresetsScreen(this));});
         int tx=width/3+2,tw=Math.max(32,(width-tx-24)/3);
         button(tr("导入","Import"),tx,39,tw-4,this::importClipboard);
         button(tr("复制预设","Copy preset"),tx+tw,39,tw-4,()->{minecraft.keyboardHandler.setClipboard(GreenhouseStore.JSON.toJson(preset));status=tr("已复制预设（包含土地）","Preset copied, including ground");});
@@ -127,7 +127,7 @@ public final class GreenhouseScreen extends Screen {
     static void drawGround(GuiGraphicsExtractor g,String ground,int x,int y,int size){g.blit(RenderPipelines.GUI_TEXTURED,GreenhouseGround.texture(ground),x,y,0,0,size,size,16,16,16,16);}
     static void drawIcon(GuiGraphicsExtractor g,String id,int x,int y,int size){var dim=GreenhouseCatalog.imageSize(id);g.blit(RenderPipelines.GUI_TEXTURED,OrbHudClient.id("textures/greenhouse/"+id+".png"),x,y,0,0,size,size,dim[0],dim[1],dim[0],dim[1]);}
     @Override public void removed(){captureBinding=false;}
-    @Override public void onClose(){try{save();minecraft.setScreen(parent);}catch(Exception ignored){}}
+    @Override public void onClose(){try{save();minecraft.gui.setScreen(parent);}catch(Exception ignored){}}
     @Override public boolean isPauseScreen(){return false;}
 }
 

@@ -29,7 +29,7 @@ final class ItemListSmoke {
         s.steps.add(()->prepare(s));
         s.waitUntil(()->ItemListFeature.data()!=null&&!ItemListFeature.busy());
         for(int i=0;i<12;i++)s.steps.add(()->{});
-        s.steps.add(()->{s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));});
+        s.steps.add(()->{s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));});
         s.steps.add(()->verify(s));
         s.steps.add(()->s.shot("item-list-host"));
         for(String[] sample:List.of(new String[]{"ASPECT_OF_THE_END","skyblock_crafting"},new String[]{"REFINED_DIAMOND","skyblock_forge"},new String[]{"BONE","skyblock_npc_shop"},new String[]{"SHEEP;4","skyblock_kat_upgrade"})){
@@ -57,10 +57,10 @@ final class ItemListSmoke {
         s.steps.add(()->{if(ItemListFeature.reiPresent()&&!FabricLoader.getInstance().isModLoaded("skyblocker")){s.check(ItemListFeature.provider()==ItemListFeature.Provider.NONE,"disabled import has no provider");s.check(importedCount()==0,"disabling removes LUS entries from the actual REI registry");ItemListFeature.setEnabled(true);}});
         for(int i=0;i<12;i++)s.steps.add(()->{});
         s.steps.add(()->{if(ItemListFeature.reiPresent()&&!FabricLoader.getInstance().isModLoaded("skyblocker"))s.check(importedCount()==1,"reenabling imports exactly one copy of each item");});
-        s.steps.add(()->{s.mc.setScreen(previous);ItemListFeature.config=previousConfig;ItemListFeature.freezeProvider();ItemListFeature.requestReload();});
+        s.steps.add(()->{s.mc.gui.setScreen(previous);ItemListFeature.config=previousConfig;ItemListFeature.freezeProvider();ItemListFeature.requestReload();});
     }
     private static void prepare(VisualSmoke s)throws Exception {
-        previous=s.mc.screen;previousConfig=ItemListFeature.config;ItemListFeature.config=new ItemListConfig();ItemListFeature.config.enabled=true;
+        previous=s.mc.gui.screen();previousConfig=ItemListFeature.config;ItemListFeature.config=new ItemListConfig();ItemListFeature.config.enabled=true;
         s.check(s.mc.hasSingleplayerServer(),"Item List checks use an isolated integrated world");
         Path zipFile=s.out.resolve("item-list-fixture.zip");
         try(var zip=new ZipOutputStream(Files.newOutputStream(zipFile))){
@@ -101,7 +101,7 @@ final class ItemListSmoke {
         ItemStack pet=new ItemStack(Items.PLAYER_HEAD);var tag=new CompoundTag();tag.putString("id","PET");tag.putString("petInfo","{\"type\":\"SHEEP\",\"tier\":\"LEGENDARY\"}");pet.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));s.check(ItemIdentity.neuId(pet).equals("SHEEP;4"),"live Pet identity maps to exact catalogue rarity");
         ItemStack book=new ItemStack(Items.ENCHANTED_BOOK);var enchants=new CompoundTag();enchants.putInt("sharpness",7);var bookTag=new CompoundTag();bookTag.putString("id","ENCHANTED_BOOK");bookTag.put("enchantments",enchants);book.set(DataComponents.CUSTOM_DATA,CustomData.of(bookTag));s.check(ItemIdentity.neuId(book).equals("SHARPNESS;7"),"live enchant identity retains its level");
         enchants.putInt("sharpness",8);bookTag.put("enchantments",enchants);book.set(DataComponents.CUSTOM_DATA,CustomData.of(bookTag));s.check(ItemIdentity.neuId(book).equals("SHARPNESS;8"),"item identity cache invalidates when custom data changes");
-        s.mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));
+        s.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));
     }
 
     private static void setUpstreamEnabled(boolean restore)throws Exception {
@@ -128,8 +128,8 @@ final class ItemListSmoke {
             s.check(ItemListFeature.data()==alreadyLoaded&&ItemListFeature.stacks().get("TEST_PRODUCT")==product&&!ItemListFeature.busy(),"failed refresh retains the previous working data and ItemStacks");
             error.set(null,oldError);status.set(null,oldStatus);
         }
-        s.check(s.mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>,"REI catalogue uses the normal inventory screen");
-        s.check(s.mc.player.containerMenu==((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)s.mc.screen).getMenu(),"REI import uses the real native inventory menu");
+        s.check(s.mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>,"REI catalogue uses the normal inventory screen");
+        s.check(s.mc.player.containerMenu==((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)s.mc.gui.screen()).getMenu(),"REI import uses the real native inventory menu");
         s.check(ItemListFeature.wiki(product).equals("https://hypixelskyblock.minecraft.wiki/w/Aspect_of_the_End"),"Wiki action uses the repository's authoritative per-item link");
         if(!ItemListFeature.reiPresent()){s.check(ItemListFeature.provider()==ItemListFeature.Provider.NONE,"missing REI retains an actionable host without resolving plugin classes");return;}
         var categories=Class.forName("me.shedaniel.rei.api.client.registry.category.CategoryRegistry");Object registry=categories.getMethod("getInstance").invoke(null);
@@ -137,15 +137,15 @@ final class ItemListSmoke {
         var runtimeType=Class.forName("me.shedaniel.rei.api.client.REIRuntime");Object runtime=runtimeType.getMethod("getInstance").invoke(null);
         s.check((Boolean)runtimeType.getMethod("isOverlayVisible").invoke(runtime),"native REI overlay remains visible in the player inventory");
         Object search=runtimeType.getMethod("getSearchTextField").invoke(runtime);Object bounds=search.getClass().getMethod("getBounds").invoke(search);var rectangle=bounds.getClass();int x=rectangle.getField("x").getInt(bounds),y=rectangle.getField("y").getInt(bounds),width=rectangle.getField("width").getInt(bounds),height=rectangle.getField("height").getInt(bounds);
-        var screenRegistryType=Class.forName("me.shedaniel.rei.api.client.registry.screen.ScreenRegistry");Object screenRegistry=screenRegistryType.getMethod("getInstance").invoke(null);Object screenBounds=screenRegistryType.getMethod("getScreenBounds",Screen.class).invoke(screenRegistry,s.mc.screen);Object previousScreen=runtimeType.getMethod("getPreviousScreen").invoke(runtime);
-        System.out.println("ITEMLIST_DIAGNOSTIC host="+s.mc.screen.width+"x"+s.mc.screen.height+" search="+bounds+" bounds="+screenBounds+" previous="+(previousScreen==null?null:previousScreen.getClass().getName()));
-        var deciderType=Class.forName("me.shedaniel.rei.api.client.registry.screen.OverlayDecider");for(Object decider:(List<?>)screenRegistryType.getMethod("getDeciders",Screen.class).invoke(screenRegistry,s.mc.screen))System.out.println("ITEMLIST_DIAGNOSTIC decider="+decider.getClass().getName()+" priority="+deciderType.getMethod("getPriority").invoke(decider)+" decision="+deciderType.getMethod("shouldScreenBeOverlaid",Screen.class).invoke(decider,s.mc.screen));
+        var screenRegistryType=Class.forName("me.shedaniel.rei.api.client.registry.screen.ScreenRegistry");Object screenRegistry=screenRegistryType.getMethod("getInstance").invoke(null);Object screenBounds=screenRegistryType.getMethod("getScreenBounds",Screen.class).invoke(screenRegistry,s.mc.gui.screen());Object previousScreen=runtimeType.getMethod("getPreviousScreen").invoke(runtime);
+        System.out.println("ITEMLIST_DIAGNOSTIC host="+s.mc.gui.screen().width+"x"+s.mc.gui.screen().height+" search="+bounds+" bounds="+screenBounds+" previous="+(previousScreen==null?null:previousScreen.getClass().getName()));
+        var deciderType=Class.forName("me.shedaniel.rei.api.client.registry.screen.OverlayDecider");for(Object decider:(List<?>)screenRegistryType.getMethod("getDeciders",Screen.class).invoke(screenRegistry,s.mc.gui.screen()))System.out.println("ITEMLIST_DIAGNOSTIC decider="+decider.getClass().getName()+" priority="+deciderType.getMethod("getPriority").invoke(decider)+" decision="+deciderType.getMethod("shouldScreenBeOverlaid",Screen.class).invoke(decider,s.mc.gui.screen()));
         var renderer=screenRegistry.getClass().getDeclaredField("lastRendererProvider");renderer.setAccessible(true);System.out.println("ITEMLIST_DIAGNOSTIC renderer="+renderer.get(screenRegistry));
         s.shot("item-list-before-visible-check");
-        s.check(width>0&&height>0&&x>=0&&y>=0&&x+width<=s.mc.screen.width&&y+height<=s.mc.screen.height,"REI search field has visible in-window bounds on the host");
+        s.check(width>0&&height>0&&x>=0&&y>=0&&x+width<=s.mc.gui.screen().width&&y+height<=s.mc.gui.screen().height,"REI search field has visible in-window bounds on the host");
         var event=new net.minecraft.client.input.MouseButtonEvent(x+width/2d,y+height/2d,new net.minecraft.client.input.MouseButtonInfo(0,0));
         Object eventObject=Class.forName("dev.architectury.event.events.client.ClientScreenInputEvent").getField("MOUSE_CLICKED_PRE").get(null);Object invoker=Class.forName("dev.architectury.event.Event").getMethod("invoker").invoke(eventObject);
-        Class.forName("dev.architectury.event.events.client.ClientScreenInputEvent$MouseClicked").getMethod("mouseClicked",net.minecraft.client.Minecraft.class,Screen.class,net.minecraft.client.input.MouseButtonEvent.class,boolean.class).invoke(invoker,s.mc,s.mc.screen,event,false);
+        Class.forName("dev.architectury.event.events.client.ClientScreenInputEvent$MouseClicked").getMethod("mouseClicked",net.minecraft.client.Minecraft.class,Screen.class,net.minecraft.client.input.MouseButtonEvent.class,boolean.class).invoke(invoker,s.mc,s.mc.gui.screen(),event,false);
         s.check((Boolean)Class.forName("me.shedaniel.rei.api.client.gui.widgets.TextField").getMethod("isFocused").invoke(search),"actual host input event focuses native REI search");
         Class.forName("me.shedaniel.rei.api.client.gui.widgets.TextField").getMethod("setFocused",boolean.class).invoke(search,false);
         if(FabricLoader.getInstance().isModLoaded("skyblocker")){
@@ -175,18 +175,18 @@ final class ItemListSmoke {
         openRecipeFor(s,net.minecraft.resources.Identifier.fromNamespaceAndPath("skyblocker",category),stack);
     }
     private static void openRecipeFor(VisualSmoke s,net.minecraft.resources.Identifier category,ItemStack stack)throws Exception {
-        s.mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));
+        s.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));
         var entryType=Class.forName("me.shedaniel.rei.api.common.entry.EntryStack");
         Object entry=Class.forName("me.shedaniel.rei.api.common.util.EntryStacks").getMethod("of",ItemStack.class).invoke(null,stack);
         var categoryType=Class.forName("me.shedaniel.rei.api.common.category.CategoryIdentifier");Object id=categoryType.getMethod("of",net.minecraft.resources.Identifier.class).invoke(null,category);
         var builderType=Class.forName("me.shedaniel.rei.api.client.view.ViewSearchBuilder");Object builder=builderType.getMethod("builder").invoke(null);
         builderType.getMethod("addRecipesFor",entryType).invoke(builder,entry);builderType.getMethod("filterCategory",categoryType).invoke(builder,id);
         s.check((Boolean)builderType.getMethod("open").invoke(builder),"REI opens actual "+category+" recipe widgets");
-        s.check(!(s.mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>),"recipe action opens REI's real recipe Screen for "+category);
+        s.check(!(s.mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>),"recipe action opens REI's real recipe Screen for "+category);
     }
     private static void checkTyping(VisualSmoke s)throws Exception {
         if(!ItemListFeature.reiPresent())return;
-        var host=s.mc.screen;var chat=new net.minecraft.client.gui.screens.ChatScreen("",false);s.mc.setScreen(chat);
+        var host=s.mc.gui.screen();var chat=new net.minecraft.client.gui.screens.ChatScreen("",false);s.mc.gui.setScreen(chat);
         ItemListFeature.setHoverProvider((screen,x,y)->product);
         try{
             var registryType=Class.forName("me.shedaniel.rei.api.client.registry.screen.ScreenRegistry");var registry=registryType.getMethod("getInstance").invoke(null);var pointType=Class.forName("me.shedaniel.math.Point");var point=pointType.getConstructor(int.class,int.class).newInstance(50,50);
@@ -194,7 +194,7 @@ final class ItemListSmoke {
             s.check(focused==null||(Boolean)Class.forName("me.shedaniel.rei.api.common.entry.EntryStack").getMethod("isEmpty").invoke(focused),"typing in chat does not expose a HUD stack to REI R/U handlers");
             chat.charTyped(new net.minecraft.client.input.CharacterEvent('r'));chat.charTyped(new net.minecraft.client.input.CharacterEvent('u'));
             s.check(chat.children().stream().anyMatch(c->c instanceof net.minecraft.client.gui.components.EditBox box&&box.getValue().equals("ru")),"R/U characters remain normal chat text");
-        }finally{ItemListHudBridge.init();s.mc.setScreen(host);}
+        }finally{ItemListHudBridge.init();s.mc.gui.setScreen(host);}
     }
     private static long collapsedGroups()throws Exception {
         Object r=me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry.getInstance();long count=0;

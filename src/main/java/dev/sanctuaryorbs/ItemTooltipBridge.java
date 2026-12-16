@@ -25,7 +25,7 @@ public final class ItemTooltipBridge {
     @SuppressWarnings("unchecked")
     public static void queue(GuiGraphicsExtractor g,ItemStack item,int x,int y){
         if(item.isEmpty())return;var mc=Minecraft.getInstance();
-        List<Component> lines=new ArrayList<>(mc.screen instanceof AbstractContainerScreen<?> c
+        List<Component> lines=new ArrayList<>(mc.gui.screen() instanceof AbstractContainerScreen<?> c
             ?((ContainerAccess)c).lus$itemTooltip(item):Screen.getTooltipFromItem(mc,item));
         if(!lookedUp){lookedUp=true;if(FabricLoader.getInstance().isModLoaded("noammaddons"))try{
             var event=Class.forName("com.github.noamm9.event.impl.ContainerEvent$Render$Tooltip");
@@ -34,7 +34,7 @@ public final class ItemTooltipBridge {
                 bus.getMethod("post",Class.forName("com.github.noamm9.event.Event")),event.getMethod("getLore"),tooltip.getMethod("setSlot",int.class),tooltip.getMethod("resetScroll"));
         }catch(ReflectiveOperationException e){diagnostic(e);}}
         if(noamm!=null&&mc.player!=null)try{
-            Screen context=mc.screen;
+            Screen context=mc.gui.screen();
             // Noamm requires a container view even for an item-only tooltip. Use the real
             // player's inventory menu as a read-only context while Chat is open. Never open
             // or initialize it, swap Minecraft.screen/containerMenu, or create a fake slot.

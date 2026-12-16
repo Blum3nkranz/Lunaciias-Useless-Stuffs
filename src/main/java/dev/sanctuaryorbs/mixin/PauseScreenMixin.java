@@ -19,6 +19,6 @@ public abstract class PauseScreenMixin extends Screen {
     @Inject(method="init",at=@At("TAIL"))
     private void lus$serverListButton(CallbackInfo ci){
         if(ScreenTweaks.config().serverListButton&&minecraft.getCurrentServer()!=null&&!minecraft.hasSingleplayerServer())
-            addRenderableWidget(Button.builder(UiText.of("screens.server_list"),b->minecraft.setScreen(new JoinMultiplayerScreen(this))).bounds(width-110,8,102,20).build());
+            addRenderableWidget(Button.builder(UiText.of("screens.server_list"),b->minecraft.gui.setScreen(new JoinMultiplayerScreen(this))).bounds(width-110,8,102,20).build());
     }
 }

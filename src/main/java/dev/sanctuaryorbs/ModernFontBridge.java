@@ -16,7 +16,7 @@ public final class ModernFontBridge {
     private static volatile Selection selection=new Selection("","",1,1,List.of(),List.of());
     private static boolean initialized;
     public static boolean enabled(){return dev.sanctuaryorbs.fontengine.FontRuntime.isTextEngineEnabled();}
-    public static void reload(){TextLayoutEngine.getInstance().reload();var mc=Minecraft.getInstance();if(mc.gui!=null)mc.gui.getChat().rescaleChat();}
+    public static void reload(){TextLayoutEngine.getInstance().reload();var mc=Minecraft.getInstance();if(mc.gui!=null)mc.gui.hud.getChat().rescaleChat();}
     private static Path resolve(String value){return Minecraft.getInstance().gameDirectory.toPath().resolve(value).normalize();}
     private static FontFamily load(String value)throws Exception{
         if(value.isBlank())return null;
@@ -51,8 +51,9 @@ public final class ModernFontBridge {
         }
         FontSizing.activate(selection.chineseScale,selection.latinScale);
         dev.sanctuaryorbs.fontengine.text.TextLayout.sBaselineOffset=FontSizing.baseline();
-        for(var id:List.of(Minecraft.DEFAULT_FONT,Minecraft.UNIFORM_FONT)){
-            FontCollection current=id.equals(Minecraft.UNIFORM_FONT)?dev.sanctuaryorbs.fontengine.FontRuntime.getSelectedTypeface():fonts.get(id);
+        var uniform=net.minecraft.resources.Identifier.withDefaultNamespace("uniform");
+        for(var id:List.of(Minecraft.DEFAULT_FONT,uniform)){
+            FontCollection current=id.equals(uniform)?dev.sanctuaryorbs.fontengine.FontRuntime.getSelectedTypeface():fonts.get(id);
             if(current==null)continue;
             while(current instanceof SplitCollection split)current=split.fallback;
             fonts.put(id,route(current));

@@ -12,11 +12,11 @@ public final class ContainerFeatures {
     private static Object screen,level;
     private static boolean changed;
     public static boolean key(net.minecraft.client.input.KeyEvent event,int action){
-        var mc=Minecraft.getInstance();if(!(mc.screen instanceof AbstractContainerScreen<?>)||InventorySearch.focused())return false;
+        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused())return false;
         for(var e:keys.entrySet())if(e.getValue().matches(event)){if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS)shortcut(e.getKey());return action!=org.lwjgl.glfw.GLFW.GLFW_RELEASE;}return false;
     }
     public static boolean mouse(net.minecraft.client.input.MouseButtonEvent event,int action){
-        var mc=Minecraft.getInstance();if(!(mc.screen instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=org.lwjgl.glfw.GLFW.GLFW_PRESS)return false;
+        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=org.lwjgl.glfw.GLFW.GLFW_PRESS)return false;
         for(var e:keys.entrySet())if(e.getValue().matchesMouse(event)){shortcut(e.getKey());return true;}return false;
     }
     private static void shortcut(String id){
@@ -42,7 +42,7 @@ public final class ContainerFeatures {
 // #endif
     }
     public static void updated(int container){updated(container,true);}
-    public static void updated(int container,boolean complete){InventorySearch.itemsChanged();var mc=Minecraft.getInstance();if(mc.screen instanceof AbstractContainerScreen<?> s&&s.getMenu().containerId==container){if(complete)StorageOverlay.received(s.getMenu());
+    public static void updated(int container,boolean complete){InventorySearch.itemsChanged();var mc=Minecraft.getInstance();if(mc.gui.screen() instanceof AbstractContainerScreen<?> s&&s.getMenu().containerId==container){if(complete)StorageOverlay.received(s.getMenu());
         // Snapshot the applied server update now: a page switch/close can precede the next tick.
         StorageOverlay.updated();
 // #if CHEAT
@@ -55,13 +55,13 @@ public final class ContainerFeatures {
             AutoFishing.reset();AutoClicker.reset();AutoExperiments.reset();
 // #endif
         }
-        if(screen!=mc.screen){StorageOverlay.screenClosed();ItemTooltipBridge.resetContext();screen=mc.screen;changed=true;InventorySearch.reset();
+        if(screen!=mc.gui.screen()){StorageOverlay.screenClosed();ItemTooltipBridge.resetContext();screen=mc.gui.screen();changed=true;InventorySearch.reset();
 // #if CHEAT
-            AutoClicker.reset();AutoExperiments.screenChanged();if(mc.screen!=null)AutoFishing.pause();
+            AutoClicker.reset();AutoExperiments.screenChanged();if(mc.gui.screen()!=null)AutoFishing.pause();
 // #endif
         }
         for(var e:keys.entrySet())while(e.getValue().consumeClick()){
-            if(!(mc.screen instanceof LusScreen)&&!InventorySearch.focused())toggle(e.getKey());
+            if(!(mc.gui.screen() instanceof LusScreen)&&!InventorySearch.focused())toggle(e.getKey());
         }
         StorageOverlay.tick();if(changed){changed=false;StorageOverlay.updated();}
 // #if CHEAT

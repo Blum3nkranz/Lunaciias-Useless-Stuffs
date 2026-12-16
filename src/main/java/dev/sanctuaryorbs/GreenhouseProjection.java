@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
@@ -29,39 +30,41 @@ public final class GreenhouseProjection {
     public static void init(){
         lines=EspRenderer.type("greenhouse_projection",true);
         ClientTickEvents.END_CLIENT_TICK.register(GreenhouseProjection::tick);
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(ctx->{
-            var mc=Minecraft.getInstance();if((marks.isEmpty()&&groundMarks.isEmpty())||mc.player==null||mc.level!=world||mc.options.hideGui)return;
+        LevelRenderEvents.COLLECT_SUBMITS.register(ctx->{
+            var mc=Minecraft.getInstance();if((marks.isEmpty()&&groundMarks.isEmpty())||mc.player==null||mc.level!=world||mc.gui.hud.isHidden())return;
             var camera=ctx.levelState().cameraRenderState;if(!camera.initialized)return;
             for(var m:groundMarks){
-                var buffer=ctx.bufferSource().getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(GreenhouseGround.texture(m.ground)));
-                var p=ctx.poseStack().last();float x=(float)(m.pos.getX()-camera.pos.x),y=(float)(m.pos.getY()+1.008-camera.pos.y),z=(float)(m.pos.getZ()-camera.pos.z);int tint=(m.color&0xffffff)|0xa0000000;
-                buffer.addVertex(p,x,y,z).setColor(tint).setUv(0,0).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
-                buffer.addVertex(p,x,y,z+1).setColor(tint).setUv(0,1).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
-                buffer.addVertex(p,x+1,y,z+1).setColor(tint).setUv(1,1).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
-                buffer.addVertex(p,x+1,y,z).setColor(tint).setUv(1,0).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
+                ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(GreenhouseGround.texture(m.ground)),(p,buffer)->{
+                    float x=(float)(m.pos.getX()-camera.pos.x),y=(float)(m.pos.getY()+1.008-camera.pos.y),z=(float)(m.pos.getZ()-camera.pos.z);int tint=(m.color&0xffffff)|0xa0000000;
+                    buffer.addVertex(p,x,y,z).setColor(tint).setUv(0,0).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
+                    buffer.addVertex(p,x,y,z+1).setColor(tint).setUv(0,1).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
+                    buffer.addVertex(p,x+1,y,z+1).setColor(tint).setUv(1,1).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
+                    buffer.addVertex(p,x+1,y,z).setColor(tint).setUv(1,0).setOverlay(655360).setLight(0xF000F0).setNormal(p,0,1,0);
+                });
             }
-            var out=ctx.bufferSource().getBuffer(lines);var pose=ctx.poseStack().last();
             float pulse=(float)(.2+.2*(1+Math.sin(System.nanoTime()/650_000_000d))/2);
-            for(var m:marks){var b=frameBounds(m.pos,m.size,m.target).move(camera.pos.scale(-1));var style=new EspMatcher.Style(0xffffffff,m.target?3:2,false);
-                EspGeometry.box((x,y,z,xx,yy,zz)->EspRenderer.line(out,pose,x,y,z,xx,yy,zz,style),b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ);
-                if(m.target){var corner=new EspMatcher.Style(((int)(175+200*pulse)<<24)|0xffffff,4,false);
-                    for(int i=0;i<4;i++){int sx=(i&1)==0?-1:1,sz=(i&2)==0?-1:1;double x=sx<0?b.minX:b.maxX,z=sz<0?b.minZ:b.maxZ;
-                        EspRenderer.line(out,pose,x,b.maxY,z,x-sx*.23,b.maxY,z,corner);
-                        EspRenderer.line(out,pose,x,b.maxY,z,x,b.maxY,z-sz*.23,corner);
-                        EspRenderer.line(out,pose,x,b.maxY,z,x,b.maxY-.3,z,corner);
+            ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),lines,(pose,out)->{
+                for(var m:marks){var b=frameBounds(m.pos,m.size,m.target).move(camera.pos.scale(-1));var style=new EspMatcher.Style(0xffffffff,m.target?3:2,false);
+                    EspGeometry.box((x,y,z,xx,yy,zz)->EspRenderer.line(out,pose,x,y,z,xx,yy,zz,style),b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ);
+                    if(m.target){var corner=new EspMatcher.Style(((int)(175+200*pulse)<<24)|0xffffff,4,false);
+                        for(int i=0;i<4;i++){int sx=(i&1)==0?-1:1,sz=(i&2)==0?-1:1;double x=sx<0?b.minX:b.maxX,z=sz<0?b.minZ:b.maxZ;
+                            EspRenderer.line(out,pose,x,b.maxY,z,x-sx*.23,b.maxY,z,corner);
+                            EspRenderer.line(out,pose,x,b.maxY,z,x,b.maxY,z-sz*.23,corner);
+                            EspRenderer.line(out,pose,x,b.maxY,z,x,b.maxY-.3,z,corner);
+                        }
                     }
                 }
-            }
-            ctx.bufferSource().endBatch(lines);
-            for(var m:marks){var v=m.pos.getCenter().add((m.size-1)/2d,m.target?1.55:.5,(m.size-1)/2d).subtract(camera.pos);var stack=ctx.poseStack();stack.pushPose();stack.translate(v.x,v.y,v.z);stack.mulPose(mc.gameRenderer.getMainCamera().rotation());
+            });
+            for(var m:marks){var v=Vec3.atCenterOf(m.pos).add((m.size-1)/2d,m.target?1.55:.5,(m.size-1)/2d).subtract(camera.pos);var stack=ctx.poseStack();stack.pushPose();stack.translate(v.x,v.y,v.z);stack.mulPose(mc.gameRenderer.mainCamera().rotation());
                 var texture=net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(OrbHudClient.id("textures/greenhouse/"+m.id+".png"));
-                var image=ctx.bufferSource().getBuffer(texture);var imagePose=stack.last();float s=m.target?.48f:.38f;
-                image.addVertex(imagePose,-s,-s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(0,1).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
-                image.addVertex(imagePose,s,-s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(1,1).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
-                image.addVertex(imagePose,s,s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(1,0).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
-                image.addVertex(imagePose,-s,s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(0,0).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
+                ctx.submitNodeCollector().submitCustomGeometry(stack,texture,(imagePose,image)->{float s=m.target?.48f:.38f;
+                    image.addVertex(imagePose,-s,-s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(0,1).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
+                    image.addVertex(imagePose,s,-s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(1,1).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
+                    image.addVertex(imagePose,s,s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(1,0).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
+                    image.addVertex(imagePose,-s,s,0).setColor((m.color&0xffffff)|0xb3000000).setUv(0,0).setOverlay(655360).setLight(0xF000F0).setNormal(imagePose,0,0,1);
+                });
                 stack.translate(0,m.target?.58:.45,0);stack.scale(.009f,-.009f,.009f);
-                mc.font.drawInBatch(ComponentText(m.name),-mc.font.width(m.name)/2f,0,m.color,false,stack.last().pose(),ctx.bufferSource(),Font.DisplayMode.NORMAL,0x55000000,0xF000F0);stack.popPose();}
+                ctx.submitNodeCollector().submitText(stack,-mc.font.width(m.name)/2f,0,ComponentText(m.name),false,Font.DisplayMode.NORMAL,0xF000F0,m.color,0x55000000,0);stack.popPose();}
         });
     }
     static AABB frameBounds(BlockPos pos,int size,boolean target){return new AABB(pos.getX()+.05,pos.getY()+.05,pos.getZ()+.05,pos.getX()+size-.05,pos.getY()+.05+(target?1.5:.25),pos.getZ()+size-.05);}
@@ -71,7 +74,7 @@ public final class GreenhouseProjection {
         origin=origin(mc.player.blockPosition().getX(),mc.player.blockPosition().getZ());
         // Source's y=73 is a heuristic; require nearby visible farm ground before using it.
         int ground=0;for(int r=0;r<10;r++)for(int c=0;c<10;c++){var pos=origin.offset(c,0,r);if(mc.level.hasChunkAt(pos)&&validGround(mc.level.getBlockState(pos).getBlock()))ground++;}
-        if(ground<10||mc.player.distanceToSqr(origin.getCenter())>1600){status=GreenhouseScreen.tr("未确认温室土地：请进入已加载的温室","Greenhouse ground not confirmed: enter a loaded plot");return;}
+        if(ground<10||mc.player.distanceToSqr(Vec3.atCenterOf(origin))>1600){status=GreenhouseScreen.tr("未确认温室土地：请进入已加载的温室","Greenhouse ground not confirmed: enter a loaded plot");return;}
         activate(p,mc);
     }
     private static boolean allowed(Minecraft mc){return AdventureLocation.is("garden")||mc.hasSingleplayerServer();}

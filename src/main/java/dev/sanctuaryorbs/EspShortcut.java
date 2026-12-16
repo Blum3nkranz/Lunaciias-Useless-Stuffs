@@ -21,7 +21,7 @@ public final class EspShortcut {
         config.esp.enabled=enabled;CustomEsp.invalidate();if(!enabled)NotificationHud.esp("",false);config.save();NotificationHud.showEsp(enabled);
     }
     private static boolean inGame(){
-        var mc=Minecraft.getInstance();return mc.level!=null&&mc.player!=null&&mc.screen==null&&OrbHudClient.config!=null;
+        var mc=Minecraft.getInstance();return mc.level!=null&&mc.player!=null&&mc.gui.screen()==null&&OrbHudClient.config!=null;
     }
     public static boolean key(KeyEvent event,int action){
         if(key==null||!key.matches(event)||!inGame())return false;

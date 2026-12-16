@@ -50,9 +50,9 @@ public final class InventorySearch {
         g.fill(x-1,y-1,x+17,y+1,color);g.fill(x-1,y+15,x+17,y+17,color);
         g.fill(x-1,y+1,x+1,y+15,color);g.fill(x+15,y+1,x+17,y+15,color);
     }}
-    public static boolean active(){return OrbHudClient.config!=null&&OrbHudClient.config.inventorySearch.enabled&&Minecraft.getInstance().screen instanceof AbstractContainerScreen<?>;}
+    public static boolean active(){return OrbHudClient.config!=null&&OrbHudClient.config.inventorySearch.enabled&&Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>;}
     private static EditBox field(){
-        var mc=Minecraft.getInstance();if(field==null||owner!=mc.screen){owner=mc.screen;placementWidth=-1;field=new UiTheme.RoundedEditBox(mc.font,200,22,UiText.of("search.title"));field.setMaxLength(512);field.setValue(query);field.setResponder(InventorySearch::setQuery);}
+        var mc=Minecraft.getInstance();if(field==null||owner!=mc.gui.screen()){owner=mc.gui.screen();placementWidth=-1;field=new UiTheme.RoundedEditBox(mc.font,200,22,UiText.of("search.title"));field.setMaxLength(512);field.setValue(query);field.setResponder(InventorySearch::setQuery);}
         int w=mc.getWindow().getGuiScaledWidth(),h=mc.getWindow().getGuiScaledHeight(),hash=OrbHudClient.config.hudPositions.positions.hashCode();
         if(w!=placementWidth||h!=placementHeight||hash!=placementHash){
             var r=InventoryHudRenderer.layout(OrbHudClient.config,w,h).bounds(HudComponent.SEARCH);

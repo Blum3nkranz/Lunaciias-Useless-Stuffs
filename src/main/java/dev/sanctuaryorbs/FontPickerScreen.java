@@ -24,7 +24,7 @@ public final class FontPickerScreen extends Screen {
         var cancel=new UiTheme.FlatButton(UiText.of("ui.cancel"),this::onClose);cancel.setRectangle((w-32)/2,FontSizing.height(22),x+w/2+2,y+h-31-extra);addRenderableWidget(cancel);
     }
     private void choose(String name){selected.accept(name);onClose();}
-    public void onClose(){minecraft.setScreen(parent);}
+    public void onClose(){minecraft.gui.setScreen(parent);}
     public boolean isPauseScreen(){return false;}
     public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){NvgUi.begin(g);try{
         NvgUi.rounded(g,0,0,width,height,0,0xe0080a0f);NvgUi.rounded(g,x,y,w,h,8,UiTheme.BG);UiTheme.border(g,x,y,w,h,UiTheme.BORDER);

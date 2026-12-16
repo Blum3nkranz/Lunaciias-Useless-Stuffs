@@ -71,7 +71,7 @@ public final class HudEditorScreen extends Screen {
         if(dx!=0||dy!=0){int step=e.hasShiftDown()?10:1;selection.move(OrbHudClient.config.hudPositions,layout(),dx*step,dy*step,width,height);return true;}
         return super.keyPressed(e);
     }
-    @Override public void onClose(){OrbHudClient.config.save();minecraft.setScreen(parent);}
+    @Override public void onClose(){OrbHudClient.config.save();minecraft.gui.setScreen(parent);}
     @Override public void removed(){OrbHudClient.config.save();}
     @Override public boolean isPauseScreen(){return false;}
 }

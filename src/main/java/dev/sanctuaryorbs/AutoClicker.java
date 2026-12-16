@@ -31,9 +31,9 @@ public final class AutoClicker {
     }
     public static void message(String text){if(AdventureLocation.is("dungeon")&&AdventureFeatures.clean(text).startsWith("[BOSS]")&&!text.contains("The Watcher"))boss=true;}
     private static boolean held(Minecraft mc,int button){return GLFW.glfwGetMouseButton(mc.getWindow().handle(),button)==GLFW.GLFW_PRESS;}
-    private static boolean allowed(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.isWindowActive()&&mc.getOverlay()==null&&!AutoFishing.operating();}
+    private static boolean allowed(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.isWindowActive()&&mc.gui.overlay()==null&&!AutoFishing.operating();}
     public static boolean suppresses(int button){
-        var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.screen!=null)return false;
+        var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.gui.screen()!=null)return false;
         if(!allowed(mc)||AutoExperiments.recognized()||InventorySearch.focused()){reset();return false;}
         var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
         return requested(mc,c,button,button==0&&term(mc,c),heldItem(mc.player.getMainHandItem()));
@@ -44,7 +44,7 @@ public final class AutoClicker {
         lastTerm[button]=term;lastItems[button]=item;return true;
     }
     private static boolean term(Minecraft mc,AutoClickerConfig c){
-        if(!c.term||mc.screen!=null||!held(mc,1)||mc.player.isUsingItem())return false;
+        if(!c.term||mc.gui.screen()!=null||!held(mc,1)||mc.player.isUsingItem())return false;
         var item=mc.player.getMainHandItem();if(!AdventureFeatures.itemId(item).equals("TERMINATOR"))return false;
         if(c.disableRend&&item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty("enchantments").contains("ultimate_rend"))return false;
         if(!boss&&mc.hitResult instanceof BlockHitResult hit){var state=mc.level.getBlockState(hit.getBlockPos());
@@ -63,8 +63,8 @@ public final class AutoClicker {
             boolean term=button==0&&term(mc,c);
             if(!requested(mc,c,button,term,item))continue;
             double x=0,y=0;
-            if(mc.screen!=null){
-                if(!c.gui||!(mc.screen instanceof AbstractContainerScreen<?> screen)){reset(button);continue;}
+            if(mc.gui.screen()!=null){
+                if(!c.gui||!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)){reset(button);continue;}
                 x=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth();y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
                 var slot=((ContainerAccess)screen).lus$hovered(x,y);
                 if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y)||slot==null||!slot.isActive()||!slot.mayPickup(mc.player)){reset(button);continue;}
@@ -74,8 +74,8 @@ public final class AutoClicker {
             if(!schedules[button].advance(mc.player.tickCount,cps))continue;
             sending=true;
             try{
-                if(mc.screen==null){if(button==0){mc.missTime=0;((MinecraftClickAccess)mc).lus$attack();}else ((MinecraftClickAccess)mc).lus$use();}
-                else if(c.gui&&mc.screen instanceof AbstractContainerScreen<?> screen){
+                if(mc.gui.screen()==null){if(button==0){mc.missTime=0;((MinecraftClickAccess)mc).lus$attack();}else ((MinecraftClickAccess)mc).lus$use();}
+                else if(c.gui&&mc.gui.screen() instanceof AbstractContainerScreen<?> screen){
                     var event=new MouseButtonEvent(x,y,new MouseButtonInfo(button,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
                 }
             }finally{sending=false;}

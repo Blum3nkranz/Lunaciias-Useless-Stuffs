@@ -56,11 +56,11 @@ public final class HollowsScanner {
                 if(!loaded(p.x()>>4,p.z()>>4))return null;
                 var b=world.getBlockState(pos.set(p.x(),p.y(),p.z())).getBlock();
                 if(b==Blocks.BARRIER)return Block.BARRIER;if(b==Blocks.LAVA)return Block.LAVA;
-                if(b==Blocks.MAGENTA_STAINED_GLASS||b==Blocks.MAGENTA_STAINED_GLASS_PANE)return Block.MAGENTA;
-                if(b==Blocks.RED_WOOL)return Block.RED_WOOL;if(b==Blocks.STONE_BRICKS)return Block.STONE_BRICKS;
+                if(b==Blocks.STAINED_GLASS.magenta()||b==Blocks.STAINED_GLASS_PANE.magenta())return Block.MAGENTA;
+                if(b==Blocks.WOOL.red())return Block.RED_WOOL;if(b==Blocks.STONE_BRICKS)return Block.STONE_BRICKS;
                 if(b==Blocks.OAK_PLANKS)return Block.OAK_PLANKS;if(b==Blocks.FIRE)return Block.FIRE;
-                if(b==Blocks.COBBLESTONE_WALL)return Block.COBBLESTONE_WALL;if(b==Blocks.RED_TERRACOTTA)return Block.RED_TERRACOTTA;
-                if(b==Blocks.SMOOTH_SANDSTONE)return Block.SMOOTH_SANDSTONE;if(b==Blocks.CYAN_TERRACOTTA)return Block.CYAN_TERRACOTTA;
+                if(b==Blocks.COBBLESTONE_WALL)return Block.COBBLESTONE_WALL;if(b==Blocks.DYED_TERRACOTTA.red())return Block.RED_TERRACOTTA;
+                if(b==Blocks.SMOOTH_SANDSTONE)return Block.SMOOTH_SANDSTONE;if(b==Blocks.DYED_TERRACOTTA.cyan())return Block.CYAN_TERRACOTTA;
                 return Block.OTHER;
             }
         },4096,2_000_000);
@@ -77,18 +77,18 @@ public final class HollowsScanner {
             public boolean loaded(int x,int z){return world.hasChunk(x,z);}
             public boolean hasPanes(int x,int y,int z){
                 if(y<world.getMinSectionY()||y>=world.getMaxSectionY())return false;
-                return world.getChunk(x,z).getSection(world.getSectionIndexFromSectionY(y)).maybeHas(s->s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)||s.is(Blocks.MAGENTA_STAINED_GLASS));
+                return world.getChunk(x,z).getSection(world.getSectionIndexFromSectionY(y)).maybeHas(s->s.is(Blocks.STAINED_GLASS_PANE.magenta())||s.is(Blocks.STAINED_GLASS.magenta()));
             }
-            public boolean pane(Pos p){var block=world.getBlockState(pos.set(p.x(),p.y(),p.z()));return block.is(Blocks.MAGENTA_STAINED_GLASS_PANE)||block.is(Blocks.MAGENTA_STAINED_GLASS);}
+            public boolean pane(Pos p){var block=world.getBlockState(pos.set(p.x(),p.y(),p.z()));return block.is(Blocks.STAINED_GLASS_PANE.magenta())||block.is(Blocks.STAINED_GLASS.magenta());}
         },4096,1_000_000);
     }
     private static boolean anchor(Type type,net.minecraft.world.level.block.Block block){return switch(type){
         case BLUE,PURPLE,YELLOW,ORANGE,GREEN->block==Blocks.BARRIER;
-        case GOBLIN_KING->block==Blocks.STONE_BRICKS||block==Blocks.RED_WOOL;
-        case DRAGON_LAIR->block==Blocks.SMOOTH_SANDSTONE||block==Blocks.RED_TERRACOTTA;
+        case GOBLIN_KING->block==Blocks.STONE_BRICKS||block==Blocks.WOOL.red();
+        case DRAGON_LAIR->block==Blocks.SMOOTH_SANDSTONE||block==Blocks.DYED_TERRACOTTA.red();
         case WORM_FISH_SPOT->block==Blocks.LAVA;
-        case CORLEONE->block==Blocks.CYAN_TERRACOTTA;
-        case FAIRY_GROTTO->block==Blocks.MAGENTA_STAINED_GLASS||block==Blocks.MAGENTA_STAINED_GLASS_PANE;
+        case CORLEONE->block==Blocks.DYED_TERRACOTTA.cyan();
+        case FAIRY_GROTTO->block==Blocks.STAINED_GLASS.magenta()||block==Blocks.STAINED_GLASS_PANE.magenta();
         case BEAR3->block==Blocks.OAK_PLANKS;
         case XALX->false;
     };}

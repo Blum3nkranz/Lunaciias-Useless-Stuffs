@@ -20,7 +20,7 @@ final class TooltipFixSmoke {
             OrbHudClient.config=new OrbConfig();OrbHudClient.preview=true;var c=OrbHudClient.config;c.inventoryHud.enabled=true;c.inventoryHud.equipment=true;c.language=UiLanguage.EN_US;
             c.hudPositions.place(HudComponent.INVENTORY,new HudLayout.Rect(30,70,182,62),s.mc.getWindow().getGuiScaledWidth(),s.mc.getWindow().getGuiScaledHeight());
             s.mc.player.getInventory().setItem(9,new ItemStack(Items.DIAMOND,12));
-            s.mc.setScreen(new ChatScreen("",false));var chat=s.mc.screen;
+            s.mc.gui.setScreen(new ChatScreen("",false));var chat=s.mc.gui.screen();
             var rect=HudLayout.resolve(c,chat.width,chat.height).bounds(HudComponent.INVENTORY);int x=(int)rect.x()+8,y=(int)rect.y()+8;
             var state=new GuiRenderState();chat.extractRenderStateWithTooltipAndSubtitles(new GuiGraphicsExtractor(s.mc,state,x,y),x,y,0);
             s.check(text(state).contains(EXTRA),"real ChatScreen renders HUD tooltip with third-party additions before deferred extraction ends");
@@ -29,18 +29,18 @@ final class TooltipFixSmoke {
         });
         s.steps.add(()->{s.shot("0911-fix2-chat-hud-tooltip");var c=OrbHudClient.config;c.storage.enabled=true;c.storage.columns=2;c.storage.scale=.75;c.storage.hudInteraction=false;
             var menu=ChestMenu.sixRows(96,s.mc.player.getInventory());s.mc.player.containerMenu=menu;menu.getSlot(9).set(new ItemStack(Items.DIAMOND,5));
-            s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (1/9)")));StorageOverlay.message("Profile: LUS_TOOLTIP_FIXTURE");StorageOverlay.tick();StorageOverlay.received(menu);StorageOverlay.updated();
+            s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (1/9)")));StorageOverlay.message("Profile: LUS_TOOLTIP_FIXTURE");StorageOverlay.tick();StorageOverlay.received(menu);StorageOverlay.updated();
         });
         s.steps.add(()->{
-            var screen=(AbstractContainerScreen<?>)s.mc.screen;var temp=new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0);screen.extractRenderState(temp,0,0,0);
+            var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();var temp=new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0);screen.extractRenderState(temp,0,0,0);
             var tiles=(Map<Integer,HudLayout.Rect>)VisualSmoke.staticField(StorageOverlay.class,"tiles");var tile=tiles.get(0);double scale=(double)VisualSmoke.staticField(StorageOverlay.class,"pageScale");
             int x=(int)(tile.x()+8*scale),y=(int)(tile.y()+25*scale);var state=new GuiRenderState();
             screen.extractRenderStateWithTooltipAndSubtitles(new GuiGraphicsExtractor(s.mc,state,x,y),x,y,0);s.check(text(state).contains(EXTRA),"current storage tooltip keeps third-party item tooltip callback");
             if(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("noammaddons"))s.check(((Integer)Class.forName("com.github.noamm9.features.impl.general.ItemTooltip").getMethod("getSlot").invoke(null))==9,"current storage passes through Noamm native container tooltip hook");
-            var menu=ChestMenu.sixRows(97,s.mc.player.getInventory());s.mc.player.containerMenu=menu;s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (2/9)")));StorageOverlay.tick();StorageOverlay.received(menu);StorageOverlay.updated();
+            var menu=ChestMenu.sixRows(97,s.mc.player.getInventory());s.mc.player.containerMenu=menu;s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (2/9)")));StorageOverlay.tick();StorageOverlay.received(menu);StorageOverlay.updated();
         });
         s.steps.add(()->{
-            var screen=(AbstractContainerScreen<?>)s.mc.screen;screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
+            var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             var tiles=(Map<Integer,HudLayout.Rect>)VisualSmoke.staticField(StorageOverlay.class,"tiles");var tile=tiles.get(0);double scale=(double)VisualSmoke.staticField(StorageOverlay.class,"pageScale");int x=(int)(tile.x()+8*scale),y=(int)(tile.y()+25*scale);
             s.check(StorageOverlay.previewItem(screen,x,y).is(Items.DIAMOND),"inactive storage preview resolves cached item without opening that page");
             s.check(StorageOverlay.hovered(screen,x,y)==null,"cached preview tooltip never creates an interactive server slot");
@@ -50,7 +50,7 @@ final class TooltipFixSmoke {
                 s.check(VisualSmoke.staticField(ItemTooltipBridge.class,"noamm")!=null&&!((boolean)VisualSmoke.staticField(ItemTooltipBridge.class,"failed")),"optional Noamm overlay tooltip hook runs without reflection failure");
                 s.check(((Integer)Class.forName("com.github.noamm9.features.impl.general.ItemTooltip").getMethod("getSlot").invoke(null))==-1,"cached Noamm tooltip has no fabricated current-page slot");
             }
-            s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;OrbHudClient.config=new OrbConfig();OrbHudClient.preview=false;StorageOverlay.reset();
+            s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;OrbHudClient.config=new OrbConfig();OrbHudClient.preview=false;StorageOverlay.reset();
         });
     }
     private static void noammChat(VisualSmoke s,net.minecraft.client.gui.screens.Screen chat,int x,int y)throws Exception{
@@ -68,7 +68,7 @@ final class TooltipFixSmoke {
             var state=new GuiRenderState();chat.extractRenderStateWithTooltipAndSubtitles(new GuiGraphicsExtractor(s.mc,state,x,y),x,y,0);
             var lines=text(state);s.check(lines.stream().filter(t->t.contains("Quality Bonus:")&&t.contains("50%")).count()==1,"Chat HUD renders actual Noamm ItemTooltip quality extension exactly once");
             s.check(lines.contains(EXTRA),"Chat HUD combines Noamm and Fabric tooltip additions");
-            s.check(s.mc.screen==chat&&s.mc.player.containerMenu==actualMenu,"tooltip compatibility never opens or swaps the active screen or menu");
+            s.check(s.mc.gui.screen()==chat&&s.mc.player.containerMenu==actualMenu,"tooltip compatibility never opens or swaps the active screen or menu");
             set.invoke(setting,false);state=new GuiRenderState();chat.extractRenderStateWithTooltipAndSubtitles(new GuiGraphicsExtractor(s.mc,state,x,y),x,y,0);
             s.check(text(state).stream().noneMatch(t->t.contains("Quality Bonus:")),"Chat HUD respects disabled Noamm tooltip option");
         }finally{

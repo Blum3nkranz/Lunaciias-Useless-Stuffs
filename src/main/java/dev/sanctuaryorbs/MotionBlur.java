@@ -1,7 +1,7 @@
 package dev.sanctuaryorbs;
 
 import java.util.Optional;
-import java.util.OptionalInt;
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.*;
 import com.mojang.blaze3d.shaders.UniformType;
@@ -24,11 +24,10 @@ public final class MotionBlur {
     private static boolean seeded;
     private static long lastFrame;
     public static void init(){
-        pipeline=RenderPipelines.register(RenderPipeline.builder().withLocation(OrbHudClient.id("pipeline/motion_blur"))
+        pipeline=RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET).withLocation(OrbHudClient.id("pipeline/motion_blur"))
             .withVertexShader("core/screenquad").withFragmentShader(OrbHudClient.id("core/motion_blur"))
-            .withSampler("InSampler").withSampler("HistorySampler").withUniform("BlurSettings",UniformType.UNIFORM_BUFFER)
-            .withVertexFormat(DefaultVertexFormat.EMPTY,VertexFormat.Mode.TRIANGLES).withCull(false)
-            .withDepthStencilState(Optional.empty()).withColorTargetState(ColorTargetState.DEFAULT).build());
+            .withBindGroupLayout(BindGroupLayout.builder().withSampler("InSampler").withSampler("HistorySampler").withUniform("BlurSettings",UniformType.UNIFORM_BUFFER).build())
+            .withCull(false).withDepthStencilState(Optional.empty()).withColorTargetState(ColorTargetState.DEFAULT).build());
     }
     public static void reset(){
         if(history!=null)history.destroyBuffers();if(scratch!=null)scratch.destroyBuffers();if(uniform!=null)uniform.close();
@@ -40,14 +39,16 @@ public final class MotionBlur {
         if(world!=mc.level){reset();world=mc.level;}
         // Menus pause the history, but do not repeatedly destroy/reallocate full-resolution targets.
         // Reseed before the next blend so menu pixels and an old world frame can never ghost.
-        if(!renderLevel||mc.screen!=null||mc.getOverlay()!=null){seeded=false;lastFrame=0;return;}
-        apply(mc.getMainRenderTarget(),config.motionBlur.factor());
+        if(!renderLevel||mc.gui.screen()!=null||mc.gui.overlay()!=null){seeded=false;lastFrame=0;return;}
+        apply(mc.gameRenderer.mainRenderTarget(),config.motionBlur.factor());
     }
     static void apply(RenderTarget target,float factor){
         long now=System.nanoTime();
         if(history==null||history.width!=target.width||history.height!=target.height){
-            var currentWorld=world;reset();world=currentWorld;history=new TextureTarget("LUS blur history",target.width,target.height,false);
-            scratch=new TextureTarget("LUS blur blend",target.width,target.height,false);
+            var currentWorld=world;reset();world=currentWorld;
+            var format=target.getColorTexture()!=null?target.getColorTexture().getFormat():GpuFormat.RGBA8_UNORM;
+            history=new TextureTarget("LUS blur history",target.width,target.height,false,format);
+            scratch=new TextureTarget("LUS blur blend",target.width,target.height,false,format);
             uniform=RenderSystem.getDevice().createBuffer(()->"LUS blur strength",GpuBuffer.USAGE_UNIFORM|GpuBuffer.USAGE_COPY_DST,16);
         }
         if(now-lastFrame>500_000_000L)seeded=false;lastFrame=now;
@@ -60,10 +61,10 @@ public final class MotionBlur {
         try(var stack=MemoryStack.stackPush()){
             var data=stack.calloc(16);data.putFloat(0,factor);encoder.writeToBuffer(uniform.slice(),data);
         }
-        try(var pass=encoder.createRenderPass(()->"LUS motion blur",scratch.getColorTextureView(),OptionalInt.empty())){
-            pass.setPipeline(pipeline);var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        try(var pass=encoder.createRenderPass(()->"LUS motion blur",scratch.getColorTextureView(),Optional.empty())){
+            pass.setPipeline(pipeline);RenderSystem.bindDefaultUniforms(pass);var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
             pass.bindTexture("InSampler",target.getColorTextureView(),sampler);pass.bindTexture("HistorySampler",history.getColorTextureView(),sampler);
-            pass.setUniform("BlurSettings",uniform);pass.draw(0,3);
+            pass.setUniform("BlurSettings",uniform);pass.draw(3,1,0,0);
         }
         encoder.copyTextureToTexture(scratch.getColorTexture(),target.getColorTexture(),0,0,0,0,0,target.width,target.height);
         var old=history;history=scratch;scratch=old;

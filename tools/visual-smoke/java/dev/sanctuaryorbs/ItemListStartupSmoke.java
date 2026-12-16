@@ -16,7 +16,7 @@ final class ItemListStartupSmoke {
         waitFor(s,()->ItemListFeature.data()!=null&&!ItemListFeature.busy(),"startup catalogue conversion");
         s.steps.add(()->{s.check(ItemListFeature.config.enabled&&!ItemListFeature.config.collapseVariants,"startup uses persisted enabled/uncollapsed settings without toggles");s.check(ItemListFeature.provider()==ItemListFeature.Provider.LUS,"startup registers the LUS data provider");});
         waitForEntries(s);
-        s.steps.add(()->{s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));});
+        s.steps.add(()->{s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(s.mc.player));});
         s.steps.add(()->me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField().setText("Aspect of the End"));
         waitForSearch(s);
         s.steps.add(()->{verify(s);s.shot("item-list-startup-uncollapsed");});
@@ -26,7 +26,7 @@ final class ItemListStartupSmoke {
         waitForSearch(s);
         s.steps.add(()->{verify(s);s.check(!ItemListFeature.config.collapseVariants,"latest collapse request survives in-flight reload");});
         s.steps.add(()->s.reload=s.mc.reloadResourcePacks());
-        s.waitUntil(()->s.reload.isDone()&&s.mc.getOverlay()==null);
+        s.waitUntil(()->s.reload.isDone()&&s.mc.gui.overlay()==null);
         waitForEntries(s);
         waitForSearch(s);
         s.steps.add(()->{verify(s);verifyPendingRegistration(s);});

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 final class GreenhouseSmoke {
     private static GreenhouseScreen page;
     static void enqueue(VisualSmoke s){
-        s.steps.add(()->{Files.createDirectories(s.out);OrbHudClient.config=new OrbConfig();OrbHudClient.config.language=UiLanguage.ZH_CN;s.mc.options.guiScale().set(2);s.mc.resizeGui();page=new GreenhouseScreen(new TitleScreen());s.mc.setScreen(page);});
+        s.steps.add(()->{Files.createDirectories(s.out);OrbHudClient.config=new OrbConfig();OrbHudClient.config.language=UiLanguage.ZH_CN;s.mc.options.guiScale().set(2);s.mc.resizeGui();page=new GreenhouseScreen(new TitleScreen());s.mc.gui.setScreen(page);});
         s.steps.add(()->{
             s.check(GreenhouseCatalog.crops().size()==57,"native catalog loads without a JavaScript runtime");
             page.preset=new GreenhousePreset();var p=page.preset;
@@ -37,32 +37,32 @@ final class GreenhouseSmoke {
         });
         s.steps.add(()->{for(int i=0;i<6;i++)page.mouseScrolled(page.width-30,110,0,-1);});
         s.steps.add(()->s.shot("greenhouse-palette"));
-        s.steps.add(()->{page.save();s.mc.setScreen(new GreenhousePresetsScreen(page));});
+        s.steps.add(()->{page.save();s.mc.gui.setScreen(new GreenhousePresetsScreen(page));});
         s.steps.add(()->{
-            var screen=s.mc.screen;var name=(UiTheme.RoundedEditBox)VisualSmoke.field(screen,"name");name.setValue("预设 · Moonflower");click(screen,"另存为");
+            var screen=s.mc.gui.screen();var name=(UiTheme.RoundedEditBox)VisualSmoke.field(screen,"name");name.setValue("预设 · Moonflower");click(screen,"另存为");
             String saved=page.library.active;name.setValue("空白布局");click(screen,"新建空白");s.check(page.preset.inputs.isEmpty(),"new preset starts empty");
             page.switchPreset(saved);s.check(page.preset.at(0,0)!=null,"switch restores saved crops");
-            s.mc.setScreen(new GreenhousePresetsScreen(page));name=(UiTheme.RoundedEditBox)VisualSmoke.field(s.mc.screen,"name");name.setValue("Moonflower 布局");click(s.mc.screen,"重命名");
+            s.mc.gui.setScreen(new GreenhousePresetsScreen(page));name=(UiTheme.RoundedEditBox)VisualSmoke.field(s.mc.gui.screen(),"name");name.setValue("Moonflower 布局");click(s.mc.gui.screen(),"重命名");
             s.check(page.preset.name.equals("Moonflower 布局"),"rename updates active preset");
             var reloaded=GreenhouseLibrary.open(GreenhouseStore.directory());s.check(reloaded.current().name.equals("Moonflower 布局"),"named active preset survives a disk reload");
         });
         s.steps.add(()->s.shot("greenhouse-presets"));
-        s.steps.add(()->{s.mc.screen.onClose();s.check(s.mc.screen==page,"preset library returns to original editor");});
-        s.steps.add(()->{page.onClose();s.check(s.mc.screen instanceof TitleScreen,"planner returns to parent");s.mc.createWorldOpenFlows().createFreshLevel("lus-greenhouse-"+System.currentTimeMillis(),new net.minecraft.world.level.LevelSettings("LUS greenhouse fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createFlatWorldDimensions,new TitleScreen());});
-        s.waitUntil(()->s.mc.level!=null&&s.mc.player!=null&&s.mc.screen==null&&s.mc.getOverlay()==null);
+        s.steps.add(()->{s.mc.gui.screen().onClose();s.check(s.mc.gui.screen()==page,"preset library returns to original editor");});
+        s.steps.add(()->{page.onClose();s.check(s.mc.gui.screen() instanceof TitleScreen,"planner returns to parent");s.mc.createWorldOpenFlows().createFreshLevel("lus-greenhouse-"+System.currentTimeMillis(),new net.minecraft.world.level.LevelSettings("LUS greenhouse fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createTestWorldDimensions,new TitleScreen());});
+        s.waitUntil(()->s.mc.level!=null&&s.mc.player!=null&&s.mc.gui.screen()==null&&s.mc.gui.overlay()==null);
         s.steps.add(()->{
             var dispatcher=net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher();var root=dispatcher.getRoot().getChild("lus");
             s.check(root.getChild("toggle")==null&&root.getChild("preview")==null,"removed toggle and preview commands");
             s.check(dispatcher.getRoot().getChild("orbhud").getRedirect()==root,"legacy alias shares the updated command tree");
             dispatcher.execute("lus esp",null);
         });
-        s.steps.add(()->{s.check(s.mc.screen instanceof LusScreen&&VisualSmoke.field(s.mc.screen,"section").equals("esp"),"lus esp opens ESP settings");net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher().execute("lus greenhouse",null);});
-        s.steps.add(()->{s.check(s.mc.screen instanceof GreenhouseScreen,"lus greenhouse opens greenhouse");s.mc.screen.onClose();net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher().execute("lus gh",null);});
-        s.steps.add(()->{s.check(s.mc.screen instanceof GreenhouseScreen,"lus gh opens greenhouse");s.mc.screen.onClose();
+        s.steps.add(()->{s.check(s.mc.gui.screen() instanceof LusScreen&&VisualSmoke.field(s.mc.gui.screen(),"section").equals("esp"),"lus esp opens ESP settings");net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher().execute("lus greenhouse",null);});
+        s.steps.add(()->{s.check(s.mc.gui.screen() instanceof GreenhouseScreen,"lus greenhouse opens greenhouse");s.mc.gui.screen().onClose();net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher().execute("lus gh",null);});
+        s.steps.add(()->{s.check(s.mc.gui.screen() instanceof GreenhouseScreen,"lus gh opens greenhouse");s.mc.gui.screen().onClose();
             var key=net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse");key.setKey(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(71));net.minecraft.client.KeyMapping.resetMapping();
             net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(71));
         });
-        s.steps.add(()->{s.check(s.mc.screen instanceof GreenhouseScreen,"greenhouse shortcut opens the editor in game");s.mc.screen.onClose();
+        s.steps.add(()->{s.check(s.mc.gui.screen() instanceof GreenhouseScreen,"greenhouse shortcut opens the editor in game");s.mc.gui.screen().onClose();
             net.minecraft.client.KeyMapping.get("key.sanctuary_orbs.greenhouse").setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);net.minecraft.client.KeyMapping.resetMapping();s.mc.options.save();
         });
         s.steps.add(()->{
@@ -71,7 +71,7 @@ final class GreenhouseSmoke {
             s.mc.level.setBlock(origin.offset(0,1,0),net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState(),3);
             s.mc.level.setBlock(origin.offset(1,1,0),net.minecraft.world.level.block.Blocks.CARROTS.defaultBlockState(),3);
             var p=new GreenhousePreset();for(int c=0;c<3;c++)p.paint(0,c,"wheat",false);p.paint(3,3,"godseed",true);
-            s.mc.hitResult=new net.minecraft.world.phys.BlockHitResult(origin.getCenter(),net.minecraft.core.Direction.UP,origin,false);
+            s.mc.hitResult=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),net.minecraft.core.Direction.UP,origin,false);
             GreenhouseProjection.calibrate(p);var marks=(java.util.List<?>)VisualSmoke.staticField(GreenhouseProjection.class,"marks");
             s.check(marks.size()==4,"world projection has four crop footprints");s.check(((java.util.List<?>)VisualSmoke.staticField(GreenhouseProjection.class,"groundMarks")).size()==12,"projection renders crop footprint ground");
             var color=marks.get(0).getClass().getDeclaredMethod("color");color.setAccessible(true);
@@ -89,8 +89,8 @@ final class GreenhouseSmoke {
             var toggle=LusScreen.class.getDeclaredMethod("toggleable",String.class);toggle.setAccessible(true);s.check(!(boolean)toggle.invoke(null,"greenhouse"),"Greenhouse is a direct page without a fake switch");
             var open=LusScreen.class.getDeclaredMethod("openDirectFeature",String.class);open.setAccessible(true);
             for(var style:ClickGuiConfig.Style.values()){
-                OrbHudClient.config.clickGui.style=style;var parent=new LusScreen("hud",null,false,"");s.mc.setScreen(parent);open.invoke(parent,"greenhouse");s.check(s.mc.screen instanceof GreenhouseScreen,style+" opens native greenhouse page");s.mc.screen.onClose();s.check(s.mc.screen==parent,style+" restores original ClickGUI");
-            }s.mc.setScreen(null);
+                OrbHudClient.config.clickGui.style=style;var parent=new LusScreen("hud",null,false,"");s.mc.gui.setScreen(parent);open.invoke(parent,"greenhouse");s.check(s.mc.gui.screen() instanceof GreenhouseScreen,style+" opens native greenhouse page");s.mc.gui.screen().onClose();s.check(s.mc.gui.screen()==parent,style+" restores original ClickGUI");
+            }s.mc.gui.setScreen(null);
         });
         s.steps.add(()->{s.shot("greenhouse-projection");GreenhouseProjection.stop();s.check(((java.util.List<?>)VisualSmoke.staticField(GreenhouseProjection.class,"marks")).isEmpty(),"stop clears projection only");s.mc.disconnectFromWorld(net.minecraft.network.chat.Component.empty());});
         s.steps.add(()->{Files.writeString(s.out.resolve("greenhouse-result.txt"),"PASS "+s.checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+s.checks);s.mc.stop();});

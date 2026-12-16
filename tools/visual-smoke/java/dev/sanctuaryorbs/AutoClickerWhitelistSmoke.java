@@ -21,7 +21,7 @@ final class AutoClickerWhitelistSmoke {
             s.check(AutoClicker.heldItem(a).kind().equals("uuid")&&AutoClicker.heldItem(a).label().equals("Test Terminator"),"native item prefers UUID and readable color-stripped name");
             s.check(AutoClicker.heldItem(item(null,"SWORD","Same")).kind().equals("id")&&AutoClicker.heldItem(item(null,null,"Same")).kind().equals("name"),"native item falls back to ID then display name");
             OrbHudClient.config=new OrbConfig();var c=OrbHudClient.config.leftClicker;c.enabled=c.toggleMode=c.whitelistEnabled=true;c.minCps=c.maxCps=12;c.addItem(AutoClicker.heldItem(a));
-            s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;AutoExperiments.reset();InventorySearch.reset();AutoClicker.reset();
+            s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;AutoExperiments.reset();InventorySearch.reset();AutoClicker.reset();
             spy.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
             s.mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(net.minecraft.world.phys.Vec3.ZERO,net.minecraft.core.Direction.UP,net.minecraft.core.BlockPos.ZERO);
             s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,b);s.mc.player.tickCount++;s.mc.missTime=7;
@@ -37,7 +37,7 @@ final class AutoClickerWhitelistSmoke {
             s.check(AutoClicker.suppresses(0)&&!AutoClicker.suppresses(1),"left and right whitelist interception is independent");
 
             var menu=ChestMenu.threeRows(176,s.mc.player.getInventory());menu.getSlot(0).set(new ItemStack(Items.DIAMOND,16));s.mc.player.containerMenu=menu;
-            var screen=new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Whitelist container"));s.mc.setScreen(screen);c.gui=right.gui=true;AutoClicker.reset();
+            var screen=new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Whitelist container"));s.mc.gui.setScreen(screen);c.gui=right.gui=true;AutoClicker.reset();
             var mouse=s.mc.mouseHandler;var xf=mouse.getClass().getDeclaredField("xpos");var yf=mouse.getClass().getDeclaredField("ypos");xf.setAccessible(true);yf.setAccessible(true);double x=xf.getDouble(mouse),y=yf.getDouble(mouse);
             try{
                 var access=(dev.sanctuaryorbs.mixin.ContainerAccess)screen;var slot=menu.getSlot(0);
@@ -50,18 +50,18 @@ final class AutoClickerWhitelistSmoke {
             c.enabled=right.enabled=false;s.mc.player.containerMenu=s.mc.player.inventoryMenu;
             for(var style:ClickGuiConfig.Style.values())for(var language:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))for(String section:List.of("leftclicker","rightclicker")){
                 OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=language;var settings=section.equals("leftclicker")?c:right;settings.whitelist.clear();
-                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,ItemStack.EMPTY);s.mc.setScreen(new LusScreen(section,null,false,""));
+                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,ItemStack.EMPTY);s.mc.gui.setScreen(new LusScreen(section,null,false,""));
                 s.check(!button(s,"clicker.whitelist.add").active,"empty-hand add disabled "+style+" "+language+" "+section);
-                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.setScreen(new LusScreen(section,null,false,""));
+                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.gui.setScreen(new LusScreen(section,null,false,""));
                 press(s,"clicker.whitelist.add");s.check(settings.whitelist.size()==1,"add main-hand entry "+style+" "+language+" "+section);
                 press(s,"clicker.whitelist.add");s.check(settings.whitelist.size()==1,"duplicate identity not added");
                 press(s,"clicker.whitelist.entry");s.check(settings.whitelist.isEmpty(),"remove listed identity");
                 press(s,"clicker.whitelist.add");press(s,"clicker.whitelist.clear");s.check(settings.whitelist.isEmpty(),"clear only this direction's list");
             }
-        }finally{s.mc.player.tickCount=tick;s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,original);s.mc.hitResult=oldHit;s.mc.missTime=0;spy.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.setScreen(null);AutoClicker.reset();OrbHudClient.config=new OrbConfig();}
+        }finally{s.mc.player.tickCount=tick;s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,original);s.mc.hitResult=oldHit;s.mc.missTime=0;spy.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(null);AutoClicker.reset();OrbHudClient.config=new OrbConfig();}
     }
     static AbstractWidget button(VisualSmoke s,String key)throws Exception{
-        Object rows=VisualSmoke.field(s.mc.screen,"rows");if(OrbHudClient.config.clickGui.style==ClickGuiConfig.Style.DROPDOWN)rows=VisualSmoke.field(((List<?>)VisualSmoke.field(s.mc.screen,"windows")).getFirst(),"list");
+        Object rows=VisualSmoke.field(s.mc.gui.screen(),"rows");if(OrbHudClient.config.clickGui.style==ClickGuiConfig.Style.DROPDOWN)rows=VisualSmoke.field(((List<?>)VisualSmoke.field(s.mc.gui.screen(),"windows")).getFirst(),"list");
         for(Object row:((AbstractSelectionList<?>)rows).children())if(VisualSmoke.field(row,"key").equals(key))return (AbstractWidget)((List<?>)VisualSmoke.field(row,"widgets")).getFirst();
         throw new AssertionError("missing control "+key);
     }

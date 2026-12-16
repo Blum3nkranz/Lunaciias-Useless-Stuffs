@@ -38,8 +38,8 @@ public final class ChatHistoryScreen extends Screen {
         button(tr("查询","Search"),right-86,t,86,()->{context=null;page=0;refresh();});
         t+=controlHeight+gap;
         int third=(w-28)/3;
-        button(dateLabel(fromDate,true),left,t,third,()->minecraft.setScreen(new ChatDateScreen(this,text("起始日期","From date"),fromDate,value->{fromDate=value;page=0;})));
-        button(dateLabel(untilDate,false),left+third+gap,t,third,()->minecraft.setScreen(new ChatDateScreen(this,text("结束日期","To date"),untilDate,value->{untilDate=value;page=0;})));
+        button(dateLabel(fromDate,true),left,t,third,()->minecraft.gui.setScreen(new ChatDateScreen(this,text("起始日期","From date"),fromDate,value->{fromDate=value;page=0;})));
+        button(dateLabel(untilDate,false),left+third+gap,t,third,()->minecraft.gui.setScreen(new ChatDateScreen(this,text("结束日期","To date"),untilDate,value->{untilDate=value;page=0;})));
         sourceButton=button(sourceLabel(),left+(third+gap)*2,t,third,()->{sourceIndex=(sourceIndex+1)%SOURCES.length;sourceButton.setMessage(Component.literal(sourceLabel()));page=0;refresh();});
         t+=controlHeight+gap;
         int half=(w-24)/2;
@@ -75,23 +75,23 @@ public final class ChatHistoryScreen extends Screen {
     }
     private void refresh(){
         if(rows==null)return;context=null;int token=++generation;
-        try{var query=filter();status=tr("正在查询…","Searching…");ChatHistory.query(query,page).whenComplete((result,error)->minecraft.execute(()->{if(token!=generation||minecraft.screen!=this)return;if(error!=null){status=tr("查询失败：","Search failed: ")+error.getCause();return;}show(result);status=tr("第 ","Page ")+(page+1)+" · "+messages.size()+tr(" 条 · Ctrl 多选，Shift 连选"," messages · Ctrl select, Shift range");}));}
+        try{var query=filter();status=tr("正在查询…","Searching…");ChatHistory.query(query,page).whenComplete((result,error)->minecraft.execute(()->{if(token!=generation||minecraft.gui.screen()!=this)return;if(error!=null){status=tr("查询失败：","Search failed: ")+error.getCause();return;}show(result);status=tr("第 ","Page ")+(page+1)+" · "+messages.size()+tr(" 条 · Ctrl 多选，Shift 连选"," messages · Ctrl select, Shift range");}));}
         catch(DateTimeException|IllegalArgumentException ex){status=tr("结束日期不得早于开始日期","End date must not precede start date");}
     }
     private void show(List<ChatHistoryStore.Message> values){messages=List.copyOf(values);selected.clear();lastSelected=-1;rows.populate();}
     private List<ChatHistoryStore.Message> selection(){return messages.stream().filter(m->selected.contains(m.id())).sorted(Comparator.comparingLong(ChatHistoryStore.Message::time).thenComparingLong(ChatHistoryStore.Message::id)).toList();}
     private void copy(){var values=selection();if(values.isEmpty()){status=tr("请先选择消息","Select messages first");return;}minecraft.keyboardHandler.setClipboard(ChatHistory.copied(values));status=tr("已复制 ","Copied ")+values.size();}
-    private void favorite(){var values=selection();if(values.isEmpty())return;boolean next=values.stream().anyMatch(m->!m.favorite());int token=generation;ChatHistory.favorite(List.copyOf(selected),next).whenComplete((ok,error)->minecraft.execute(()->{if(minecraft.screen!=this||token!=generation)return;if(error==null)refresh();else status=tr("保存失败：","Save failed: ")+error.getCause();}));}
+    private void favorite(){var values=selection();if(values.isEmpty())return;boolean next=values.stream().anyMatch(m->!m.favorite());int token=generation;ChatHistory.favorite(List.copyOf(selected),next).whenComplete((ok,error)->minecraft.execute(()->{if(minecraft.gui.screen()!=this||token!=generation)return;if(error==null)refresh();else status=tr("保存失败：","Save failed: ")+error.getCause();}));}
     private void context(){
         if(context==null){var values=selection();if(values.isEmpty()){status=tr("请先选择消息","Select a message first");return;}context=values.getFirst();contextRadius=20;}else contextRadius+=20;
-        int token=++generation;ChatHistory.context(context,contextRadius).whenComplete((result,error)->minecraft.execute(()->{if(token!=generation||minecraft.screen!=this)return;if(error==null){show(result);status=tr("前后文 · 再次点击以展开更多","Context · click Context again for more");}else status=tr("查询失败：","Search failed: ")+error.getCause();}));
+        int token=++generation;ChatHistory.context(context,contextRadius).whenComplete((result,error)->minecraft.execute(()->{if(token!=generation||minecraft.gui.screen()!=this)return;if(error==null){show(result);status=tr("前后文 · 再次点击以展开更多","Context · click Context again for more");}else status=tr("查询失败：","Search failed: ")+error.getCause();}));
     }
     private void export(){try{status=tr("正在导出…","Exporting…");ChatHistory.export(filter(),selection()).whenComplete((path,error)->minecraft.execute(()->status=error==null?tr("已导出：","Exported: ")+path:tr("导出失败：","Export failed: ")+error.getCause()));}catch(Exception ex){status=tr("请检查日期","Check dates");}}
     @Override public void tick(){if(debounce>0&&--debounce==0)refresh();if(pauseButton!=null)pauseButton.setMessage(Component.literal(pauseLabel()));}
     @Override public boolean keyPressed(KeyEvent key){if(key.hasControlDown()&&key.key()==67&&!anyInputFocused()){copy();return true;}if(key.hasControlDown()&&key.key()==65&&!anyInputFocused()){messages.forEach(m->selected.add(m.id()));return true;}return super.keyPressed(key);}
     private boolean anyInputFocused(){return List.of(content,account,server).stream().anyMatch(EditBox::isFocused);}
     @Override public void removed(){generation++;ChatHistory.cancelSearch();if(content!=null)draft=new String[]{content.getValue(),"","",account.getValue(),server.getValue()};}
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){NvgUi.begin(g);try{
         NvgUi.rounded(g,0,0,width,height,0,0xd0080a0f);NativeUi.panel(g,x,y,w,h,false);

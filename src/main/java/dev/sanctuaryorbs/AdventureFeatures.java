@@ -48,7 +48,7 @@ case "corpses"->OrbHudClient.config.corpses.enabled=!OrbHudClient.config.corpses
             // A new location event invalidates again; disconnect clears the packet itself.
             cancel();level=mc.level;generation=AdventureLocation.generation();
         }
-        for(var entry:keys.entrySet())while(entry.getValue().consumeClick())if(mc.screen==null&&mc.player!=null)toggle(entry.getKey());
+        for(var entry:keys.entrySet())while(entry.getValue().consumeClick())if(mc.gui.screen()==null&&mc.player!=null)toggle(entry.getKey());
         FishingHelper.tick(mc);
 // #if CHEAT
 HollowsScanner.tick(mc);

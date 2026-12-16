@@ -36,6 +36,6 @@ final class GreenhousePresetsScreen extends Screen {
         g.fill(0,0,width,height,0xc0080a0f);NativeUi.panel(g,8,6,width-16,height-12,false);g.text(font,getTitle(),name.getX(),20,UiTheme.TEXT,false);
         g.text(font,font.plainSubstrByWidth(status,width-40),20,height-51,UiTheme.MUTED,false);super.extractRenderState(g,mx,my,dt);
     }
-    @Override public void onClose(){try{parent.save();minecraft.setScreen(parent);}catch(Exception e){status=e.getMessage();}}
+    @Override public void onClose(){try{parent.save();minecraft.gui.setScreen(parent);}catch(Exception e){status=e.getMessage();}}
     @Override public boolean isPauseScreen(){return false;}
 }

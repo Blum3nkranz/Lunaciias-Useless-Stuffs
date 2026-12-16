@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 /** Legit discovery requires an on-screen, unobstructed sample of the target. */
 final class TargetVisibility {
     static boolean visible(Minecraft mc,Entity stand){
-        if(mc.level==null||mc.player==null||mc.screen!=null||mc.getOverlay()!=null||stand.level()!=mc.level||!stand.isAlive())return false;
-        var camera=mc.gameRenderer.getMainCamera();
+        if(mc.level==null||mc.player==null||mc.gui.screen()!=null||mc.gui.overlay()!=null||stand.level()!=mc.level||!stand.isAlive())return false;
+        var camera=mc.gameRenderer.mainCamera();
         if(!camera.isInitialized()||camera.entity()==null||camera.entity().level()!=mc.level)return false;
         var frustum=camera.getCullFrustum();
         var box=stand.getBoundingBox();

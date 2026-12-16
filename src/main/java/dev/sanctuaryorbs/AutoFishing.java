@@ -69,7 +69,7 @@ public final class AutoFishing {
         return h!=null&&!h.isRemoved()&&h.level()==mc.level&&h.getPlayerOwner()==mc.player?h:null;
     }
     private static long now(){return System.nanoTime()/1_000_000;}
-    private static boolean canOperate(Minecraft mc){return active&&OrbHudClient.config.fishing.autoFish&&mc.isWindowActive()&&mc.screen==null&&mc.getOverlay()==null&&mc.player!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&rod(mc)&&!AdventureLocation.is("kuudra");}
+    private static boolean canOperate(Minecraft mc){return active&&OrbHudClient.config.fishing.autoFish&&mc.isWindowActive()&&mc.gui.screen()==null&&mc.gui.overlay()==null&&mc.player!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&rod(mc)&&!AdventureLocation.is("kuudra");}
     public static void tick(Minecraft mc){
         var c=OrbHudClient.config.fishing;
         if(!c.enabled||!c.autoFish||mc.level==null||mc.player==null||!OrbHudClient.onSkyblock()){if(active)reset();return;}

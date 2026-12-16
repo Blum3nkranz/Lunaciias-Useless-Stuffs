@@ -26,7 +26,7 @@ final class OptimizationSmoke {
         for(var style:ClickGuiConfig.Style.values()){
             for(String key:List.of("hud.opacity","clickgui.opacity","scoreboard.enabled")){
                 String section=key.startsWith("hud")?"hud":key.startsWith("scoreboard")?"scoreboard":"clickgui";
-                s.steps.add(()->{OrbHudClient.config.clickGui.style=style;s.mc.setScreen(new LusScreen(section,null,false,key));});
+                s.steps.add(()->{OrbHudClient.config.clickGui.style=style;s.mc.gui.setScreen(new LusScreen(section,null,false,key));});
                 s.steps.add(()->{
                     var cfg=OrbHudClient.config.esp;cfg.enabled=true;if(cfg.rules.isEmpty()){var r=new EspConfig.Rule();r.nameContains="Fixture";cfg.rules.add(r);}
                     CustomEsp.invalidate();CustomEsp.tick(s.mc);var matcher=VisualSmoke.staticField(CustomEsp.class,"matcher");
@@ -34,10 +34,10 @@ final class OptimizationSmoke {
                     s.check(VisualSmoke.staticField(CustomEsp.class,"matcher")==matcher,"unrelated "+key+" retains ESP matcher in "+style);
                 });
             }
-            s.steps.add(()->s.mc.setScreen(new LusScreen("esp",OrbHudClient.config.esp.rules.getFirst(),false,"esp.width")));
+            s.steps.add(()->s.mc.gui.setScreen(new LusScreen("esp",OrbHudClient.config.esp.rules.getFirst(),false,"esp.width")));
             s.steps.add(()->{CustomEsp.tick(s.mc);change(widget(s,"esp.width"));s.check(VisualSmoke.staticField(CustomEsp.class,"matcher")==null,"ESP thickness invalidates its own cached style in "+style);});
             for(var language:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US)){
-                s.steps.add(()->{OrbHudClient.config.language=language;s.mc.setScreen(new LusScreen("fishing",null,false,""));});
+                s.steps.add(()->{OrbHudClient.config.language=language;s.mc.gui.setScreen(new LusScreen("fishing",null,false,""));});
                 s.steps.add(()->{
                     var keys=new HashSet<String>();for(Object row:rows(s).children())keys.add((String)VisualSmoke.field(row,"key"));
                     s.check(keys.contains("fishing.hotspots")&&keys.contains("fishing.hotspot_color")&&keys.contains("fishing.auto")==BuildEdition.CHEAT&&!keys.contains("fishing.big_alerts"),"HOTSPOT-only controls "+style+" "+language);
@@ -54,13 +54,13 @@ final class OptimizationSmoke {
             s.check(first==entries.values().iterator().next(),"native notification retains measured text during animation");
             GlobalFonts.reload();render(s,now+70_000_000L);
             s.check(first!=entries.values().iterator().next(),"font reload invalidates native notification layout");
-            NotificationHud.clear();s.mc.setScreen(null);
+            NotificationHud.clear();s.mc.gui.setScreen(null);
         });
     }
     static void render(VisualSmoke s,long now){NotificationHud.render(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),now);}
     static AbstractSelectionList<?> rows(VisualSmoke s)throws Exception{
-        Object rows=VisualSmoke.field(s.mc.screen,"rows");
-        if((boolean)VisualSmoke.field(s.mc.screen,"dropdownLayout"))rows=VisualSmoke.field(((List<?>)VisualSmoke.field(s.mc.screen,"windows")).getFirst(),"list");
+        Object rows=VisualSmoke.field(s.mc.gui.screen(),"rows");
+        if((boolean)VisualSmoke.field(s.mc.gui.screen(),"dropdownLayout"))rows=VisualSmoke.field(((List<?>)VisualSmoke.field(s.mc.gui.screen(),"windows")).getFirst(),"list");
         return (AbstractSelectionList<?>)rows;
     }
     static AbstractWidget widget(VisualSmoke s,String key)throws Exception{

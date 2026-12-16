@@ -21,30 +21,30 @@ public final class VisualSmoke implements ClientModInitializer {
     static Object staticField(Class<?> type,String name)throws Exception{var f=type.getDeclaredField(name);f.setAccessible(true);return f.get(null);}
     void waitUntil(java.util.function.BooleanSupplier ready){steps.add(new Action(){public void run(){if(!ready.getAsBoolean())steps.addFirst(this);}});}
     static Object field(Object o,String name)throws Exception{var f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(o);}
-    void shot(String name){Screenshot.takeScreenshot(mc.getMainRenderTarget(),image->{try(image){int count=0;for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)if((image.getPixel(x,y)&0xffffff)==0xffe5dc)count++;ink.put(name,count);image.writeToFile(out.resolve(name+".png"));}catch(Exception e){throw new RuntimeException(e);}});}
+    void shot(String name){Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{try(image){int count=0;for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)if((image.getPixel(x,y)&0xffffff)==0xffe5dc)count++;ink.put(name,count);image.writeToFile(out.resolve(name+".png"));}catch(Exception e){throw new RuntimeException(e);}});}
     void sample(){Screenshot.takeScreenshot(target,image->{try(image){pixel=image.getPixel(8,8);}});}
     void size(double value){var h=OrbHudClient.config.hudText;h.life=value;h.lifeMax=value;h.mana=value;h.manaMax=value;h.shield=value;h.overflow=value;h.vitality=value;h.vitalityMax=value;h.level=value;h.defense=value;h.reduction=value;}
     @Override public void onInitializeClient(){
-        steps.add(()->{Files.createDirectories(out);OrbHudClient.config=new OrbConfig();OrbHudClient.config.animate=false;mc.options.guiScale().set(2);mc.resizeGui();mc.setScreen(new HudScreen());});
+        steps.add(()->{Files.createDirectories(out);OrbHudClient.config=new OrbConfig();OrbHudClient.config.animate=false;mc.options.guiScale().set(2);mc.resizeGui();mc.gui.setScreen(new HudScreen());});
         for(double size:new double[]{.5,1,2}){steps.add(()->size(size));steps.add(()->shot("hud-"+size));}
         steps.add(()->{System.out.println("HUD_INK "+ink);check(ink.get("hud-2.0")>ink.get("hud-0.5")*2,"HUD actual glyph pixels grow between 50 and 200 percent");});
         for(var style:ClickGuiConfig.Style.values())for(var lang:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))for(String section:List.of("scoreboard","motionblur")){
-            steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=lang;mc.setScreen(new LusScreen(section,null,false,""));});
-            steps.add(()->{AbstractSelectionList<?> rows=(AbstractSelectionList<?>)field(mc.screen,"rows");if(style==ClickGuiConfig.Style.DROPDOWN)rows=(AbstractSelectionList<?>)field(((List<?>)field(mc.screen,"windows")).getFirst(),"list");var keys=new HashSet<String>();for(Object row:rows.children())keys.add((String)field(row,"key"));check(keys.contains(section+".enabled"),section+" controls "+style+" "+lang);
+            steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=lang;mc.gui.setScreen(new LusScreen(section,null,false,""));});
+            steps.add(()->{AbstractSelectionList<?> rows=(AbstractSelectionList<?>)field(mc.gui.screen(),"rows");if(style==ClickGuiConfig.Style.DROPDOWN)rows=(AbstractSelectionList<?>)field(((List<?>)field(mc.gui.screen(),"windows")).getFirst(),"list");var keys=new HashSet<String>();for(Object row:rows.children())keys.add((String)field(row,"key"));check(keys.contains(section+".enabled"),section+" controls "+style+" "+lang);
                 check(keys.stream().noneMatch(k->k.startsWith("notifications.duration.")),"no module duration row "+section+" "+style);
                 if(section.equals("scoreboard"))check(keys.contains("scoreboard.replace_title")&&keys.contains("scoreboard.custom_title"),"title controls "+style+" "+lang);
                 var entry=((List<?>)rows.children()).stream().filter(r->{try{return field(r,"key").equals(section+".enabled");}catch(Exception e){throw new RuntimeException(e);}}).findFirst().orElseThrow();
                 var button=(AbstractWidget)((List<?>)field(entry,"widgets")).getFirst();
                 boolean before=section.equals("scoreboard")?OrbHudClient.config.scoreboard.enabled:OrbHudClient.config.motionBlur.enabled;
                 var event=new net.minecraft.client.input.MouseButtonEvent(button.getX()+button.getWidth()/2d,button.getY()+button.getHeight()/2d,new net.minecraft.client.input.MouseButtonInfo(0,0));
-                mc.screen.mouseClicked(event,false);mc.screen.mouseReleased(event);
+                mc.gui.screen().mouseClicked(event,false);mc.gui.screen().mouseReleased(event);
                 check(before!=(section.equals("scoreboard")?OrbHudClient.config.scoreboard.enabled:OrbHudClient.config.motionBlur.enabled),section+" toggle responds "+style+" "+lang);
                 shot(section+"-"+style+"-"+lang);});
         }
         for(var style:ClickGuiConfig.Style.values()){
-            steps.add(()->{OrbHudClient.config.clickGui.style=style;mc.setScreen(new LusScreen("clickgui",null,false,"notifications.duration.clickgui"));});
+            steps.add(()->{OrbHudClient.config.clickGui.style=style;mc.gui.setScreen(new LusScreen("clickgui",null,false,"notifications.duration.clickgui"));});
             steps.add(()->{
-                AbstractSelectionList<?> rows=(AbstractSelectionList<?>)field(mc.screen,"rows");if(style==ClickGuiConfig.Style.DROPDOWN)rows=(AbstractSelectionList<?>)field(((List<?>)field(mc.screen,"windows")).getFirst(),"list");
+                AbstractSelectionList<?> rows=(AbstractSelectionList<?>)field(mc.gui.screen(),"rows");if(style==ClickGuiConfig.Style.DROPDOWN)rows=(AbstractSelectionList<?>)field(((List<?>)field(mc.gui.screen(),"windows")).getFirst(),"list");
                 var row=((List<?>)rows.children()).stream().filter(r->{try{return field(r,"key").equals("notifications.duration.clickgui");}catch(Exception e){throw new RuntimeException(e);}}).findFirst().orElseThrow();
                 var slider=(AbstractWidget)((List<?>)field(row,"widgets")).getFirst();
                 var set=AbstractSliderButton.class.getDeclaredMethod("setValue",double.class);set.setAccessible(true);set.invoke(slider,3d/59);
@@ -56,15 +56,15 @@ public final class VisualSmoke implements ClientModInitializer {
                 NotificationHud.clear();
             });
         }
-        steps.add(()->{MotionBlur.reset();target=new TextureTarget("LUS GPU test",16,16,false);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xffff0000);MotionBlur.apply(target,.5f);sample();});
-        steps.add(()->{System.out.println("BLUR_SEED "+Integer.toHexString(pixel));check((pixel&0xffffff)==0xff0000,"first frame keeps scene without black smear");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xffff0000);MotionBlur.apply(target,.5f);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xff0000ff);MotionBlur.apply(target,.5f);sample();});
-        steps.add(()->{System.out.println("BLUR_MIX "+Integer.toHexString(pixel));check(Math.abs(((pixel>>16)&255)-128)<=1&&Math.abs((pixel&255)-128)<=1,"GPU blends current blue with previous red at 50 percent");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xff00ff00);MotionBlur.apply(target,.9f);sample();});
-        steps.add(()->{check((pixel&0xffffff)==0x00ff00,"reset discards prior history");target.resize(20,20);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),0xffff0000);MotionBlur.apply(target,.9f);sample();});
+        steps.add(()->{MotionBlur.reset();target=new TextureTarget("LUS GPU test",16,16,false,com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.5f);sample();});
+        steps.add(()->{System.out.println("BLUR_SEED "+Integer.toHexString(pixel));check((pixel&0xffffff)==0xff0000,"first frame keeps scene without black smear");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.5f);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(0,0,1,1));MotionBlur.apply(target,.5f);sample();});
+        steps.add(()->{System.out.println("BLUR_MIX "+Integer.toHexString(pixel));check(Math.abs(((pixel>>16)&255)-128)<=1&&Math.abs((pixel&255)-128)<=1,"GPU blends current blue with previous red at 50 percent");MotionBlur.reset();RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(0,1,0,1));MotionBlur.apply(target,.9f);sample();});
+        steps.add(()->{check((pixel&0xffffff)==0x00ff00,"reset discards prior history");target.resize(20,20);RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(),new org.joml.Vector4f(1,0,0,1));MotionBlur.apply(target,.9f);sample();});
         steps.add(()->{check((pixel&0xffffff)==0xff0000,"resize seeds a fresh history");MotionBlur.reset();target.destroyBuffers();});
         steps.add(()->mc.createWorldOpenFlows().createFreshLevel("lus-visual-"+System.currentTimeMillis(),
             new net.minecraft.world.level.LevelSettings("LUS visual fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),
-            new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createFlatWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen()));
-        waitUntil(()->mc.level!=null&&mc.player!=null&&mc.screen==null&&mc.getOverlay()==null);
+            new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createTestWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen()));
+        waitUntil(()->mc.level!=null&&mc.player!=null&&mc.gui.screen()==null&&mc.gui.overlay()==null);
         steps.add(()->{
             var board=mc.level.getScoreboard();objective=board.addObjective("lus_fixture",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,Component.literal("§e§lSKY§fBLOCK"),net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,net.minecraft.network.chat.numbers.BlankFormat.INSTANCE);
             String[] lines={"", "§710/15/26\u00a0§8m127DA"," ","Late Spring 27th","11:40am","Your Island","  ","Purse: 1,224,919.007","Bits: 4,981","   ","§eＷＷＷ．ＨＹＰＩＸＥＬ．ＮＥＴ", ""};
@@ -101,11 +101,11 @@ public final class VisualSmoke implements ClientModInitializer {
             config.hideDate=config.hideServerId=config.replaceIp=config.replaceTitle=true;FontSizing.activate(1,1);
             OrbHudClient.config.motionBlur.enabled=true;
         });
-        steps.add(()->{shot("world-scoreboard-blur");check(staticField(MotionBlur.class,"history")!=null&&(boolean)staticField(MotionBlur.class,"seeded"),"world render hook accumulates blur before HUD");mc.setScreen(new LusScreen("motionblur",null,false,""));});
-        steps.add(()->{check(staticField(MotionBlur.class,"history")!=null&&!(boolean)staticField(MotionBlur.class,"seeded"),"opening GUI retains buffers and invalidates old history");mc.setScreen(null);});
+        steps.add(()->{shot("world-scoreboard-blur");check(staticField(MotionBlur.class,"history")!=null&&(boolean)staticField(MotionBlur.class,"seeded"),"world render hook accumulates blur before HUD");mc.gui.setScreen(new LusScreen("motionblur",null,false,""));});
+        steps.add(()->{check(staticField(MotionBlur.class,"history")!=null&&!(boolean)staticField(MotionBlur.class,"seeded"),"opening GUI retains buffers and invalidates old history");mc.gui.setScreen(null);});
         steps.add(()->{check(staticField(MotionBlur.class,"history")!=null,"closing GUI starts fresh history");OrbHudClient.config.motionBlur.strength=0;});
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"zero strength frees GPU targets");OrbHudClient.config.motionBlur.strength=75;reload=mc.reloadResourcePacks();});
-        waitUntil(()->reload.isDone()&&mc.getOverlay()==null);
+        waitUntil(()->reload.isDone()&&mc.gui.overlay()==null);
         steps.add(()->{check(staticField(MotionBlur.class,"history")!=null,"motion blur resumes after resource reload");OrbHudClient.config.motionBlur.enabled=false;});
         steps.add(()->check(staticField(MotionBlur.class,"history")==null,"disabling module frees GPU targets"));
         HudMoveSmoke.enqueue(this);
@@ -115,8 +115,8 @@ public final class VisualSmoke implements ClientModInitializer {
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"disconnect has no retained history");Files.writeString(out.resolve("result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         if(Boolean.getBoolean("lus.smoke.containersOnly")||Boolean.getBoolean("lus.smoke.libraryOnly")||Boolean.getBoolean("lus.smoke.itemListOnly")||Boolean.getBoolean("lus.smoke.startupItemList")){
             steps.clear();
-            steps.add(()->{Files.createDirectories(out);OrbHudClient.config=new OrbConfig();mc.options.guiScale().set(2);mc.resizeGui();mc.createWorldOpenFlows().createFreshLevel("lus-containers-"+System.currentTimeMillis(),new net.minecraft.world.level.LevelSettings("LUS container fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createFlatWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen());});
-            waitUntil(()->mc.level!=null&&mc.player!=null&&mc.screen==null&&mc.getOverlay()==null);
+            steps.add(()->{Files.createDirectories(out);OrbHudClient.config=new OrbConfig();mc.options.guiScale().set(2);mc.resizeGui();mc.createWorldOpenFlows().createFreshLevel("lus-containers-"+System.currentTimeMillis(),new net.minecraft.world.level.LevelSettings("LUS container fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createTestWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen());});
+            waitUntil(()->mc.level!=null&&mc.player!=null&&mc.gui.screen()==null&&mc.gui.overlay()==null);
             steps.add(()->{var board=mc.level.getScoreboard();var objective=board.addObjective("lus_fixture",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,Component.literal("SKYBLOCK"),net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,net.minecraft.network.chat.numbers.BlankFormat.INSTANCE);board.setDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR,objective);mc.player.getInventory().setItem(9,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND,12));});
             if(Boolean.getBoolean("lus.smoke.startupItemList")){
                 ItemListStartupSmoke.enqueue(this);
@@ -129,12 +129,12 @@ public final class VisualSmoke implements ClientModInitializer {
             steps.add(()->{Files.writeString(out.resolve("container-result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         }
         if(Boolean.getBoolean("lus.smoke.greenhouseOnly")){steps.clear();GreenhouseSmoke.enqueue(this);}
-        ClientTickEvents.END_CLIENT_TICK.register(client->{mc=client;if(mc.getOverlay()!=null||++ticks%12!=0)return;try{if(!steps.isEmpty())steps.remove().run();}catch(Throwable e){System.err.println("LUS_VISUAL_SMOKE_FAILED");e.printStackTrace();mc.stop();}});
+        ClientTickEvents.END_CLIENT_TICK.register(client->{mc=client;if(mc.gui.overlay()!=null||++ticks%12!=0)return;try{if(!steps.isEmpty())steps.remove().run();}catch(Throwable e){System.err.println("LUS_VISUAL_SMOKE_FAILED");e.printStackTrace();mc.stop();}});
     }
     Map<String,Integer> sidebarText()throws Exception{
         var state=new net.minecraft.client.renderer.state.gui.GuiRenderState();var g=new GuiGraphicsExtractor(mc,state,0,0);
-        var method=net.minecraft.client.gui.Gui.class.getDeclaredMethod("displayScoreboardSidebar",GuiGraphicsExtractor.class,net.minecraft.world.scores.Objective.class);method.setAccessible(true);method.invoke(mc.gui,g,objective);
-        var texts=new LinkedHashMap<String,Integer>();colors.clear();state.forEachText(t->{var b=new StringBuilder();var glyphColors=new ArrayList<Integer>();t.text.accept((i,style,cp)->{if(Character.getType(cp)!=Character.FORMAT){b.appendCodePoint(cp);glyphColors.add(style.getColor()==null?0xffffff:style.getColor().getValue());}return true;});texts.put(b.toString(),t.y);colors.put(b.toString(),glyphColors);});
+        var method=net.minecraft.client.gui.Hud.class.getDeclaredMethod("displayScoreboardSidebar",GuiGraphicsExtractor.class,net.minecraft.world.scores.Objective.class);method.setAccessible(true);method.invoke(mc.gui.hud,g,objective);
+        var texts=new LinkedHashMap<String,Integer>();colors.clear();state.forEachText(t->{try{var b=new StringBuilder();var glyphColors=new ArrayList<Integer>();((net.minecraft.util.FormattedCharSequence)field(t,"text")).accept((i,style,cp)->{if(Character.getType(cp)!=Character.FORMAT){b.appendCodePoint(cp);glyphColors.add(style.getColor()==null?0xffffff:style.getColor().getValue());}return true;});texts.put(b.toString(),(int)field(t,"y"));colors.put(b.toString(),glyphColors);}catch(Exception e){throw new RuntimeException(e);}});
         return texts;
     }
     static final class HudScreen extends Screen{

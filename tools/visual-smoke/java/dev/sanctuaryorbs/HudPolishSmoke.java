@@ -27,7 +27,7 @@ final class HudPolishSmoke {
             s.check(hidden[0]==9,"zero overall opacity skips inventory and gear models only");
             s.check(UiOpacity.itemTint()==-1,"opacity scope restored before unrelated HUDs");
             c.inventoryHud.equipment=c.inventoryHud.replaceHotbar=false;c.inventoryHud.inventoryOpacity=0;c.inventoryHud.inventoryScale=1;
-            c.hudPositions.resetAll();prepareOversized();s.mc.setScreen(new OpacityScreen());
+            c.hudPositions.resetAll();prepareOversized();s.mc.gui.setScreen(new OpacityScreen());
         });
         for(double alpha:new double[]{1,.5,0}){
             s.steps.add(()->OrbHudClient.config.inventoryHud.inventoryOverallOpacity=alpha);
@@ -37,7 +37,7 @@ final class HudPolishSmoke {
         s.steps.add(()->{
             checkBlend(samples,"native item atlas");checkBlend(oversizedSamples,"oversized model PIP");
             var c=OrbHudClient.config;c.inventoryHud.inventoryOpacity=.6;c.inventoryHud.inventoryOverallOpacity=1;c.inventoryHud.equipment=true;c.inventoryHud.replaceHotbar=true;
-            c.animate=false;c.orbBorderWidth=5;s.mc.setScreen(new ThemeScreen());
+            c.animate=false;c.orbBorderWidth=5;s.mc.gui.setScreen(new ThemeScreen());
         });
         s.steps.add(()->{rimBefore=texturePixels();s.shot("hud-themed-xp-flow-before");});
         s.steps.add(()->{
@@ -47,7 +47,7 @@ final class HudPolishSmoke {
                 if(rimBefore[y*640+x]!=after[y*640+x]){if(r2>=37*37&&r2<42*42)rim++;else if(r2<37*37)liquid++;}
             }
             s.check(rim>40&&liquid==0,"native uploaded texture flows along rim with liquid animation disabled");
-            s.shot("hud-themed-xp-flow-after");s.mc.setScreen(null);
+            s.shot("hud-themed-xp-flow-after");s.mc.gui.setScreen(null);
         });
     }
     private void checkBlend(Map<Double,int[]> data,String label){
@@ -74,7 +74,7 @@ final class HudPolishSmoke {
     }
     private GuiRenderState extractInventory(){var state=new GuiRenderState();InventoryHudRenderer.render(new GuiGraphicsExtractor(s.mc,state,0,0),true);return state;}
     private void capture(double alpha){
-        Screenshot.takeScreenshot(s.mc.getMainRenderTarget(),image->{try(image){
+        Screenshot.takeScreenshot(s.mc.gameRenderer.mainRenderTarget(),image->{try(image){
             var r=HudLayout.resolve(OrbHudClient.config,s.mc.getWindow().getGuiScaledWidth(),s.mc.getWindow().getGuiScaledHeight()).bounds(HudComponent.INVENTORY);
             double scale=(double)image.getWidth()/s.mc.getWindow().getGuiScaledWidth();
             int x=(int)Math.round((r.x()+3)*scale),y=(int)Math.round((r.y()+3)*scale),size=(int)Math.round(16*scale);int[] pixels=new int[size*size];

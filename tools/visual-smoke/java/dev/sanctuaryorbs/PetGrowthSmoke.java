@@ -52,7 +52,7 @@ final class PetGrowthSmoke {
         Object previousData=dataField.get(null);
         var xpField=field(EquipmentPetCache.class,"petXp");Object previousXp=xpField.get(null);
         var previousConfig=OrbHudClient.config;boolean previousPreview=OrbHudClient.preview;
-        var previousMenu=s.mc.player.containerMenu;var previousScreen=s.mc.screen;var previousMode=s.mc.gameMode;
+        var previousMenu=s.mc.player.containerMenu;var previousScreen=s.mc.gui.screen();var previousMode=s.mc.gameMode;
         var serverDataField=field(net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl.class,"serverData");
         Object previousServerData=serverDataField.get(s.mc.getConnection());
         var mouse=s.mc.mouseHandler;var mouseX=field(mouse.getClass(),"xpos");var mouseY=field(mouse.getClass(),"ypos");
@@ -64,10 +64,10 @@ final class PetGrowthSmoke {
             OrbHudClient.config=new OrbConfig();OrbHudClient.preview=true;
             var c=OrbHudClient.config;c.language=UiLanguage.EN_US;c.inventoryHud.enabled=c.inventoryHud.equipment=c.inventoryHud.replaceHotbar=true;
             s.mc.player.containerMenu=s.mc.player.inventoryMenu;
-            s.mc.setScreen(new ChatScreen("",false));
-            int width=s.mc.screen.width,height=s.mc.screen.height;
+            s.mc.gui.setScreen(new ChatScreen("",false));
+            int width=s.mc.gui.screen().width,height=s.mc.gui.screen().height;
             List<ItemStack> equipment=new ArrayList<>();
-            for(int i=0;i<54;i++)equipment.add(new ItemStack(Items.BLACK_STAINED_GLASS_PANE));
+            for(int i=0;i<54;i++)equipment.add(new ItemStack(Items.STAINED_GLASS_PANE.black()));
             Item[] items={Items.DIAMOND,Items.LEATHER,Items.GOLD_INGOT,Items.IRON_INGOT};
             for(int i=0;i<4;i++)equipment.set(new int[]{10,19,28,37}[i],new ItemStack(items[i]));
             EquipmentPetCache.observeMenu("Stats & Equipment",equipment);
@@ -98,8 +98,8 @@ final class PetGrowthSmoke {
             c.inventoryHud.petLevel=true;
 
             var frame=layout.petProgressBounds();
-            var left=tooltip(s,s.mc.screen,frame.x()+frame.width()*.25,frame.y()+frame.height()*.5);
-            var right=tooltip(s,s.mc.screen,frame.x()+frame.width()*.75,frame.y()+frame.height()*.5);
+            var left=tooltip(s,s.mc.gui.screen(),frame.x()+frame.width()*.25,frame.y()+frame.height()*.5);
+            var right=tooltip(s,s.mc.gui.screen(),frame.x()+frame.width()*.75,frame.y()+frame.height()*.5);
             s.check(has(left,"pet.hud.current")&&!has(left,"pet.hud.total"),"real ChatScreen left track shows current-level XP tooltip");
             s.check(has(right,"pet.hud.total")&&has(right,"pet.hud.remaining")&&right.stream().anyMatch(t->t.contains("1,000")),"real ChatScreen right track shows cached exact total and remaining XP");
             s.check(has(left,"pet.hud.cached")&&has(right,"pet.hud.cached"),"both progress tooltips identify the cached observation source");
@@ -108,7 +108,7 @@ final class PetGrowthSmoke {
             var cachedPet=EquipmentPetCache.pet();var originalTag=cachedPet.get(DataComponents.CUSTOM_DATA);
             observeXp.invoke(null,List.of("Pet:","[Lvl 3] Growth Sheep","42/800 XP (5.25%)"),s.mc);
             s.check(PetGrowthHud.fromTab()&&PetGrowthHud.state().level()==3&&PetGrowthHud.state().totalXp()==1432,"complete matching Pet widget updates native display without guessing skill XP");
-            s.check(has(tooltip(s,s.mc.screen,frame.x()+frame.width()*.75,frame.y()+10),"pet.hud.tab"),"live Tab tooltip identifies displayed precision");
+            s.check(has(tooltip(s,s.mc.gui.screen(),frame.x()+frame.width()*.75,frame.y()+10),"pet.hud.tab"),"live Tab tooltip identifies displayed precision");
             s.check(EquipmentPetCache.pet()==cachedPet&&EquipmentPetCache.pet().get(DataComponents.CUSTOM_DATA)==originalTag,"Tab display update preserves the original persistent Pet NBT");
             observeXp.invoke(null,List.of("Skills:","[Lvl 3] Growth Sheep","42/800 XP (5.25%)"),s.mc);
             s.check(!PetGrowthHud.fromTab()&&PetGrowthHud.state().totalXp()==1000,"unrelated skill rows never supply Pet XP");
@@ -119,7 +119,7 @@ final class PetGrowthSmoke {
             if(!registered){registered=true;net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack,context,flags,lines)->{
                 if(stack.is(Items.PLAYER_HEAD)&&stack.getHoverName().getString().contains("Growth Sheep"))lines.add(Component.literal(EXTRA));
             });}
-            var iconTooltip=tooltip(s,s.mc.screen,slotX(gear,8)+5,gear.y()+8*gear.width()/182);
+            var iconTooltip=tooltip(s,s.mc.gui.screen(),slotX(gear,8)+5,gear.y()+8*gear.width()/182);
             s.check(join(iconTooltip).contains(EXTRA),"ninth-slot Pet ChatScreen tooltip retains third-party Fabric additions");
             s.check(EquipmentPetCache.pet().get(DataComponents.PROFILE)!=null&&EquipmentPetCache.pet().get(DataComponents.LORE).lines().size()==2,"reordered Pet preserves its original head profile and lore");
             rarityCoordinates(s,gear);
@@ -130,7 +130,7 @@ final class PetGrowthSmoke {
                 gear=layout.bounds(HudComponent.EQUIPMENT);
                 s.check(hover(gear,8,width,height).item()==EquipmentPetCache.pet(),"scaled Pet hitbox remains aligned at "+scale);
                 frame=layout.petProgressBounds();
-                s.check(has(tooltip(s,s.mc.screen,frame.x()+frame.width()*.75,frame.y()+frame.height()*.5),"pet.hud.total"),"scaled attached total-XP tooltip stays aligned at "+scale);
+                s.check(has(tooltip(s,s.mc.gui.screen(),frame.x()+frame.width()*.75,frame.y()+frame.height()*.5),"pet.hud.total"),"scaled attached total-XP tooltip stays aligned at "+scale);
             }
             c.inventoryHud.inventoryScale=1;
             c.hudPositions.place(HudComponent.INVENTORY,new HudLayout.Rect(17,25,182,62),width,height);
@@ -160,10 +160,10 @@ final class PetGrowthSmoke {
             s.check(!PetGrowthHud.state().known()&&!PetGrowthHud.noPet(),"missing petInfo XP stays unknown rather than fabricating zero XP");
             frame=InventoryHudRenderer.layout(c,width,height).petProgressBounds();
             s.check(frame!=null,"unknown Pet level is not incorrectly hidden as maxed");
-            s.check(has(tooltip(s,s.mc.screen,frame.x()+3,frame.y()+10),"pet.hud.unknown"),"unknown Pet XP displays its observation guidance");
+            s.check(has(tooltip(s,s.mc.gui.screen(),frame.x()+3,frame.y()+10),"pet.hud.unknown"),"unknown Pet XP displays its observation guidance");
             fixture.noPet();
             s.check(PetGrowthHud.noPet()&&!PetGrowthHud.state().known(),"confirmed no-Pet state differs from missing XP");
-            s.check(has(tooltip(s,s.mc.screen,frame.x()+3,frame.y()+10),"pet.hud.none"),"confirmed empty Pet tooltip is explicit");
+            s.check(has(tooltip(s,s.mc.gui.screen(),frame.x()+3,frame.y()+10),"pet.hud.none"),"confirmed empty Pet tooltip is explicit");
             for(String type:List.of("EAGLE","MONTEZUMA")) {
                 EquipmentPetCache.observeMenu("Pets",List.of(levelOnlyPet(type,100)));
                 s.check(!PetGrowthHud.state().known()&&PetGrowthHud.maxed(),type+" real item level proves its cap without inventing an XP curve");
@@ -186,8 +186,8 @@ final class PetGrowthSmoke {
                     boolean creative=screenKind==1;
                     s.mc.gameMode.setLocalMode(creative?net.minecraft.world.level.GameType.CREATIVE:net.minecraft.world.level.GameType.SURVIVAL);
                     s.mc.player.containerMenu=s.mc.player.inventoryMenu;
-                    s.mc.setScreen(creative?new CreativeModeInventoryScreen(s.mc.player,s.mc.level.enabledFeatures(),false):new InventoryScreen(s.mc.player));
-                    if(screenKind==2){var ordinary=ChestMenu.threeRows(158,s.mc.player.getInventory());s.mc.player.containerMenu=ordinary;s.mc.setScreen(new ContainerScreen(ordinary,s.mc.player.getInventory(),Component.literal("Chest")));}
+                    s.mc.gui.setScreen(creative?new CreativeModeInventoryScreen(s.mc.player,s.mc.level.enabledFeatures(),false):new InventoryScreen(s.mc.player));
+                    if(screenKind==2){var ordinary=ChestMenu.threeRows(158,s.mc.player.getInventory());s.mc.player.containerMenu=ordinary;s.mc.gui.setScreen(new ContainerScreen(ordinary,s.mc.player.getInventory(),Component.literal("Chest")));}
                     var eLayout=InventoryHudRenderer.layout(c,width,height);
                     s.check(!eLayout.enabled(HudComponent.INVENTORY)&&!eLayout.enabled(HudComponent.EQUIPMENT)&&eLayout.petProgressBounds()==null,"native "+(creative?"creative":"survival")+" inventory hides item rows and Pet frame");
                     s.check(hover(beforeInventory.bounds(HudComponent.EQUIPMENT),8,width,height)==null,"hidden equipment has no HUD hover target in native inventory");
@@ -204,7 +204,7 @@ final class PetGrowthSmoke {
                     s.check(itemCount[0]==0,"native inventory extracts no hidden Inventory HUD or equipment models");
                     c.inventoryHud.replaceHotbar=replace;
                 }
-            } finally {s.mc.gameMode.setLocalMode(oldLocalMode);s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.setScreen(new ChatScreen("",false));}
+            } finally {s.mc.gameMode.setLocalMode(oldLocalMode);s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(new ChatScreen("",false));}
             var afterInventory=InventoryHudRenderer.layout(c,width,height);
             s.check(afterInventory.bounds(HudComponent.INVENTORY).equals(beforeInventory.bounds(HudComponent.INVENTORY))&&afterInventory.petProgressBounds().equals(beforeInventory.petProgressBounds()),"closing native inventory restores exact rows and attached Pet frame");
             s.check(c.inventoryHud.enabled&&c.inventoryHud.equipment&&c.inventoryHud.petProgress&&positions.equals(new com.google.gson.Gson().toJson(c.hudPositions)),"temporary inventory hiding preserves toggles and saved positions");
@@ -215,8 +215,8 @@ final class PetGrowthSmoke {
             // libraryOnly runs which do not execute ContainerSmoke first. Never contact a server.
             serverDataField.set(s.mc.getConnection(),new net.minecraft.client.multiplayer.ServerData("Pet Growth fixture","localhost",net.minecraft.client.multiplayer.ServerData.Type.OTHER));
             var menu=ChestMenu.sixRows(141,s.mc.player.getInventory());s.mc.player.containerMenu=menu;
-            s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (1/9)")));
-            var screen=(AbstractContainerScreen<?>)s.mc.screen;
+            s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ender Chest (1/9)")));
+            var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();
             screen.extractRenderState(new GuiGraphicsExtractor(s.mc,new GuiRenderState(),0,0),0,0,0);
             layout=HudLayout.resolve(c,screen.width,screen.height);gear=layout.bounds(HudComponent.EQUIPMENT);frame=layout.petProgressBounds();
             var spy=new ContainerSmoke.InputSpy(s);s.mc.gameMode=spy;menu.setCarried(new ItemStack(Items.EMERALD,7));
@@ -236,7 +236,7 @@ final class PetGrowthSmoke {
             s.mc.gameMode=previousMode;s.mc.player.containerMenu=previousMenu;
             dataField.set(null,previousData);xpField.set(null,previousXp);OrbHudClient.config=previousConfig;OrbHudClient.preview=previousPreview;
             mouseX.setDouble(mouse,savedX);mouseY.setDouble(mouse,savedY);
-            s.mc.setScreen(previousScreen);
+            s.mc.gui.setScreen(previousScreen);
         }
     }
 
@@ -255,7 +255,7 @@ final class PetGrowthSmoke {
             nextSaveField=field(EquipmentPetCache.class,"nextSave");previousNextSave=nextSaveField.getLong(null);
             // The production tick still runs during real screenshots. Keep the temporary data in memory only.
             nextSaveField.setLong(null,Long.MAX_VALUE);
-            previousConfig=OrbHudClient.config;previousPreview=OrbHudClient.preview;previousScreen=s.mc.screen;previousMenu=s.mc.player.containerMenu;
+            previousConfig=OrbHudClient.config;previousPreview=OrbHudClient.preview;previousScreen=s.mc.gui.screen();previousMenu=s.mc.player.containerMenu;
             mouseX=field(s.mc.mouseHandler.getClass(),"xpos");mouseY=field(s.mc.mouseHandler.getClass(),"ypos");
             previousX=mouseX.getDouble(s.mc.mouseHandler);previousY=mouseY.getDouble(s.mc.mouseHandler);
             var fixture=new EquipmentPetData<ItemStack>(ItemStack::matches);
@@ -272,11 +272,11 @@ final class PetGrowthSmoke {
             for(int i=0;i<36;i++){inventory[i]=s.mc.player.getInventory().getItem(i).copy();s.mc.player.getInventory().setItem(i,new ItemStack(entries[i%entries.length],i>8&&i%3==0?16:1));}
             Item[] armorItems={Items.DIAMOND_HELMET,Items.DIAMOND_CHESTPLATE,Items.DIAMOND_LEGGINGS,Items.DIAMOND_BOOTS};
             for(int i=0;i<4;i++){armor[i]=s.mc.player.getItemBySlot(armorSlots[i]).copy();s.mc.player.setItemSlot(armorSlots[i],new ItemStack(armorItems[i]));}
-            s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.setScreen(new ChatScreen("",false));
+            s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(new ChatScreen("",false));
             mouseX.setDouble(s.mc.mouseHandler,4);mouseY.setDouble(s.mc.mouseHandler,4);
         }
         void hover()throws Exception {
-            var screen=s.mc.screen;var frame=HudLayout.resolve(OrbHudClient.config,screen.width,screen.height).petProgressBounds();
+            var screen=s.mc.gui.screen();var frame=HudLayout.resolve(OrbHudClient.config,screen.width,screen.height).petProgressBounds();
             mouseX.setDouble(s.mc.mouseHandler,(frame.x()+frame.width()*.75)*s.mc.getWindow().getScreenWidth()/screen.width);
             mouseY.setDouble(s.mc.mouseHandler,(frame.y()+frame.height()*.5)*s.mc.getWindow().getScreenHeight()/screen.height);
             s.check(PetGrowthHud.state().known()&&PetGrowthHud.state().totalXp()==10_000_000,"multi-frame screenshot retains its passive synthetic Pet observation");
@@ -286,7 +286,7 @@ final class PetGrowthSmoke {
             for(int i=0;i<36;i++)s.mc.player.getInventory().setItem(i,inventory[i]);
             for(int i=0;i<4;i++)s.mc.player.setItemSlot(armorSlots[i],armor[i]);
             OrbHudClient.config=previousConfig;OrbHudClient.preview=previousPreview;s.mc.player.containerMenu=previousMenu;
-            s.mc.setScreen(previousScreen);mouseX.setDouble(s.mc.mouseHandler,previousX);mouseY.setDouble(s.mc.mouseHandler,previousY);
+            s.mc.gui.setScreen(previousScreen);mouseX.setDouble(s.mc.mouseHandler,previousX);mouseY.setDouble(s.mc.mouseHandler,previousY);
         }
     }
 

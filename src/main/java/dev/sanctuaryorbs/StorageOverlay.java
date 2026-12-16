@@ -41,7 +41,7 @@ public final class StorageOverlay {
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("lus-storage");
     public static boolean drawing(){return drawing;}
     public static boolean active(){
-        return owns(Minecraft.getInstance().screen);
+        return owns(Minecraft.getInstance().gui.screen());
     }
     public static boolean owns(net.minecraft.client.gui.screens.Screen candidate){
         if(!(candidate instanceof AbstractContainerScreen<?> screen)||!(screen.getMenu() instanceof ChestMenu menu))return false;
@@ -88,7 +88,7 @@ public final class StorageOverlay {
     }
     public static void screenClosed(){flush();pendingPage=-1;slots.clear();geometryEpoch++;}
     public static void updated(){
-        if(!active())return;selectContext();var screen=(AbstractContainerScreen<?>)Minecraft.getInstance().screen;var menu=(ChestMenu)screen.getMenu();
+        if(!active())return;selectContext();var screen=(AbstractContainerScreen<?>)Minecraft.getInstance().gui.screen();var menu=(ChestMenu)screen.getMenu();
         var next=StoragePage.parse(screen.getTitle().getString(),menu.getRowCount());
         if(!Objects.equals(next,current)||currentId!=menu.containerId)geometryEpoch++;
         current=next;currentId=menu.containerId;
@@ -97,7 +97,7 @@ public final class StorageOverlay {
             // Noamm's overview slots 9..17 are the authoritative Ender Chest unlock indicators.
             for(int index=0;index<9;index++){
                 var stack=menu.getSlot(index+9).getItem();String name=AdventureFeatures.clean(stack.getHoverName().getString());
-                int state=StoragePage.access(name,stack.is(net.minecraft.world.item.Items.RED_STAINED_GLASS_PANE));
+                int state=StoragePage.access(name,stack.is(net.minecraft.world.item.Items.STAINED_GLASS_PANE.red()));
                 if(state!=0&&lockedEnder.get(index)!=(state<0)){lockedEnder.set(index,state<0);dirty=true;geometryEpoch++;}
             }
             if(dirty)flushAt=System.nanoTime()/1_000_000+500;
@@ -166,7 +166,7 @@ public final class StorageOverlay {
         return OrbHudClient.active()&&OrbHudClient.config.storage.hudInteraction&&layout.inventoryAtDefault();
     }
     public static boolean equipmentAt(double x,double y){
-        if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().screen);
+        if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().gui.screen());
         var petFrame=hudLayout.petProgressBounds();
         return hudEquipment&&hudLayout.bounds(HudComponent.EQUIPMENT).contains(x,y)
             ||(hudInventory||hudEquipment)&&petFrame!=null&&petFrame.contains(x,y);
@@ -214,7 +214,7 @@ public final class StorageOverlay {
             pendingPage=entry.getKey();requestAt=System.nanoTime()/1_000_000;Minecraft.getInstance().getConnection().sendCommand(StoragePage.command(pendingPage));return true;
         }return true;
     }
-    public static boolean scroll(double x,double y,double amount){if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().screen);if(!panel.contains(x,y))return false;scroll-=amount*28;return true;}
+    public static boolean scroll(double x,double y,double amount){if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().gui.screen());if(!panel.contains(x,y))return false;scroll-=amount*28;return true;}
     public static boolean slotInteractive(int slot){return active()&&slots.containsKey(slot);}
     public static void render(AbstractContainerScreen<?> screen,GuiGraphicsExtractor g,int mx,int my,float delta){
         geometry(screen);UiTheme.apply();var mc=Minecraft.getInstance();drawing=true;

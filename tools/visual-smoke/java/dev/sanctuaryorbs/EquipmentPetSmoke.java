@@ -27,7 +27,7 @@ public final class EquipmentPetSmoke {
             List<ItemStack> equipment = fillers();
             ItemStack necklace = named(Items.DIAMOND, "Necklace");
             ItemStack cloak = named(Items.LEATHER, "Cloak");
-            ItemStack emptyBelt = named(Items.GRAY_DYE, "§7Empty Belt Slot");
+            ItemStack emptyBelt = named(Items.DYE.gray(), "§7Empty Belt Slot");
             ItemStack glove = named(Items.IRON_INGOT, "Gloves");
             equipment.set(10, necklace); equipment.set(19, cloak); equipment.set(28, emptyBelt); equipment.set(37, glove);
             EquipmentPetCache.observeMenu("§aStats & Equipment", equipment);
@@ -43,7 +43,7 @@ public final class EquipmentPetSmoke {
             check.accept(EquipmentPetCache.equipment(0).is(Items.DIAMOND), "unrelated menus cannot replace equipment cache");
             List<ItemStack> sets = fillers();
             for (int i : new int[]{2,11,20,29}) sets.set(i, named(Items.EMERALD, "Set piece " + i));
-            sets.set(38, named(Items.LIME_DYE, "Equipped"));
+            sets.set(38, named(Items.DYE.lime(), "Equipped"));
             EquipmentPetCache.observeMenu("(2/3) Equipment Sets", sets);
             check.accept(EquipmentPetCache.equipment(0).is(Items.EMERALD) && EquipmentPetCache.equipment(3).getHoverName().getString().equals("Set piece 29"), "selected equipment wardrobe column is read without clicking");
 
@@ -106,7 +106,7 @@ public final class EquipmentPetSmoke {
 
     private static List<ItemStack> fillers() {
         var items = new ArrayList<ItemStack>();
-        for (int i = 0; i < 54; i++) items.add(new ItemStack(Items.BLACK_STAINED_GLASS_PANE));
+        for (int i = 0; i < 54; i++) items.add(new ItemStack(Items.STAINED_GLASS_PANE.black()));
         return items;
     }
     private static ItemStack named(Item item, String name) {

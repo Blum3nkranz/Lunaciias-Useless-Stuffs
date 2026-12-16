@@ -17,7 +17,7 @@ final class PerformanceRevisionSmoke {
     static void enqueue(VisualSmoke s){
         s.steps.add(()->{
             s.check(s.mc.hasSingleplayerServer(),"performance regression runs offline");
-            s.mc.setScreen(null);OrbHudClient.config=new OrbConfig();var c=OrbHudClient.config;c.inventorySearch.enabled=true;
+            s.mc.gui.setScreen(null);OrbHudClient.config=new OrbConfig();var c=OrbHudClient.config;c.inventorySearch.enabled=true;
             InventorySearch.reset();InventorySearch.setQuery("wanted");
             var item=new ItemStack(Items.DIAMOND);item.set(DataComponents.CUSTOM_NAME,Component.literal("wanted"));
             s.check(InventorySearch.matches(item),"search initially matches native custom name");
@@ -77,16 +77,16 @@ final class PerformanceRevisionSmoke {
             // Verify actual tick path, including a real mutable menu slot and retained equipment.
             var c=OrbHudClient.config;c.inventoryHud.equipment=true;
             var menu=net.minecraft.world.inventory.ChestMenu.sixRows(97,s.mc.player.getInventory());
-            for(int i=0;i<54;i++)menu.getSlot(i).set(new ItemStack(Items.BLACK_STAINED_GLASS_PANE));
+            for(int i=0;i<54;i++)menu.getSlot(i).set(new ItemStack(Items.STAINED_GLASS_PANE.black()));
             for(int slot:new int[]{10,19,28,37})menu.getSlot(slot).set(new ItemStack(Items.EMERALD));
-            s.mc.player.containerMenu=menu;s.mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Stats & Equipment")));
+            s.mc.player.containerMenu=menu;s.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Stats & Equipment")));
             for(int i=0;i<5;i++)EquipmentPetCache.tick(s.mc);long menus=EquipmentPetCache.menuParses;
             s.check(EquipmentPetCache.equipment(0).is(Items.EMERALD),"native tick observes equipment menu");
             for(int i=0;i<100;i++)EquipmentPetCache.tick(s.mc);
             s.check(menus==EquipmentPetCache.menuParses,"unchanged menu avoids equipment and pet reparsing");
             menu.getSlot(10).set(new ItemStack(Items.DIAMOND));for(int i=0;i<5;i++)EquipmentPetCache.tick(s.mc);
             s.check(EquipmentPetCache.equipment(0).is(Items.DIAMOND)&&EquipmentPetCache.menuParses==menus+1,"changed equipment slot updates retained cache");
-            s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
+            s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
             EquipmentPetCache.flush();LocalWrites.await();EquipmentPetCache.disconnected();
             s.check(EquipmentPetCache.equipment(0).is(Items.DIAMOND),"async save and disconnect do not clear retained equipment");
             EquipmentPetCache.joined(s.mc);
@@ -94,11 +94,11 @@ final class PerformanceRevisionSmoke {
         s.steps.add(()->{
             var c=OrbHudClient.config;c.motionBlur.enabled=true;c.motionBlur.strength=50;MotionBlur.reset();MotionBlur.render(true);
             var history=VisualSmoke.staticField(MotionBlur.class,"history");var scratch=VisualSmoke.staticField(MotionBlur.class,"scratch");
-            s.mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("",false));
+            s.mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("",false));
             for(int i=0;i<100;i++)MotionBlur.render(true);
             s.check(history==VisualSmoke.staticField(MotionBlur.class,"history")&&scratch==VisualSmoke.staticField(MotionBlur.class,"scratch"),"100 menu frames retain both blur targets");
             s.check(!(boolean)VisualSmoke.staticField(MotionBlur.class,"seeded"),"paused blur cannot blend old scene into resumed frame");
-            s.mc.setScreen(null);MotionBlur.render(true);
+            s.mc.gui.setScreen(null);MotionBlur.render(true);
             s.check(history==VisualSmoke.staticField(MotionBlur.class,"history")&&(boolean)VisualSmoke.staticField(MotionBlur.class,"seeded"),"closing GUI reseeds the same GPU target");
             c.motionBlur.enabled=false;MotionBlur.render(true);s.check(VisualSmoke.staticField(MotionBlur.class,"history")==null,"disabled blur still releases GPU resources");
             InventorySearch.reset();NotificationHud.clear();LocalWrites.await();

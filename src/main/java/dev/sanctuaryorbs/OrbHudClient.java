@@ -81,9 +81,9 @@ public final class OrbHudClient implements ClientModInitializer {
             EquipmentPetCache.savePending();
             DiscoveryChat.tick(client);
             if (client.level == null || !onSkyblock()) STATE.clear();
-            while(openKey.consumeClick())if(client.screen==null)openPage="settings";
-            while(greenhouseKey.consumeClick())if(client.screen==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
-            if(openPage!=null){String page=openPage;openPage=null;client.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "greenhouse"->new GreenhouseScreen(null);default->new OrbSettingsScreen();});}
+            while(openKey.consumeClick())if(client.gui.screen()==null)openPage="settings";
+            while(greenhouseKey.consumeClick())if(client.gui.screen()==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
+            if(openPage!=null){String page=openPage;openPage=null;client.gui.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "greenhouse"->new GreenhouseScreen(null);default->new OrbSettingsScreen();});}
         });
         for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
                 VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
@@ -95,12 +95,12 @@ public final class OrbHudClient implements ClientModInitializer {
             if(!active()||!config.inventoryHud.replaceHotbar)original.extractRenderState(graphics,delta);
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("orbs"), (graphics, delta) -> {
-            if (active()&&!(Minecraft.getInstance().screen instanceof HudEditorScreen)) {
+            if (active()&&!(Minecraft.getInstance().gui.screen() instanceof HudEditorScreen)) {
                 OrbRenderer.render(graphics, preview);if(!StorageOverlay.active())InventoryHudRenderer.render(graphics,preview);
             }
         });
         HudElementRegistry.addLast(id("notifications"),(graphics,delta)->{
-            if(Minecraft.getInstance().screen==null)NotificationHud.render(graphics);
+            if(Minecraft.getInstance().gui.screen()==null)NotificationHud.render(graphics);
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
             var command=dispatcher.register(literal("lus")

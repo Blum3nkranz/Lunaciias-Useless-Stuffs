@@ -20,14 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientPacketHandlerMixin {
     @Inject(method="handleOpenScreen",at=@At(value="INVOKE",target="Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",shift=At.Shift.AFTER))
     private void lus$capture(ClientboundOpenScreenPacket packet,CallbackInfo ci,@Share("lusOldScreen") LocalRef<Screen> old){
-        var screen=Minecraft.getInstance().screen;if(ScreenProtection.protects(screen))old.set(screen);
+        var screen=Minecraft.getInstance().gui.screen();if(ScreenProtection.protects(screen))old.set(screen);
     }
     @Inject(method="handleOpenScreen",at=@At("RETURN"))
     private void lus$restore(ClientboundOpenScreenPacket packet,CallbackInfo ci,@Share("lusOldScreen") LocalRef<Screen> old){
         var mc=Minecraft.getInstance();var previous=old.get();
-        if(previous!=null&&previous!=mc.screen&&ScreenProtection.protects(previous)&&mc.screen instanceof AbstractContainerScreen<?> container&&container.shouldCloseOnEsc()){
+        if(previous!=null&&previous!=mc.gui.screen()&&ScreenProtection.protects(previous)&&mc.gui.screen() instanceof AbstractContainerScreen<?> container&&container.shouldCloseOnEsc()){
             container.onClose(); // Tell the server this newly offered menu was closed.
-            if(mc.screen==null)mc.setScreen(previous);
+            if(mc.gui.screen()==null)mc.gui.setScreen(previous);
         }
     }
 }

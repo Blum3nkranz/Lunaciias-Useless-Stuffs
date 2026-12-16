@@ -61,7 +61,7 @@ public final class ColorPickerScreen extends Screen {
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable r)r.extractRenderState(g,mx,my,delta);
         } finally {NvgUi.end();}
     }
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public void removed(){if(texture!=null){minecraft.getTextureManager().release(TEXTURE);texture=null;}}
     @Override public boolean isPauseScreen(){return false;}
     private final class Picker extends AbstractWidget {

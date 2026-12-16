@@ -98,7 +98,7 @@ class EspTest {
         var through=EspRenderer.type("esp_test_through",false).pipeline();
         assertNotNull(visible.getDepthStencilState());assertFalse(visible.getDepthStencilState().writeDepth());
         assertNull(through.getDepthStencilState());
-        assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH,visible.getVertexFormat());
+        assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH,visible.getVertexFormatBinding(0));
     }
 }
 

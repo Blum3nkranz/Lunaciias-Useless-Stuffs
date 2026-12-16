@@ -28,7 +28,7 @@ public final class ChatDateScreen extends Screen {
     private UiTheme.FlatButton button(String text,int x,int y,int width,Runnable action){var b=new UiTheme.FlatButton(Component.literal(text),action);b.setRectangle(width-2,rowHeight-2,x,y);return addRenderableWidget(b);}
     private void move(int months){var next=month.plusMonths(months);if(next.getYear()>=1970&&next.getYear()<=9999){month=next;rebuildWidgets();}}
     private void select(LocalDate date){choose.accept(date);onClose();}
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){UiTheme.apply();NvgUi.begin(g);try{
         g.fill(0,0,width,height,0xd0080a0f);NativeUi.panel(g,left,top,panelWidth,rowHeight*9+30,false);g.centeredText(font,title,width/2,top+8,UiTheme.TEXT);

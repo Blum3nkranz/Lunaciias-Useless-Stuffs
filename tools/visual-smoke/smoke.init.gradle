@@ -25,7 +25,7 @@ allprojects {
                 if (p.hasProperty('itemListOnly')) vmArg '-Dlus.smoke.itemListOnly=true'
                 if (p.hasProperty('startupItemList')) vmArg '-Dlus.smoke.startupItemList=true'
                 if (p.hasProperty('upstreamCache')) vmArg '-Dlus.smoke.upstreamCache=true'
-                programArgs '--assetsDir', 'D:/skb 高版本/.minecraft/assets', '--assetIndex', '30', '--width', '1100', '--height', '740'
+                programArgs '--assetsDir', 'D:/skb 高版本/.minecraft/assets', '--assetIndex', '32', '--width', '1100', '--height', '740'
             }
             p.tasks.register('stagePixelSmokeJar', Copy) {
                 dependsOn p.tasks.named('jar')
@@ -34,7 +34,7 @@ allprojects {
             }
             p.tasks.register('stageHudCompatibility') {
                 doLast {
-                    def normalMods = new File('D:/skb 高版本/.minecraft/versions/26.1.2-Fabric 0.19.3/mods')
+                    def normalMods = new File('D:/skb 高版本/.minecraft/versions/26.2-Fabric/mods')
                     def wanted = []
                     if (compatibility != null && compatibility != 'none') wanted.add('fabric-language-kotlin-*.jar')
                     if (compatibility in ['devonian','both']) wanted.add('devonian-*.jar')

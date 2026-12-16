@@ -34,14 +34,14 @@ public final class HudMoveSmoke {
             smoke.mc.options.guiScale().set(2);smoke.mc.resizeGui();populateInventory();
             smoke.check(smoke.mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER)==0,"HUD isolated client master volume is muted");
             EquipmentPetSmoke.run(smoke::check);RarityBridgeSmoke.run(smoke::check);
-            smoke.mc.setScreen(new HudEditorScreen(null));arrange();
+            smoke.mc.gui.setScreen(new HudEditorScreen(null));arrange();
         });
         smoke.steps.add(()->{var s=extract(true);smoke.check(s.items==45,"inventory hotbar armor and retained equipment/pet extract forty-five models without offhand slot");smoke.shot("hud-seven-components-before-move");});
         for(var style:ClickGuiConfig.Style.values())for(var language:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US)){
-            smoke.steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=language;smoke.mc.setScreen(new LusScreen("hud",null,false,"hud.inventory.enabled"));});
+            smoke.steps.add(()->{OrbHudClient.config.clickGui.style=style;OrbHudClient.config.language=language;smoke.mc.gui.setScreen(new LusScreen("hud",null,false,"hud.inventory.enabled"));});
             smoke.steps.add(()->{
-                Object rows=VisualSmoke.field(smoke.mc.screen,"rows");
-                if(style==ClickGuiConfig.Style.DROPDOWN)rows=VisualSmoke.field(((List<?>)VisualSmoke.field(smoke.mc.screen,"windows")).getFirst(),"list");
+                Object rows=VisualSmoke.field(smoke.mc.gui.screen(),"rows");
+                if(style==ClickGuiConfig.Style.DROPDOWN)rows=VisualSmoke.field(((List<?>)VisualSmoke.field(smoke.mc.gui.screen(),"windows")).getFirst(),"list");
                 var keys=new HashSet<String>();
                 for(Object row:((net.minecraft.client.gui.components.AbstractSelectionList<?>)rows).children())keys.add((String)VisualSmoke.field(row,"key"));
                 smoke.check(keys.containsAll(List.of("hud.opacity","hud.inventory.enabled","hud.inventory.equipment","hud.inventory.color","hud.inventory.opacity","hud.inventory.overall_opacity","hud.inventory.size","hud.hotbar.enabled","hud.hotbar.color","hud.hotbar.opacity","hud.hotbar.size")),"new HUD controls present in "+style+" "+language);
@@ -50,7 +50,7 @@ public final class HudMoveSmoke {
             });
         }
         for(var style:ClickGuiConfig.Style.values()){
-            smoke.steps.add(()->{OrbHudClient.config.clickGui.style=style;parent=new LusScreen("hud",null,false,"");smoke.mc.setScreen(parent);});
+            smoke.steps.add(()->{OrbHudClient.config.clickGui.style=style;parent=new LusScreen("hud",null,false,"");smoke.mc.gui.setScreen(parent);});
             smoke.steps.add(()->{
                 var search=(EditBox)VisualSmoke.field(parent,"search");search.setValue("HUD");
                 var list=(net.minecraft.client.gui.components.AbstractSelectionList<?>)VisualSmoke.field(parent,"rows");
@@ -58,11 +58,11 @@ public final class HudMoveSmoke {
                 windowsBefore=windowState(parent);
                 var button=(AbstractWidget)VisualSmoke.field(parent,"hudEditorButton");
                 smoke.check(button.visible&&button.getRight()<search.getX(),"position button lies left of search "+style);
-                click(button);smoke.check(smoke.mc.screen instanceof HudEditorScreen,"position button opens native HUD editor "+style);
+                click(button);smoke.check(smoke.mc.gui.screen() instanceof HudEditorScreen,"position button opens native HUD editor "+style);
             });
             smoke.steps.add(()->{
-                smoke.mc.screen.keyPressed(new KeyEvent(256,0,0));
-                smoke.check(smoke.mc.screen==parent,"editor returns exact parent screen "+style);
+                smoke.mc.gui.screen().keyPressed(new KeyEvent(256,0,0));
+                smoke.check(smoke.mc.gui.screen()==parent,"editor returns exact parent screen "+style);
                 smoke.check(((EditBox)VisualSmoke.field(parent,"search")).getValue().equals("HUD"),"search survives HUD editor "+style);
                 smoke.check(near(((net.minecraft.client.gui.components.AbstractSelectionList<?>)VisualSmoke.field(parent,"rows")).scrollAmount(),searchScroll),"search scroll survives HUD editor "+style);
                 smoke.check(windowState(parent).equals(windowsBefore),"floating window positions survive HUD editor "+style);
@@ -78,7 +78,7 @@ public final class HudMoveSmoke {
             drag(h.x()+h.width()/2,h.y()+h.height()/2,h.x()+h.width()/2+8,h.y()+h.height()/2-10,false);
             var moved=layout();smoke.check(near(moved.bounds(HudComponent.HEALTH).x(),h.x()+8)&&near(moved.bounds(HudComponent.MANA).x(),m.x()+8),"native group drag moves both selected x coordinates");
             smoke.check(near(moved.bounds(HudComponent.HEALTH).y(),h.y()-10)&&near(moved.bounds(HudComponent.MANA).y(),m.y()-10),"native group drag preserves relative y coordinates");
-            smoke.mc.screen.keyPressed(new KeyEvent(262,0,0));smoke.mc.screen.keyPressed(new KeyEvent(265,0,1));
+            smoke.mc.gui.screen().keyPressed(new KeyEvent(262,0,0));smoke.mc.gui.screen().keyPressed(new KeyEvent(265,0,1));
             smoke.check(near(layout().bounds(HudComponent.HEALTH).x(),h.x()+9)&&near(layout().bounds(HudComponent.HEALTH).y(),h.y()-20),"arrow and Shift arrow nudge by one and ten pixels");
         });
         for(int direction=0;direction<4;direction++){
@@ -117,7 +117,7 @@ public final class HudMoveSmoke {
             smoke.check(normal.text.equals(hidden.text)&&normal.text.contains("5,647"),"zero orb opacity preserves exact native glyph text");
             c.orbOpacity=.5;var half=extract(false);
             smoke.check(half.blits.stream().filter(b->(b.color()>>>24)==128).count()==2,"half opacity reaches both sphere draw submissions");
-            c.orbOpacity=1;smoke.mc.setScreen(new Preview());
+            c.orbOpacity=1;smoke.mc.gui.setScreen(new Preview());
         });
         for(double scale:new double[]{.5,1,2}){
             smoke.steps.add(()->{
@@ -139,13 +139,13 @@ public final class HudMoveSmoke {
             smoke.steps.add(()->smoke.shot("hud-gui-scale-"+guiScale));
         }
         smoke.steps.add(()->{OrbHudClient.config.hudPositions.resetAll();reload=smoke.mc.reloadResourcePacks();});
-        smoke.waitUntil(()->reload.isDone()&&smoke.mc.getOverlay()==null);
+        smoke.waitUntil(()->reload.isDone()&&smoke.mc.gui.overlay()==null);
         smoke.steps.add(()->{
             smoke.check(extract(true).items>=40,"inventory item extraction survives resource reload");
             smoke.check(extract(false).blits.size()==3,"all independently cropped HUD art survives resource reload");
-            benchmark();smoke.mc.setScreen(new HudEditorScreen(parent));
+            benchmark();smoke.mc.gui.setScreen(new HudEditorScreen(parent));
         });
-        smoke.steps.add(()->{smoke.shot("hud-final-editor");smoke.mc.setScreen(null);});
+        smoke.steps.add(()->{smoke.shot("hud-final-editor");smoke.mc.gui.setScreen(null);});
         HudPolishSmoke.enqueue(smoke);
     }
     private void populateInventory(){
@@ -166,12 +166,12 @@ public final class HudMoveSmoke {
     }
     private void place(HudComponent component,double x,double y,HudLayout l){var r=l.bounds(component);OrbHudClient.config.hudPositions.place(component,new HudLayout.Rect(x,y,r.width(),r.height()),width(),height());}
     private static boolean near(double a,double b){return Math.abs(a-b)<.01;}
-    private Set<HudComponent> selected()throws Exception{return ((HudSelection)VisualSmoke.field(smoke.mc.screen,"selection")).selected();}
+    private Set<HudComponent> selected()throws Exception{return ((HudSelection)VisualSmoke.field(smoke.mc.gui.screen(),"selection")).selected();}
     private static MouseButtonEvent event(double x,double y,boolean ctrl){return new MouseButtonEvent(x,y,new MouseButtonInfo(0,ctrl?2:0));}
-    private void click(AbstractWidget widget){var e=event(widget.getX()+widget.getWidth()/2d,widget.getY()+widget.getHeight()/2d,false);smoke.mc.screen.mouseClicked(e,false);smoke.mc.screen.mouseReleased(e);}
-    private void click(HudLayout.Rect r,boolean ctrl){var e=event(r.x()+r.width()/2,r.y()+r.height()/2,ctrl);smoke.mc.screen.mouseClicked(e,false);smoke.mc.screen.mouseReleased(e);}
-    private void drag(double x1,double y1,double x2,double y2,boolean ctrl){Screen screen=smoke.mc.screen;screen.mouseClicked(event(x1,y1,ctrl),false);screen.mouseDragged(event(x2,y2,ctrl),x2-x1,y2-y1);screen.mouseReleased(event(x2,y2,ctrl));}
-    private void clickEditorButton(String key){var label=UiText.of(key).getString();var widget=smoke.mc.screen.children().stream().filter(c->c instanceof AbstractWidget b&&b.getMessage().getString().equals(label)).map(c->(AbstractWidget)c).findFirst().orElseThrow();click(widget);}
+    private void click(AbstractWidget widget){var e=event(widget.getX()+widget.getWidth()/2d,widget.getY()+widget.getHeight()/2d,false);smoke.mc.gui.screen().mouseClicked(e,false);smoke.mc.gui.screen().mouseReleased(e);}
+    private void click(HudLayout.Rect r,boolean ctrl){var e=event(r.x()+r.width()/2,r.y()+r.height()/2,ctrl);smoke.mc.gui.screen().mouseClicked(e,false);smoke.mc.gui.screen().mouseReleased(e);}
+    private void drag(double x1,double y1,double x2,double y2,boolean ctrl){Screen screen=smoke.mc.gui.screen();screen.mouseClicked(event(x1,y1,ctrl),false);screen.mouseDragged(event(x2,y2,ctrl),x2-x1,y2-y1);screen.mouseReleased(event(x2,y2,ctrl));}
+    private void clickEditorButton(String key){var label=UiText.of(key).getString();var widget=smoke.mc.gui.screen().children().stream().filter(c->c instanceof AbstractWidget b&&b.getMessage().getString().equals(label)).map(c->(AbstractWidget)c).findFirst().orElseThrow();click(widget);}
     private static List<String> windowState(LusScreen screen)throws Exception{
         var result=new ArrayList<String>();for(Object w:(List<?>)VisualSmoke.field(screen,"windows"))result.add(VisualSmoke.field(w,"section")+":"+VisualSmoke.field(w,"x")+":"+VisualSmoke.field(w,"y")+":"+VisualSmoke.field(w,"w")+":"+VisualSmoke.field(w,"h"));return result;
     }

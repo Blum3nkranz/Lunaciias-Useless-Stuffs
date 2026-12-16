@@ -40,7 +40,7 @@ public final class ReiBridge {
             inFlight=false;
             // Registry reload removes the active renderer provider. REI binds it on Screen INIT_POST.
             // Reinitialize container geometry after END without replacing/closing its server menu.
-            if(Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)screen.resize(screen.width,screen.height);
+            if(Minecraft.getInstance().gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen)screen.resize(screen.width,screen.height);
             REIRuntime.getInstance().getOverlay().ifPresent(o->o.queueReloadOverlay());
         }
         // A null stage is REI's full reload: START and END run in one queued job.

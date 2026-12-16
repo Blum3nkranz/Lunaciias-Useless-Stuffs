@@ -29,12 +29,12 @@ public final class AutoExperiments {
     private static long lastUpdate,recordNumber;
     private static final Pattern NUMBER=Pattern.compile("[\\d,]+");
     private static HudLayout.Rect button;
-    public static boolean recognized(){var mc=Minecraft.getInstance();return mc.screen instanceof AbstractContainerScreen<?> s&&type(s.getTitle().getString())!=null;}
+    public static boolean recognized(){var mc=Minecraft.getInstance();return mc.gui.screen() instanceof AbstractContainerScreen<?> s&&type(s.getTitle().getString())!=null;}
     private static String type(String title){for(String prefix:List.of("Superpairs","Chronomatron","Ultrasequencer"))if(AdventureFeatures.clean(title).startsWith(prefix+" ("))return prefix;return null;}
     private static boolean selected(String name){var c=OrbHudClient.config.experiments;return c.enabled&&switch(name){case "Superpairs"->c.superpairs;case "Chronomatron"->c.chronomatron;case "Ultrasequencer"->c.ultrasequencer;default->false;};}
     public static Map<String,String> rareRewards(){return Map.copyOf(discoveredRare);}
     public static void reset(){if(!discoveredRare.isEmpty()&&OrbHudClient.config!=null){OrbHudClient.config.experiments.rareCatalog.putAll(discoveredRare);OrbHudClient.config.save();}pairs.reset();sequence=null;menu=null;serverItems=null;type="";board.clear();button=null;manualPause=false;autoStarted=false;focusPaused=false;dirty=false;recordNumber=0;discoveredRare.clear();}
-    public static void screenChanged(){var mc=Minecraft.getInstance();if(!(mc.screen instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu)reset();updated();}
+    public static void screenChanged(){var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu)reset();updated();}
     /** Called on the client thread before other mods can cancel or rewrite menu updates. */
     public static void receivedSlot(int container,int slot,ItemStack item){
         if(slot<0||slot>=54)return;updated();if(menu==null||menu.containerId!=container)return;
@@ -47,7 +47,7 @@ public final class AutoExperiments {
     private static ItemStack item(int slot){return serverItems==null?menu.getSlot(slot).getItem():serverItems[slot];}
     public static void updated(){
         var mc=Minecraft.getInstance();if(!OrbHudClient.config.experiments.enabled||!recognized()||!OrbHudClient.onSkyblock())return;
-        var s=(AbstractContainerScreen<?>)mc.screen;String t=type(s.getTitle().getString());
+        var s=(AbstractContainerScreen<?>)mc.gui.screen();String t=type(s.getTitle().getString());
         if(!selected(t)||!(s.getMenu() instanceof ChestMenu chest)||chest.getRowCount()!=6)return;
         if(menu!=s.getMenu()){reset();menu=s.getMenu();type=t;if(!t.equals("Superpairs"))sequence=new SequenceExperiment(t.equals("Chronomatron")?SequenceExperiment.Type.CHRONOMATRON:SequenceExperiment.Type.ULTRASEQUENCER);}
         // Measure from the first unprocessed packet. Resetting on every timer packet can starve
@@ -101,8 +101,8 @@ public final class AutoExperiments {
     }
     public static void tick(Minecraft mc){
         if(menu==null){updated();return;}
-        if(!recognized()||!selected(type)||mc.player==null||mc.level==null||!mc.player.isAlive()||!(mc.screen instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu){reset();return;}
-        focusPaused=!mc.isWindowActive()||mc.getOverlay()!=null;
+        if(!recognized()||!selected(type)||mc.player==null||mc.level==null||!mc.player.isAlive()||!(mc.gui.screen() instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu){reset();return;}
+        focusPaused=!mc.isWindowActive()||mc.gui.overlay()!=null;
         long now=System.nanoTime()/1_000_000;
         // Coalesce a burst of individual slot packets before interpreting a phase/number sequence.
         if(dirty&&now-lastUpdate>=15){dirty=false;observe(now);}

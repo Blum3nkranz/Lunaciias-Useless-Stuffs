@@ -20,7 +20,7 @@ public final class InventoryHudRenderer {
     /** Shared runtime visibility for rendering, editor bounds, tooltips and Storage protection. */
     public static HudLayout layout(OrbConfig config,int width,int height){
         var mc=Minecraft.getInstance();
-        return HudLayout.resolve(config,width,height,nativeInventoryScreen(mc==null?null:mc.screen),
+        return HudLayout.resolve(config,width,height,nativeInventoryScreen(mc==null?null:mc.gui.screen()),
             config.inventoryHud.petProgress&&PetGrowthHud.maxed());
     }
     static boolean nativeInventoryScreen(Screen screen){return screen instanceof AbstractContainerScreen<?> && !StorageOverlay.owns(screen);}

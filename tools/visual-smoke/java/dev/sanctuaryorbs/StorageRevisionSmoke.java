@@ -44,19 +44,19 @@ final class StorageRevisionSmoke {
             fullPacket(s,menu);
             s.check(cached(0,0).isEmpty(),"authoritative empty page remains cached as empty");
             buttons(s);
-            s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;StorageOverlay.reset();OrbHudClient.preview=false;
+            s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;StorageOverlay.reset();OrbHudClient.preview=false;
         });
     }
     private static ChestMenu open(VisualSmoke s,int id,String title){
         var menu=ChestMenu.sixRows(id,s.mc.player.getInventory());s.mc.player.containerMenu=menu;
-        s.mc.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal(title)));return menu;
+        s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal(title)));return menu;
     }
     private static void fullPacket(VisualSmoke s,ChestMenu menu){
         s.mc.getConnection().handleContainerContent(new ClientboundContainerSetContentPacket(menu.containerId,0,menu.slots.stream().map(slot->slot.getItem().copy()).toList(),menu.getCarried().copy()));
     }
     private static void input(VisualSmoke s,ChestMenu menu,ContainerInput action){
         // Normal input follows render/hit testing; initialize that same slot map before clicking.
-        StorageOverlay.hovered((AbstractContainerScreen<?>)s.mc.screen,0,0);
+        StorageOverlay.hovered((AbstractContainerScreen<?>)s.mc.gui.screen(),0,0);
         s.check(StorageOverlay.slotInteractive(9),"native input targets the visible current storage page");
         s.mc.gameMode.handleContainerInput(menu.containerId,9,0,action,s.mc.player);
     }
@@ -77,7 +77,7 @@ final class StorageRevisionSmoke {
         var buttons=new ArrayList<>(List.of(button));type.getField("buttons").set(config,buttons);instance.set(null,config);interceptCommands=true;
         try{
             for(String title:List.of("Storage","Ender Chest (1/9)","Backpack (Slot #1)")){
-                open(s,136,title);var screen=(AbstractContainerScreen<?>)s.mc.screen;position(button,screen);
+                open(s,136,title);var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();position(button,screen);
                 s.check(StorageOverlay.owns(screen),"fixture storage recognized: "+title);
                 int hidden=extract(screen);type.getField("enabled").setBoolean(config,false);int disabled=extract(screen);type.getField("enabled").setBoolean(config,true);
                 s.check(hidden==disabled,"Inventory Buttons draw nothing in LUS "+title);
@@ -86,11 +86,11 @@ final class StorageRevisionSmoke {
                 buttonCommands=0;click(screen);
                 s.check(buttonCommands==0,"hidden Inventory Buttons cannot send a command in "+title);
             }
-            OrbHudClient.config.storage.enabled=false;var screen=(AbstractContainerScreen<?>)s.mc.screen;
+            OrbHudClient.config.storage.enabled=false;var screen=(AbstractContainerScreen<?>)s.mc.gui.screen();
             type.getField("enabled").setBoolean(config,false);int disabled=extract(screen);type.getField("enabled").setBoolean(config,true);
             s.check(extract(screen)==disabled+1,"disabling LUS storage restores the button model");buttonCommands=0;click(screen);
             s.check(buttonCommands==1,"disabling LUS storage restores button clicks");
-            OrbHudClient.config.storage.enabled=true;s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.setScreen(new InventoryScreen(s.mc.player));screen=(AbstractContainerScreen<?>)s.mc.screen;position(button,screen);
+            OrbHudClient.config.storage.enabled=true;s.mc.player.containerMenu=s.mc.player.inventoryMenu;s.mc.gui.setScreen(new InventoryScreen(s.mc.player));screen=(AbstractContainerScreen<?>)s.mc.gui.screen();position(button,screen);
             type.getField("enabled").setBoolean(config,false);disabled=extract(screen);type.getField("enabled").setBoolean(config,true);
             s.check(extract(screen)==disabled+1,"ordinary inventory keeps Inventory Buttons with LUS storage enabled");buttonCommands=0;click(screen);
             s.check(buttonCommands==1,"ordinary inventory keeps Inventory Buttons click handling");

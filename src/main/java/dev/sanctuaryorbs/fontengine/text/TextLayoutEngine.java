@@ -501,22 +501,23 @@ public class TextLayoutEngine extends FontResourceManager
             if (fontSets.get(Minecraft.DEFAULT_FONT) instanceof StandardFontSet standardFontSet) {
                 standardFontSet.reload(mFontCollections.get(Minecraft.DEFAULT_FONT), mResLevel);
             }
-            if (fontSets.get(Minecraft.UNIFORM_FONT) instanceof StandardFontSet standardFontSet) {
+            var uniform = Identifier.withDefaultNamespace("uniform");
+            if (fontSets.get(uniform) instanceof StandardFontSet standardFontSet) {
                 standardFontSet.reload(dev.sanctuaryorbs.ModernFontBridge.route(dev.sanctuaryorbs.fontengine.FontRuntime.getSelectedTypeface()), mResLevel);
             }
             for (var e : fontSets.entrySet()) {
                 if (e.getKey().equals(Minecraft.DEFAULT_FONT) ||
-                        e.getKey().equals(Minecraft.UNIFORM_FONT)) {
+                        e.getKey().equals(uniform)) {
                     continue;
                 }
                 if (e.getValue() instanceof StandardFontSet standardFontSet) {
                     standardFontSet.invalidateCache(mResLevel);
                 }
             }
-            if (!fontSets.containsKey(Minecraft.UNIFORM_FONT)) {
-                var fontSet = new StandardFontSet(Minecraft.getInstance().getTextureManager(), Minecraft.UNIFORM_FONT);
+            if (!fontSets.containsKey(uniform)) {
+                var fontSet = new StandardFontSet(Minecraft.getInstance().getTextureManager(), uniform);
                 fontSet.reload(dev.sanctuaryorbs.ModernFontBridge.route(dev.sanctuaryorbs.fontengine.FontRuntime.getSelectedTypeface()), mResLevel);
-                fontSets.put(Minecraft.UNIFORM_FONT, fontSet);
+                fontSets.put(uniform, fontSet);
             }
         }
 
@@ -749,7 +750,7 @@ public class TextLayoutEngine extends FontResourceManager
     }
 
     private static boolean isUnicodeFont(@Nonnull Identifier name) {
-        if (name.equals(Minecraft.UNIFORM_FONT)) {
+        if (name.equals(Identifier.withDefaultNamespace("uniform"))) {
             return true;
         }
         if (name.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
@@ -1241,7 +1242,7 @@ public class TextLayoutEngine extends FontResourceManager
     public FontCollection getFontCollection(@Nonnull Identifier fontName) {
         if (mForceUnicodeFont == Boolean.TRUE &&
                 fontName.equals(Minecraft.DEFAULT_FONT)) {
-            fontName = Minecraft.UNIFORM_FONT;
+            fontName = Identifier.withDefaultNamespace("uniform");
         }
         FontCollection fontCollection;
         return (fontCollection = mFontCollections.get(fontName)) != null

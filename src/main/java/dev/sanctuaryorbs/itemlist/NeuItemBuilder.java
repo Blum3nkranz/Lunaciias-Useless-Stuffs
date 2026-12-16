@@ -59,7 +59,7 @@ public final class NeuItemBuilder {
     public static Component legacy(String input){
         var result=Component.empty();Style style=Style.EMPTY.withItalic(false);var part=new StringBuilder();
         for(int i=0;i<input.length();i++){char c=input.charAt(i);if(c=='§'&&i+1<input.length()){
-            if(!part.isEmpty()){result.append(Component.literal(part.toString()).setStyle(style));part.setLength(0);}var f=ChatFormatting.getByCode(input.charAt(++i));if(f!=null)style=f==ChatFormatting.RESET?Style.EMPTY.withItalic(false):f.isColor()?Style.EMPTY.withItalic(false).withColor(f):style.applyFormat(f);
+            if(!part.isEmpty()){result.append(Component.literal(part.toString()).setStyle(style));part.setLength(0);}var f=ChatFormatting.getByCode(input.charAt(++i));if(f!=null)style=f==ChatFormatting.RESET?Style.EMPTY.withItalic(false):f.ordinal()<16?Style.EMPTY.withItalic(false).withColor(f):style.applyFormat(f);
         }else part.append(c);}if(!part.isEmpty())result.append(Component.literal(part.toString()).setStyle(style));return result;
     }
 }

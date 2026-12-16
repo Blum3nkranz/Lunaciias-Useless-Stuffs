@@ -858,7 +858,7 @@ public class TextLayoutProcessor {
     private void handleStyleRun(@Nonnull char[] text, int start, int limit, boolean isRtl,
                                 int styleFlags, FontDescription fontName) {
         if(!FontSizing.isDefault()&&fontName instanceof FontDescription.Resource resource&&
-            (resource.id().equals(net.minecraft.client.Minecraft.DEFAULT_FONT)||resource.id().equals(net.minecraft.client.Minecraft.UNIFORM_FONT))){
+            (resource.id().equals(net.minecraft.client.Minecraft.DEFAULT_FONT)||resource.id().equals(net.minecraft.resources.Identifier.withDefaultNamespace("uniform")))){
             var runs=FontSizing.runs(text,start,limit);boolean lineBreaks=mComputeLineBoundaries;
             mComputeLineBoundaries=false;
             try{
