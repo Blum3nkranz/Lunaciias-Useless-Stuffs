@@ -9,10 +9,10 @@ version = project.version.toString().replace('+', "-${edition}+")
 def cheatFiles = ['ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
                   'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java',
                   'HollowsPacketMixin.java', 'LeapScreenMixin.java', 'AutoFishing.java', 'FishingCycle.java', 'FishingSignals.java', 'FishingPacketMixin.java',
-                  'AutoClicker.java', 'AutoClickerConfig.java', 'MinecraftClickAccess.java', 'AutoClickInputMixin.java', 'RareRewardScreen.java',
+                  'AutoClicker.java', 'AutoClickerConfig.java', 'AutoClickSchedule.java', 'MinecraftClickAccess.java', 'AutoClickInputMixin.java', 'RareRewardScreen.java',
                   'AutoExperiments.java', 'ExperimentPacketMixin.java', 'ExperimentConfig.java', 'SuperpairsHandler.java', 'SequenceExperiment.java', 'ExperimentRewards.java'] as Set
 def cheatTests = ['AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java',
-                  'NotificationRevisionTest.java', 'Regression092Test.java', 'Automation0911Test.java'] as Set
+                  'NotificationRevisionTest.java', 'Regression092Test.java', 'Automation0911Test.java', 'AutoClickerTest.java'] as Set
 def preprocess = { String text ->
     def enabled = [true]
     def result = []

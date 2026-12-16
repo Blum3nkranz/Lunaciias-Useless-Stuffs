@@ -21,7 +21,7 @@ public class LusScreen extends Screen {
     private int left,top,panelWidth,panelHeight,side,contentX,contentWidth,navHeight=22;
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.dungeon","dropdown.skyblock","dropdown.visual","dropdown.client");
-    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","leftclicker","rightclicker","experiments"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","fonts","clickgui")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
+    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","fonts","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
     private final List<SidebarGroup> sidebarGroups=new ArrayList<>();
     private final Set<GuiEventListener> sidebarButtons=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<String> foldedSidebar=new HashSet<>();
@@ -93,7 +93,7 @@ public class LusScreen extends Screen {
             var group=new SidebarGroup(CATEGORY_KEYS.get(i));
             group.header=flat(group.key,group::toggle);group.header.hierarchyHeader=true;sidebarButtons.add(group.header);addRenderableWidget(group.header);
             for(String id:CATEGORY_FEATURES.get(i)){
-                var button=flat(sectionKey(id),()->navigate(new LusScreen(id,null,false,"")));button.selected=section.equals(id);
+                var button=flat(sectionKey(id),()->navigateFeature(id,null,""));button.selected=section.equals(id);
                 button.setTooltip(Tooltip.create(UiText.of(sectionKey(id))));
                 group.items.add(button);sidebarButtons.add(button);addRenderableWidget(button);
             }
@@ -154,6 +154,16 @@ public class LusScreen extends Screen {
         restoredSearch=search.getValue();savedScroll=rows.scrollAmount();rememberWindows();
         OrbHudClient.config.save();minecraft.setScreen(new HudEditorScreen(this));
     }
+    private boolean openDirectFeature(String id){
+        if(!id.equals("chathistory")&&!id.equals("greenhouse"))return false;
+        restoredSearch=search.getValue();savedScroll=rows.scrollAmount();rememberWindows();
+        OrbHudClient.config.save();
+        minecraft.setScreen(id.equals("greenhouse")?new GreenhouseScreen(this):new ChatHistoryScreen(this));
+        return true;
+    }
+    private void navigateFeature(String id,EspConfig.Rule targetRule,String key){
+        if(!openDirectFeature(id))navigate(new LusScreen(id,targetRule,key.equals("esp.edit_conditions"),key));
+    }
     private static Component state(boolean on){return UiText.of(on?"lus.on":"lus.off");}
     private void changed(){CustomEsp.invalidate();}
     private void refresh(){savedScroll=rows.scrollAmount();rememberWindows();populate();rows.setScrollAmount(savedScroll);}
@@ -166,7 +176,7 @@ public class LusScreen extends Screen {
             for(var entry:SettingsSearch.find(OrbHudClient.config,search.getValue())){
                 String label=UiText.of(entry.key()).getString();
                 if(entry.rule()!=null)label=entry.rule().name+" / "+label;
-                var result=new UiTheme.FlatButton(Component.literal(label),()->navigate(new LusScreen(entry.section(),entry.rule(),entry.key().equals("esp.edit_conditions"),entry.key())));
+                var result=new UiTheme.FlatButton(Component.literal(label),()->navigateFeature(entry.section(),entry.rule(),entry.key()));
                 result.searchTerms=search.getValue();
                 result.setTooltip(Tooltip.create(UiText.of(sectionKey(entry.section()))));
                 rows.add("",null,List.of(result));
@@ -186,7 +196,7 @@ public class LusScreen extends Screen {
         }
         buildSection(section);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments"->section+".title";case "screens"->"screens.title";case "fonts"->"ui.fonts.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "fonts"->"ui.fonts.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
@@ -195,11 +205,16 @@ case "corpses"->corpses();
 // #if CHEAT
 case "leap"->leap();
 // #endif
-case "storage"->storage();case "search"->inventorySearch();
+case "itemlist"->itemList();case "storage"->storage();case "search"->inventorySearch();
 // #if CHEAT
 case "leftclicker"->clicker(false);case "rightclicker"->clicker(true);case "experiments"->experiments();
 // #endif
 case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}}
+    private void itemList(){
+        toggle("itemlist.enabled",()->dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled,()->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled));
+        toggle("itemlist.collapse",()->dev.sanctuaryorbs.itemlist.ItemListFeature.config.collapseVariants,()->dev.sanctuaryorbs.itemlist.ItemListFeature.setCollapseVariants(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.collapseVariants));
+        if(!dev.sanctuaryorbs.itemlist.ItemListFeature.reiPresent())rows.note("itemlist.requires_rei");
+    }
     private void notificationDuration(String id){
         if(!NotificationConfig.MODULES.contains(id))return;
         var c=OrbHudClient.config.notifications;
@@ -347,7 +362,12 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         percentSetting("hud.inventory.opacity",0,1,()->c.inventoryOpacity,v->c.inventoryOpacity=v);
         percentSetting("hud.inventory.overall_opacity",0,1,()->c.inventoryOverallOpacity,v->c.inventoryOverallOpacity=v);
         percentSetting("hud.inventory.size",.5,2,()->c.inventoryScale,v->c.inventoryScale=v);
-        toggle("hud.inventory.equipment",()->c.equipment,()->c.equipment=!c.equipment);
+        toggle("hud.inventory.equipment",()->c.equipment,()->{c.equipment=!c.equipment;refresh();});
+        toggle("hud.inventory.pet_progress",()->c.petProgress,()->{c.petProgress=!c.petProgress;refresh();})
+            .setTooltip(Tooltip.create(UiText.of("hud.inventory.pet_progress.hint")));
+        var petLevel=toggle("hud.inventory.pet_level",()->c.petLevel,()->c.petLevel=!c.petLevel);
+        petLevel.active=c.petProgress&&c.equipment;
+        petLevel.setTooltip(Tooltip.create(UiText.of("hud.inventory.pet_level.hint")));
         rows.heading("hud.hotbar.title");
         toggle("hud.hotbar.enabled",()->c.replaceHotbar,()->c.replaceHotbar=!c.replaceHotbar);
         colorSetting("hud.hotbar.color",c.hotbarColor==0?OrbHudClient.config.clickGui.accent:c.hotbarColor,v->c.hotbarColor=v);
@@ -423,13 +443,25 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
 // #if CHEAT
     private void clicker(boolean right){
         var c=right?OrbHudClient.config.rightClicker:OrbHudClient.config.leftClicker;String id=right?"rightclicker":"leftclicker";
-        toggle(id+".enabled",()->c.enabled,()->{c.enabled=!c.enabled;AutoClicker.reset();});
+        toggle(id+".enabled",()->c.enabled,()->{c.enabled=!c.enabled;AutoClicker.reset(right?1:0);});
         bindingSetting(id+".binding","key.sanctuary_orbs."+id);
-        rows.add("clicker.toggle_mode",UiText.of("clicker.toggle_mode"),List.of(flat(c.modeKey(),()->{c.toggleMode=!c.toggleMode;AutoClicker.reset();refresh();})));
+        rows.add("clicker.toggle_mode",UiText.of("clicker.toggle_mode"),List.of(flat(c.modeKey(),()->{c.toggleMode=!c.toggleMode;AutoClicker.reset(right?1:0);refresh();})));
         toggle("clicker.gui",()->c.gui,()->c.gui=!c.gui);
         integerSetting("clicker.min_cps",1,20,()->c.minCps,v->{c.minCps=v;c.maxCps=Math.max(v,c.maxCps);}," CPS");
         integerSetting("clicker.max_cps",1,20,()->c.maxCps,v->{c.maxCps=v;c.minCps=Math.min(v,c.minCps);}," CPS");
         if(!right){toggle("clicker.term",()->c.term,()->c.term=!c.term);integerSetting("clicker.term_cps",5,10,()->c.termCps,v->c.termCps=v," CPS");toggle("clicker.disable_rend",()->c.disableRend,()->c.disableRend=!c.disableRend);}
+        toggle("clicker.whitelist",()->c.whitelistEnabled,()->{c.whitelistEnabled=!c.whitelistEnabled;AutoClicker.reset(right?1:0);});
+        rows.note("clicker.whitelist.identity");
+        var add=flat("clicker.whitelist.add",()->{if(minecraft.player!=null)c.addItem(AutoClicker.heldItem(minecraft.player.getMainHandItem()));OrbHudClient.config.save();AutoClicker.reset(right?1:0);refresh();});
+        add.active=minecraft.player!=null&&!minecraft.player.getMainHandItem().isEmpty();
+        var clear=flat("clicker.whitelist.clear",()->{c.whitelist.clear();OrbHudClient.config.save();AutoClicker.reset(right?1:0);refresh();});clear.active=!c.whitelist.isEmpty();
+        rows.add("clicker.whitelist.add",null,List.of(add));rows.add("clicker.whitelist.clear",null,List.of(clear));
+        if(c.whitelist.isEmpty())rows.note("clicker.whitelist.empty");
+        for(var item:List.copyOf(c.whitelist)){
+            var remove=flat("clicker.whitelist.remove",()->{c.whitelist.remove(item);OrbHudClient.config.save();AutoClicker.reset(right?1:0);refresh();});
+            rows.add("clicker.whitelist.entry",Component.literal(item.label()),List.of(remove));
+            remove.setTooltip(Tooltip.create(Component.literal(item.kind().toUpperCase(java.util.Locale.ROOT)+": "+item.value())));
+        }
     }
     private void experiments(){
         var c=OrbHudClient.config.experiments;
@@ -579,7 +611,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         var local=new UiTheme.ToggleButton(()->config.localCoordinates,()->{config.localCoordinates=!config.localCoordinates;NotificationHud.show(prefix+".local_coords",config.localCoordinates);});
         rows.add(prefix+".local_coords",UiText.of("discovery.local"),List.of(local));
     }
-    private void toggle(String key,BooleanSupplier value,Runnable action){
+    private UiTheme.ToggleButton toggle(String key,BooleanSupplier value,Runnable action){
         var b=new UiTheme.ToggleButton(value,()->{action.run();if(key.startsWith("esp."))changed();OrbHudClient.config.save();
             if(!key.equals("esp.enabled")){
                 String title=UiText.of(key.equals("orbhud.enabled")?"lus.feature":key.equals("leap.enabled")?"leap.title":key).getString();
@@ -588,6 +620,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
             }
         });
         rows.add(key,UiText.of(key),List.of(b));
+        return b;
     }
     private void bindingSetting(String label,String keyId){
         var key=net.minecraft.client.KeyMapping.get(keyId);
@@ -795,13 +828,20 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         if(!dropdownInitialized&&!dropdownHome)windows.add(new FloatingWindow(section));
         dropdownInitialized=true;
         for(var w:windows){clampWindow(w);w.list=addRenderableWidget(new Rows(w.x+5,w.y+27,w.w-10,w.h-33));}
+        // Returning from a direct page while searching also rebuilds the hidden windows.
+        // Empty replacement lists would clamp their scroll to zero and overwrite it later.
+        if(!search.getValue().isBlank()){
+            var results=rows;
+            for(var w:windows){rows=w.list;buildSection(w.section);rows.setScrollAmount(w.scroll);}
+            rows=results;
+        }
         search.setResponder(s->{rememberWindows();populate();});populate();
         rows.setScrollAmount(savedScroll);
         if(!focusRevealed&&!focusKey.isEmpty())for(var w:windows)if(w.section.equals(section))w.list.reveal(focusKey);
         focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
-    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments").contains(id);}
+    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments","itemlist").contains(id);}
     private static int featureReserve(String id){return toggleable(id)?49:27;}
     private String fitLabel(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
     private void clampCategory(CategoryPanel c){c.x=Math.clamp(c.x,4,Math.max(4,width-c.w-4));c.y=Math.clamp(c.y,4,Math.max(4,height-64-c.features.size()*categoryRowHeight()));}
@@ -828,12 +868,13 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows=results;return !searching;
     }
     private void openWindow(String id){
+        if(openDirectFeature(id))return;
         rememberWindows();
         var existing=windows.stream().filter(w->w.section.equals(id)).findFirst().orElse(null);
         if(existing!=null){windows.remove(existing);windows.add(existing);return;}
         windows.add(new FloatingWindow(id));rebuildWidgets();
     }
-    private boolean featureOn(String id){if(ContainerFeatures.owns(id))return ContainerFeatures.enabled(id);return switch(id){case "hud"->OrbHudClient.config.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled;case "motionblur"->OrbHudClient.config.motionBlur.enabled;case "esp"->OrbHudClient.config.esp.enabled;
+    private boolean featureOn(String id){if(ContainerFeatures.owns(id))return ContainerFeatures.enabled(id);return switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled;case "hud"->OrbHudClient.config.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled;case "motionblur"->OrbHudClient.config.motionBlur.enabled;case "esp"->OrbHudClient.config.esp.enabled;
 // #if CHEAT
 case "leap"->OrbHudClient.config.leap.enabled;
 // #endif
@@ -841,7 +882,7 @@ default->AdventureFeatures.enabled(id);};}
     private void featureClick(String id){
         if(ContainerFeatures.owns(id)){ContainerFeatures.toggle(id);return;}
         if(Set.of("fishing","hollows","corpses").contains(id)){AdventureFeatures.toggle(id);return;}
-        switch(id){case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
+        switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled);case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
 // #if CHEAT
 case "leap"->{OrbHudClient.config.leap.enabled=!OrbHudClient.config.leap.enabled;ManualLeap.cancel();}
 // #endif

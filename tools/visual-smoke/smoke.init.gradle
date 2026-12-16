@@ -3,10 +3,13 @@ allprojects {
         if (p.plugins.hasPlugin('net.fabricmc.fabric-loom')) {
             def compatibility = p.findProperty('hudCompat')?.toString()
             if (compatibility != null && !(compatibility in ['none','devonian','noamm','both'])) throw new GradleException('Unknown hudCompat')
-            def smokeDir = "work/visual-${p.version}${compatibility == null ? '' : '-'+compatibility}/run"
+            def inventoryButtons = p.hasProperty('inventoryButtons')
+            def reiCompatibility = p.findProperty('reiCompat')?.toString()
+            if (reiCompatibility != null && !(reiCompatibility in ['none','rei','skyblocker'])) throw new GradleException('Unknown reiCompat')
+            def smokeDir = "work/visual-${p.version}${compatibility == null ? '' : '-'+compatibility}${inventoryButtons ? '-inventorybuttons' : ''}${reiCompatibility == null ? '' : '-'+reiCompatibility}/run"
             p.sourceSets.create('smoke') {
                 java.srcDir 'tools/visual-smoke/java'
-                if (!p.lusCheat) java.exclude '**/ExperimentsSmoke.java'
+                if (!p.lusCheat) java.exclude '**/ExperimentsSmoke.java', '**/AutoClickerWhitelistSmoke.java'
                 resources.srcDir 'tools/visual-smoke/resources'
                 resources.srcDir 'src/test/resources'
                 compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
@@ -16,7 +19,12 @@ allprojects {
             p.loom.runs.client {
                 runDir smokeDir
                 if (p.hasProperty('uiOnly')) vmArg '-Dlus.smoke.uiOnly=true'
+                if (p.hasProperty('greenhouseOnly')) vmArg '-Dlus.smoke.greenhouseOnly=true'
                 if (p.hasProperty('containersOnly')) vmArg '-Dlus.smoke.containersOnly=true'
+                if (p.hasProperty('libraryOnly')) vmArg '-Dlus.smoke.libraryOnly=true'
+                if (p.hasProperty('itemListOnly')) vmArg '-Dlus.smoke.itemListOnly=true'
+                if (p.hasProperty('startupItemList')) vmArg '-Dlus.smoke.startupItemList=true'
+                if (p.hasProperty('upstreamCache')) vmArg '-Dlus.smoke.upstreamCache=true'
                 programArgs '--assetsDir', 'D:/skb 高版本/.minecraft/assets', '--assetIndex', '30', '--width', '1100', '--height', '740'
             }
             p.tasks.register('stagePixelSmokeJar', Copy) {
@@ -26,11 +34,15 @@ allprojects {
             }
             p.tasks.register('stageHudCompatibility') {
                 doLast {
-                    if (compatibility == null || compatibility == 'none') return
                     def normalMods = new File('D:/skb 高版本/.minecraft/versions/26.1.2-Fabric 0.19.3/mods')
-                    def wanted = ['fabric-language-kotlin-*.jar']
+                    def wanted = []
+                    if (compatibility != null && compatibility != 'none') wanted.add('fabric-language-kotlin-*.jar')
                     if (compatibility in ['devonian','both']) wanted.add('devonian-*.jar')
                     if (compatibility in ['noamm','both']) wanted.add('NoammAddons-*.jar')
+                    if (inventoryButtons) wanted.add('inventorybuttons-*.jar')
+                    if (reiCompatibility in ['rei','skyblocker']) wanted.addAll(['RoughlyEnoughItems-*.jar','architectury-*.jar','cloth-config-*.jar'])
+                    if (reiCompatibility == 'skyblocker') wanted.addAll(['skyblocker-*.jar','fabric-language-kotlin-*.jar','yet_another_config_lib_v3-*.jar','dandelion-*.jar'])
+                    if (wanted.isEmpty()) return
                     p.copy { from p.fileTree(normalMods) { include wanted }; into p.file("${smokeDir}/mods") }
                 }
             }
@@ -41,6 +53,20 @@ allprojects {
                     def fixtureConfig = p.file("${smokeDir}/config/sanctuary-orbs.json")
                     fixtureConfig.parentFile.mkdirs()
                     fixtureConfig.setText('{"orbScale":0.9,"esp":{"depthCheck":false},"fishing":{"autoFish":true},"leap":{"enabled":true},"hollows":{"enabled":true}}','UTF-8')
+                    // Tests install a deterministic local repository; never download live data at startup.
+                    p.file("${smokeDir}/config/lus-item-list.json").setText(p.hasProperty('startupItemList') ? '{"enabled":true,"collapseVariants":false}' : '{"enabled":false,"collapseVariants":true}', 'UTF-8')
+                    if (p.hasProperty('startupItemList')) {
+                        if (p.hasProperty('itemListRepository') && !p.file(p.findProperty('itemListRepository')).isFile()) throw new GradleException('Missing startup Item List repository fixture')
+                        p.copy { from p.file(p.findProperty('itemListRepository') ?: 'tools/visual-smoke/resources/itemlist/neu-real-samples.zip'); into p.file("${smokeDir}/config/lus-item-list"); rename { 'repository.zip' } }
+                        if (reiCompatibility == 'skyblocker') {
+                            def upstreamFile = p.file("${smokeDir}/config/skyblocker.json")
+                            def upstream = upstreamFile.exists() ? new groovy.json.JsonSlurper().parse(upstreamFile, 'UTF-8') : [:]
+                            if (!upstream.general) upstream.general = [:]
+                            if (!upstream.general.itemList) upstream.general.itemList = [:]
+                            upstream.general.itemList.enableItemList = false
+                            upstreamFile.setText(groovy.json.JsonOutput.toJson(upstream), 'UTF-8')
+                        }
+                    }
                     def legitConfig = p.file("${smokeDir}/config/lus-legit.json")
                     if (legitConfig.exists()) legitConfig.delete()
                     def options = p.file("${smokeDir}/options.txt")
@@ -60,6 +86,7 @@ allprojects {
                     !(f.absolutePath.replace('\\','/').contains('/classes/java/main') ||
                       f.absolutePath.replace('\\','/').contains('/resources/main') ||
                       f.name.startsWith('modernui-core-') || f.name.startsWith('arc3d-') ||
+                      f.name.startsWith('sqlite-jdbc-') || f.name.startsWith('legacy-item-dfu-') ||
                       f.name.startsWith('lwjgl-nanovg-'))
                 }
             }

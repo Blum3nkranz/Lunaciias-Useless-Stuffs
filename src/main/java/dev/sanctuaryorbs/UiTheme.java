@@ -49,7 +49,8 @@ public final class UiTheme {
         }
         public FlatButton(Component label,Runnable action) { super(0,0,100,22,label,b->action.run(),DEFAULT_NARRATION); }
         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-            boolean hover=isHoveredOrFocused();
+            boolean keyboardFocus=isFocused()&&Minecraft.getInstance().getLastInputType().isKeyboard();
+            boolean hover=isHovered()||keyboardFocus;
             long now=System.nanoTime();float step=frameAt==0?1:Math.min(1,(now-frameAt)/150_000_000f);frameAt=now;
             hoverAmount=approach(hoverAmount,hover?1:0,step);
             int base=hierarchyHeader?mix(SIDE,TEXT,.11f):CARD;
@@ -57,7 +58,7 @@ public final class UiTheme {
             NvgUi.rect(g,getX(),getY(),getRight(),getBottom(),fill);
             if(hierarchyHeader||selected)border(g,getX(),getY(),getWidth(),getHeight(),selected?ACCENT:BORDER);
             if(selected)NvgUi.rounded(g,getX()+2,getY()+4,3,getHeight()-8,1,ACCENT);
-            if(isFocused())border(g,getX(),getY(),getWidth(),getHeight(),ACCENT);
+            if(keyboardFocus)border(g,getX(),getY(),getWidth(),getHeight(),ACCENT);
             var font=Minecraft.getInstance().font;
             prepareLabel(font,getWidth()-(swatch!=0?24:10));
             if(swatch!=0)NvgUi.rect(g,getX()+6,getY()+6,getX()+16,getBottom()-6,swatch);

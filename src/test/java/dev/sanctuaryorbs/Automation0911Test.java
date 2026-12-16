@@ -58,6 +58,29 @@ class Automation0911Test {
     private static SequenceExperiment.Frame frame(SequenceExperiment.Phase p,Map<Integer,Integer> numbers,Set<Integer> glint,Map<Integer,String> cells,int round){return new SequenceExperiment.Frame(p,numbers,glint,cells,round);}
     @Test void numericSequenceWaitsForCompleteMapAndEachAcknowledgement(){var h=new SequenceExperiment(SequenceExperiment.Type.ULTRASEQUENCER);h.observe(frame(SequenceExperiment.Phase.SHOW,Map.of(13,2),Set.of(),Map.of(),2),0);h.observe(frame(SequenceExperiment.Phase.SHOW,Map.of(13,2,18,1),Set.of(),Map.of(13,"two",18,"one"),2),1);h.observe(frame(SequenceExperiment.Phase.INPUT,Map.of(),Set.of(),Map.of(13,"cover",18,"cover"),2),2);assertEquals(18,h.next(1000));h.submitted(18,1000,200);assertEquals(-1,h.next(1500));h.observe(frame(SequenceExperiment.Phase.INPUT,Map.of(),Set.of(),Map.of(13,"cover",18,"done"),2),1550);assertEquals(13,h.next(1600));}
     @Test void chronomatronPartialTransitionAndRepeatedColor(){var h=new SequenceExperiment(SequenceExperiment.Type.CHRONOMATRON);h.observe(frame(SequenceExperiment.Phase.SHOW,Map.of(),Set.of(),Map.of(10,"off"),1),0);h.observe(frame(SequenceExperiment.Phase.INPUT,Map.of(),Set.of(),Map.of(10,"off"),1),1);h.observe(frame(SequenceExperiment.Phase.INPUT,Map.of(),Set.of(10),Map.of(10,"on"),1),2);assertEquals(10,h.next(100));h.submitted(10,100,200);h.observe(frame(SequenceExperiment.Phase.INPUT,Map.of(),Set.of(),Map.of(10,"clicked"),1),200);h.observe(frame(SequenceExperiment.Phase.SHOW,Map.of(),Set.of(),Map.of(10,"off"),2),300);assertEquals(1,h.completed());h.observe(frame(SequenceExperiment.Phase.INPUT,Map.of(),Set.of(10),Map.of(10,"on"),2),400);assertEquals(10,h.next(500));}
+    @Test void rarePickerHidesQuantityButKeepsLevelsAndXpAmounts(){
+        assertEquals("Protection VI",RareRewardScreen.displayName("Protection VI ×6"));
+        assertEquals("Titanic Experience Bottle",RareRewardScreen.displayName("2x Titanic Experience Bottle"));
+        assertEquals("Titanic Experience Bottle",RareRewardScreen.displayName("Titanic Experience Bottle x2"));
+        assertEquals("100k XP",RareRewardScreen.displayName("100k XP"));
+    }
+    @Test void recordedServerTransitionsCloseAfterNineAndSixWithoutExtraClicks()throws Exception{
+        try(var in=new java.io.InputStreamReader(getClass().getResourceAsStream("/experiments/serum3-round-progress.json"),java.nio.charset.StandardCharsets.UTF_8)){
+            var replay=com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+            for(var type:SequenceExperiment.Type.values()){
+                var h=new SequenceExperiment(type);int clicks=0,target=type==SequenceExperiment.Type.CHRONOMATRON?45:21;boolean closed=false;
+                for(var value:replay.getAsJsonArray(type.name().toLowerCase(java.util.Locale.ROOT))){var r=value.getAsJsonObject();long now=r.get("time").getAsLong();String event=r.get("event").getAsString();
+                    if(event.startsWith("click:")){assertTrue(clicks<target,"must close before an extra round starts: "+type+" completed="+h.completed());int slot=Integer.parseInt(event.substring(6));h.submitted(slot,now,0);clicks++;}
+                    else if(event.equals("update")){
+                        var cells=new TreeMap<Integer,String>();r.getAsJsonObject("cells").entrySet().forEach(e->cells.put(Integer.parseInt(e.getKey()),e.getValue().getAsString()));
+                        var nums=new TreeMap<Integer,Integer>();r.getAsJsonObject("numbers").entrySet().forEach(e->nums.put(Integer.parseInt(e.getKey()),e.getValue().getAsInt()));var glint=new TreeSet<Integer>();r.getAsJsonArray("glint").forEach(v->glint.add(v.getAsInt()));
+                        h.observe(frame(SequenceExperiment.Phase.valueOf(r.get("phase").getAsString()),nums,glint,cells,r.get("round").getAsInt()),now);
+                    }
+                    if(h.readyToClose(3,false)){assertEquals(target,clicks,"all target notes must be submitted, but no extra round");closed=true;break;}
+                }assertTrue(closed,"server-confirmed target must close: "+type);
+            }
+        }
+    }
     @Test void autoCloseTargetsDependOnSerum(){
         for(var type:SequenceExperiment.Type.values())for(boolean max:List.of(false,true))for(int serum=0;serum<=3;serum++){
             // Explicit acceptance table, including the reported Serum 3 regression (9, not 8).

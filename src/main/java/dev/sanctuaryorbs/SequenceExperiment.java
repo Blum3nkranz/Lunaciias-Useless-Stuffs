@@ -34,6 +34,11 @@ public final class SequenceExperiment {
         if(f.phase==Phase.END){if(pending<0&&cursor>=order.size()&&!order.isEmpty())completed=Math.max(completed,round);complete=true;pending=-1;reason="experiments.complete";return;}
         if(pending>=0&&before!=null&&!Objects.equals(f.cells.get(pending),before.cells.get(pending))){cursor++;pending=-1;}
         if(f.phase==Phase.SHOW){
+            // The server can advance straight to the next demonstration without changing
+            // the final clicked cell (notably consecutive identical Chronomatron notes).
+            // That transition acknowledges the last submitted note, not an extra round.
+            if(running&&!uncertainProgress&&before!=null&&before.phase==Phase.INPUT
+                &&pending>=0&&cursor==order.size()-1&&pending==order.get(cursor))cursor++;
             uncertainProgress=false;
             captureNote=true;
             if(before==null||before.phase!=Phase.SHOW)numberSequenceReady=false;

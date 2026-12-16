@@ -113,15 +113,22 @@ public final class VisualSmoke implements ClientModInitializer {
         OptimizationSmoke.enqueue(this);ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);
         steps.add(()->mc.disconnectFromWorld(Component.empty()));
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"disconnect has no retained history");Files.writeString(out.resolve("result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
-        if(Boolean.getBoolean("lus.smoke.containersOnly")){
+        if(Boolean.getBoolean("lus.smoke.containersOnly")||Boolean.getBoolean("lus.smoke.libraryOnly")||Boolean.getBoolean("lus.smoke.itemListOnly")||Boolean.getBoolean("lus.smoke.startupItemList")){
             steps.clear();
             steps.add(()->{Files.createDirectories(out);OrbHudClient.config=new OrbConfig();mc.options.guiScale().set(2);mc.resizeGui();mc.createWorldOpenFlows().createFreshLevel("lus-containers-"+System.currentTimeMillis(),new net.minecraft.world.level.LevelSettings("LUS container fixture",net.minecraft.world.level.GameType.CREATIVE,new net.minecraft.world.level.LevelSettings.DifficultySettings(net.minecraft.world.Difficulty.PEACEFUL,false,false),true,net.minecraft.world.level.WorldDataConfiguration.DEFAULT),new net.minecraft.world.level.levelgen.WorldOptions(1,false,false),net.minecraft.world.level.levelgen.presets.WorldPresets::createFlatWorldDimensions,new net.minecraft.client.gui.screens.TitleScreen());});
             waitUntil(()->mc.level!=null&&mc.player!=null&&mc.screen==null&&mc.getOverlay()==null);
             steps.add(()->{var board=mc.level.getScoreboard();var objective=board.addObjective("lus_fixture",net.minecraft.world.scores.criteria.ObjectiveCriteria.DUMMY,Component.literal("SKYBLOCK"),net.minecraft.world.scores.criteria.ObjectiveCriteria.RenderType.INTEGER,false,net.minecraft.network.chat.numbers.BlankFormat.INSTANCE);board.setDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR,objective);mc.player.getInventory().setItem(9,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND,12));});
-            ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);
+            if(Boolean.getBoolean("lus.smoke.startupItemList")){
+                ItemListStartupSmoke.enqueue(this);
+            }else if(Boolean.getBoolean("lus.smoke.itemListOnly")){
+                ItemListSmoke.enqueue(this);
+            }else if(Boolean.getBoolean("lus.smoke.libraryOnly")){
+                PetGrowthSmoke.enqueue(this);ChatHistorySmoke.enqueue(this);ItemListSmoke.enqueue(this);DirectFeatureSmoke.enqueue(this);
+            }else{ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);}
             steps.add(()->mc.disconnectFromWorld(Component.empty()));
             steps.add(()->{Files.writeString(out.resolve("container-result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         }
+        if(Boolean.getBoolean("lus.smoke.greenhouseOnly")){steps.clear();GreenhouseSmoke.enqueue(this);}
         ClientTickEvents.END_CLIENT_TICK.register(client->{mc=client;if(mc.getOverlay()!=null||++ticks%12!=0)return;try{if(!steps.isEmpty())steps.remove().run();}catch(Throwable e){System.err.println("LUS_VISUAL_SMOKE_FAILED");e.printStackTrace();mc.stop();}});
     }
     Map<String,Integer> sidebarText()throws Exception{

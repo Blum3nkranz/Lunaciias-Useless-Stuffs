@@ -3,6 +3,7 @@ package dev.sanctuaryorbs;
 /** Presentation-only inventory settings; the zero color follows the ClickGUI theme. */
 public final class InventoryHudConfig {
     public boolean enabled=false, replaceHotbar=false, equipment=false;
+    public boolean petProgress=false, petLevel=true;
     public int inventoryColor=0, hotbarColor=0;
     public double inventoryOpacity=.6, hotbarOpacity=.6;
     public double inventoryOverallOpacity=1;

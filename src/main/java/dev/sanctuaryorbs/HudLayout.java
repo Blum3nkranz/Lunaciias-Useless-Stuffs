@@ -38,10 +38,20 @@ public final class HudLayout {
     private final EnumSet<HudComponent> enabled=EnumSet.noneOf(HudComponent.class);
     private final int width,height;
     private final double orbScale,defensePadding,hotbarMargin;
-    private Rect automaticInventory;
-    private HudLayout(int width,int height,double orbScale,double defensePadding,double hotbarMargin){this.width=width;this.height=height;this.orbScale=orbScale;this.defensePadding=defensePadding;this.hotbarMargin=hotbarMargin;}
+    private final boolean reservePetWidth;
+    private Rect automaticInventory,petProgress;
+    private HudLayout(int width,int height,double orbScale,double defensePadding,double hotbarMargin,boolean reservePetWidth){this.width=width;this.height=height;this.orbScale=orbScale;this.defensePadding=defensePadding;this.hotbarMargin=hotbarMargin;this.reservePetWidth=reservePetWidth;}
     public Rect bounds(HudComponent component){return bounds.get(component);}
-    public Rect hitBounds(HudComponent component){var r=bounds(component);return component==HudComponent.HOTBAR?new Rect(r.x-hotbarMargin,r.y,r.width+2*hotbarMargin,r.height):r;}
+    /** Attached read-only Pet frame; not an independently movable inventory slot. */
+    public Rect petProgressBounds(){return petProgress;}
+    public Rect hitBounds(HudComponent component){
+        var r=bounds(component);
+        if(component==HudComponent.HOTBAR)return new Rect(r.x-hotbarMargin,r.y,r.width+2*hotbarMargin,r.height);
+        // Reserve the attached width during group dragging too; keep the row's independent height.
+        if(petProgress!=null&&(component==HudComponent.INVENTORY&&enabled(component)
+            ||component==HudComponent.EQUIPMENT&&!enabled(HudComponent.INVENTORY)))return new Rect(r.x,r.y,r.width+petProgress.width,r.height);
+        return r;
+    }
     public boolean enabled(HudComponent component){return enabled.contains(component);}
     public double orbScale(){return orbScale;}
     public double defensePadding(){return defensePadding;}
@@ -50,28 +60,48 @@ public final class HudLayout {
         return Math.abs(current.x-automaticInventory.x)<.01&&Math.abs(current.y-automaticInventory.y)<.01;
     }
     public static HudLayout resolve(OrbConfig c,int width,int height){
+        return resolve(c,width,height,false,false);
+    }
+    /** Transient visibility is separate from saved feature settings and placement anchors. */
+    public static HudLayout resolve(OrbConfig c,int width,int height,boolean hideInventory,boolean hidePetFrame){
         width=Math.max(1,width);height=Math.max(1,height);
         double s=HudPainter.scale(width,c.orbScale);
         double pad=c.hudText.showDefense||c.hudText.showReduction?14*s*Math.max(1,Math.max(c.hudText.defense,c.hudText.reduction)*c.fonts.latinScale):0;
-        double invScale=Math.min(c.inventoryHud.inventoryScale,Math.min(width/182d,height/62d));
+        boolean wantPetFrame=c.enabled&&c.inventoryHud.petProgress&&!hidePetFrame&&(c.inventoryHud.enabled||c.inventoryHud.equipment);
+        boolean petFrame=wantPetFrame&&!hideInventory;
+        // Hidden inventory rows do not reserve space above the hotbar while E is open.
+        double invScale=Math.min(c.inventoryHud.inventoryScale,Math.min(width/(wantPetFrame?194d:182d),height/62d));
         double hotScale=Math.min(c.inventoryHud.hotbarScale,Math.min(width/206d,height/22d));
         int textExtra=(int)Math.ceil(9*(Math.max(1,Math.max(c.fonts.chineseScale,c.fonts.latinScale))-1));
         int flags=(c.enabled?1:0)|(c.inventoryHud.replaceHotbar?2:0)|(c.inventoryHud.enabled?4:0)|(c.inventoryHud.equipment?8:0)
-            |(c.experienceBar?16:0)|(c.lifeOrb?32:0)|(c.manaOrb?64:0)|(c.inventorySearch.enabled?128:0);
+            |(c.experienceBar?16:0)|(c.lifeOrb?32:0)|(c.manaOrb?64:0)|(c.inventorySearch.enabled?128:0)|(petFrame?256:0)|(hideInventory?512:0);
         if(CACHE.layout!=null&&CACHE.width==width&&CACHE.height==height&&CACHE.scale==s&&CACHE.pad==pad
             &&CACHE.inventory==invScale&&CACHE.hotbar==hotScale&&CACHE.textExtra==textExtra&&CACHE.flags==flags&&CACHE.positions(c,false))return CACHE.layout;
-        var layout=new HudLayout(width,height,s,pad,12*hotScale);
+        var layout=new HudLayout(width,height,s,pad,12*hotScale,petFrame);
         var hotbar=new Rect((width-182*hotScale)/2,height-22*hotScale,182*hotScale,22*hotScale);
         layout.add(c,HudComponent.HOTBAR,hotbar,c.enabled&&c.inventoryHud.replaceHotbar);
         // Automatic rows stay in their default stack; moving one never silently moves another.
         double top=c.inventoryHud.replaceHotbar?hotbar.y():height-22;
         var inventory=new Rect((width-182*invScale)/2,top-2-62*invScale,182*invScale,62*invScale);
-        layout.add(c,HudComponent.INVENTORY,inventory,c.enabled&&c.inventoryHud.enabled);
+        layout.add(c,HudComponent.INVENTORY,inventory,c.enabled&&c.inventoryHud.enabled&&!hideInventory);
         if(c.inventoryHud.enabled)top=inventory.y();
         var equipment=new Rect((width-182*invScale)/2,top-2-22*invScale,182*invScale,22*invScale);
-        layout.add(c,HudComponent.EQUIPMENT,equipment,c.enabled&&c.inventoryHud.equipment);
+        layout.add(c,HudComponent.EQUIPMENT,equipment,c.enabled&&c.inventoryHud.equipment&&!hideInventory);
+        if(petFrame){
+            var anchor=layout.bounds(c.inventoryHud.enabled?HudComponent.INVENTORY:HudComponent.EQUIPMENT);
+            var hot=c.inventoryHud.replaceHotbar?layout.bounds(HudComponent.HOTBAR):new Rect(width/2d-91,height-22,182,22);
+            double petTop=anchor.y(),petBottom=Math.max(anchor.bottom(),hot.bottom());
+            petTop=Math.min(petTop,hot.y());
+            if(c.inventoryHud.equipment){var gear=layout.bounds(HudComponent.EQUIPMENT);petTop=Math.min(petTop,gear.y());petBottom=Math.max(petBottom,gear.bottom());}
+            layout.petProgress=new Rect(anchor.right(),petTop,12*invScale,petBottom-petTop);
+        }
         if(c.inventoryHud.equipment)top=equipment.y();
         layout.add(c,HudComponent.EXPERIENCE,new Rect(width/2d-94,top-2-11,188,11),c.enabled&&c.experienceBar);
+        if(hideInventory){
+            var base=c.inventoryHud.replaceHotbar?layout.bounds(HudComponent.HOTBAR):new Rect(width/2d-91,height-22,182,22);
+            double xpWidth=Math.min(188,width);
+            layout.bounds.put(HudComponent.EXPERIENCE,new Rect(Math.clamp(base.x()+base.width()/2-xpWidth/2,0,width-xpWidth),Math.max(0,base.y()-13),xpWidth,11));
+        }
         double offset=HudPainter.orbOffset(s);
         layout.add(c,HudComponent.HEALTH,new Rect(width/2d-offset-42*s,height-83*s-pad,84*s,83*s+pad),c.enabled&&c.lifeOrb);
         layout.add(c,HudComponent.MANA,new Rect(width/2d+offset-42*s,height-83*s,84*s,83*s),c.enabled&&c.manaOrb);
@@ -87,8 +117,10 @@ public final class HudLayout {
         fallback=new Rect(fallback.x,fallback.y,w,h);
         var rect=c.hudPositions.resolve(component,fallback,width,height);
         double margin=component==HudComponent.HOTBAR?Math.min(hotbarMargin,Math.max(0,(width-w)/2)):0;
-        if(component==HudComponent.INVENTORY)automaticInventory=new Rect(Math.clamp(fallback.x,0,Math.max(0,width-w)),Math.clamp(fallback.y,0,Math.max(0,height-h)),w,h);
-        bounds.put(component,new Rect(Math.clamp(rect.x,margin,Math.max(margin,width-w-margin)),Math.clamp(rect.y,0,Math.max(0,height-h)),w,h));
+        double rightMargin=reservePetWidth&&visible
+            &&(component==HudComponent.INVENTORY||component==HudComponent.EQUIPMENT&&!c.inventoryHud.enabled)?w/182*12:margin;
+        if(component==HudComponent.INVENTORY)automaticInventory=new Rect(Math.clamp(fallback.x,0,Math.max(0,width-w-rightMargin)),Math.clamp(fallback.y,0,Math.max(0,height-h)),w,h);
+        bounds.put(component,new Rect(Math.clamp(rect.x,margin,Math.max(margin,width-w-rightMargin)),Math.clamp(rect.y,0,Math.max(0,height-h)),w,h));
         if(visible)enabled.add(component);
     }
 }

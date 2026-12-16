@@ -47,7 +47,7 @@ public final class NotificationHud {
             total+=layout.height()+6;
             cards.add(new Card(frame,layout.title(),layout.body(),layout.width(),layout.height()));
         }
-        var anchor=HudLayout.resolve(OrbHudClient.config,g.guiWidth(),g.guiHeight()).bounds(HudComponent.NOTIFICATIONS);
+        var anchor=InventoryHudRenderer.layout(OrbHudClient.config,g.guiWidth(),g.guiHeight()).bounds(HudComponent.NOTIFICATIONS);
         double fit=Math.max(.05,Math.min(1,(anchor.bottom()-16d)/total));
         var ids=new HashSet<Long>();double below=0;
         for(int i=cards.size()-1;i>=0;i--){
@@ -73,7 +73,7 @@ public final class NotificationHud {
     }
     /** Stable editor-only cards; never advances or injects into the live notification queue. */
     public static void renderEditor(GuiGraphicsExtractor g){
-        UiTheme.apply();var r=HudLayout.resolve(OrbHudClient.config,g.guiWidth(),g.guiHeight()).bounds(HudComponent.NOTIFICATIONS);
+        UiTheme.apply();var r=InventoryHudRenderer.layout(OrbHudClient.config,g.guiWidth(),g.guiHeight()).bounds(HudComponent.NOTIFICATIONS);
         var font=Minecraft.getInstance().font;
         int h=FontSizing.height(11)*2+14;
         double fit=Math.min(1,r.height()/(2*h+6d));

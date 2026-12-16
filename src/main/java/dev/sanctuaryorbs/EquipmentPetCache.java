@@ -41,6 +41,8 @@ public final class EquipmentPetCache {
     private static String tabContext="";
     private static String observedContext="",observedTitle="";
     private static List<ItemStack> menuSnapshot=List.of();
+    private record PetXpObservation(CustomData itemData,Object connection,Object world,String account,String profile,String realm,long epoch,PetProgress progress,PetProgress.ObservedLevel level){}
+    private static PetXpObservation petXp;
     static long tabParses,menuParses;
     private static final Comparator<PlayerInfo> TAB_ORDER = Comparator.comparingInt(PlayerInfo::getTabListOrder).reversed()
         .thenComparing(info -> info.getGameMode() == GameType.SPECTATOR)
@@ -109,7 +111,7 @@ public final class EquipmentPetCache {
         rememberContext();
         return true;
     }
-    /** Caller enables this only when the equipment row is in use. Four observations per second. */
+    /** Caller enables this for the equipment row or Pet Growth HUD. Four observations per second. */
     public static void tick(Minecraft client) {
         if (!context(client)) return;
         if (++ticks % 5 != 0) return;
@@ -183,6 +185,28 @@ public final class EquipmentPetCache {
                 lastTabPet = key;
             }
         }
+        observePetProgress(lines,client);
+    }
+    private static void observePetProgress(List<String> lines,Minecraft client){
+        var item=pet();var data=item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY);
+        String info=data.copyTag().getStringOr("petInfo","");var cached=PetProgress.parse(info);
+        var seen=DATA.petKnown()?PetTabProgress.parse(lines,DATA.petName(),cached):PetProgress.unknown();
+        String type=cached.known()?cached.type():PetProgress.itemLevel(info,item.getHoverName().getString()).type();
+        var level=DATA.petKnown()?PetTabProgress.level(lines,DATA.petName(),type):PetProgress.unknownLevel();
+        // Presentation-only observation. Never modifies or deletes the persistent real ItemStack.
+        petXp=new PetXpObservation(data,client.getConnection(),client.level,account,profile,realm,epoch,seen,level);
+    }
+    static PetProgress observedPetProgress(CustomData data){
+        var observation=petObservation(data);return observation==null?PetProgress.unknown():observation.progress;
+    }
+    static PetProgress.ObservedLevel observedPetLevel(CustomData data){
+        var observation=petObservation(data);return observation==null?PetProgress.unknownLevel():observation.level;
+    }
+    private static PetXpObservation petObservation(CustomData data){
+        var observation=petXp;var client=Minecraft.getInstance();
+        return observation!=null&&observation.itemData==data&&observation.connection==client.getConnection()&&observation.world==client.level
+            &&observation.epoch==epoch&&observation.account.equals(account)&&observation.profile.equals(profile)&&observation.realm.equals(realm)
+            ?observation:null;
     }
     private static void applyPetSignal(EquipmentPetData.PetSignal signal) {
         if (signal.empty()) DATA.noPet(); else DATA.selectPet(signal.name());

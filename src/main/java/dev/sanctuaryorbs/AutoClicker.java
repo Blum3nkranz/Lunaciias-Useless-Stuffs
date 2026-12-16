@@ -16,18 +16,32 @@ import dev.sanctuaryorbs.mixin.MinecraftClickAccess;
 import org.lwjgl.glfw.GLFW;
 
 public final class AutoClicker {
-    private static final long[] next={0,0};
+    private static final AutoClickSchedule[] schedules={new AutoClickSchedule(),new AutoClickSchedule()};
+    private static final AutoClickerConfig.ItemEntry[] lastItems=new AutoClickerConfig.ItemEntry[2];
+    private static final boolean[] lastTerm=new boolean[2];
     private static boolean sending,boss;
     private static Object bossLevel;
     private static final Set<String> SECRET_SKULLS=Set.of("2865274b-3097-394e-8149-ec629c72d850","e0f3e929-869e-3dca-9504-54c666ee6f23","fed95410-aba1-39df-9b95-1d4f361eb66e");
-    public static void reset(){next[0]=next[1]=0;sending=false;}
+    public static void reset(){reset(0);reset(1);sending=false;}
+    public static void reset(int button){schedules[button].reset();lastItems[button]=null;lastTerm[button]=false;}
+    public static AutoClickerConfig.ItemEntry heldItem(net.minecraft.world.item.ItemStack item){
+        if(item.isEmpty())return null;
+        String uuid=item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getStringOr("uuid","");
+        return AutoClickerConfig.identity(uuid,uuid.isBlank()?AdventureFeatures.itemId(item):"",AdventureFeatures.clean(item.getHoverName().getString()));
+    }
     public static void message(String text){if(AdventureLocation.is("dungeon")&&AdventureFeatures.clean(text).startsWith("[BOSS]")&&!text.contains("The Watcher"))boss=true;}
     private static boolean held(Minecraft mc,int button){return GLFW.glfwGetMouseButton(mc.getWindow().handle(),button)==GLFW.GLFW_PRESS;}
     private static boolean allowed(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.isWindowActive()&&mc.getOverlay()==null&&!AutoFishing.operating();}
     public static boolean suppresses(int button){
-        var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.screen!=null||!allowed(mc))return false;
+        var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.screen!=null)return false;
+        if(!allowed(mc)||AutoExperiments.recognized()||InventorySearch.focused()){reset();return false;}
         var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
-        return c.requested(held(mc,button),button==0&&term(mc,c));
+        return requested(mc,c,button,button==0&&term(mc,c),heldItem(mc.player.getMainHandItem()));
+    }
+    private static boolean requested(Minecraft mc,AutoClickerConfig c,int button,boolean term,AutoClickerConfig.ItemEntry item){
+        if(!c.requested(held(mc,button),term,item)){reset(button);return false;}
+        if(lastTerm[button]!=term||c.whitelistEnabled&&(lastItems[button]==null||!lastItems[button].sameItem(item)))schedules[button].reset();
+        lastTerm[button]=term;lastItems[button]=item;return true;
     }
     private static boolean term(Minecraft mc,AutoClickerConfig c){
         if(!c.term||mc.screen!=null||!held(mc,1)||mc.player.isUsingItem())return false;
@@ -40,25 +54,28 @@ public final class AutoClicker {
     }
     public static void tick(Minecraft mc){
         if(!OrbHudClient.config.leftClicker.enabled&&!OrbHudClient.config.rightClicker.enabled){reset();return;}
-        if(mc.level!=bossLevel){bossLevel=mc.level;boss=false;}
+        if(mc.level!=bossLevel){bossLevel=mc.level;boss=false;reset();}
         if(!allowed(mc)){reset();return;}
         if(AutoExperiments.recognized()||InventorySearch.focused()){reset();return;}
-        long now=System.nanoTime()/1_000_000;
+        var item=heldItem(mc.player.getMainHandItem());
         for(int button=0;button<2;button++){
             var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
             boolean term=button==0&&term(mc,c);
-            if(!c.requested(held(mc,button),term)){next[button]=0;continue;}
-            if(now<next[button])continue;
+            if(!requested(mc,c,button,term,item))continue;
+            double x=0,y=0;
+            if(mc.screen!=null){
+                if(!c.gui||!(mc.screen instanceof AbstractContainerScreen<?> screen)){reset(button);continue;}
+                x=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth();y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
+                var slot=((ContainerAccess)screen).lus$hovered(x,y);
+                if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y)||slot==null||!slot.isActive()||!slot.mayPickup(mc.player)){reset(button);continue;}
+            }
             int min=Math.clamp(c.minCps,1,20),max=Math.clamp(c.maxCps,min,20);
             int cps=term?Math.clamp(c.termCps,5,10):ThreadLocalRandom.current().nextInt(min,max+1);
-            next[button]=now+Math.max(50,1000/cps);
+            if(!schedules[button].advance(mc.player.tickCount,cps))continue;
             sending=true;
             try{
                 if(mc.screen==null){if(button==0){mc.missTime=0;((MinecraftClickAccess)mc).lus$attack();}else ((MinecraftClickAccess)mc).lus$use();}
                 else if(c.gui&&mc.screen instanceof AbstractContainerScreen<?> screen){
-                    double x=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth(),y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
-                    if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y))continue;
-                    var slot=((ContainerAccess)screen).lus$hovered(x,y);if(slot==null||!slot.isActive()||!slot.mayPickup(mc.player))continue;
                     var event=new MouseButtonEvent(x,y,new MouseButtonInfo(button,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
                 }
             }finally{sending=false;}

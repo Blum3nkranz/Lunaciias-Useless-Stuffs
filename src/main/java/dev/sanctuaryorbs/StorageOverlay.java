@@ -128,7 +128,7 @@ public final class StorageOverlay {
     }
     private static void geometry(AbstractContainerScreen<?> screen){
         var mc=Minecraft.getInstance();int width=screen.width,height=screen.height;var c=OrbHudClient.config;
-        var layout=HudLayout.resolve(c,width,height);
+        var layout=InventoryHudRenderer.layout(c,width,height);
         long key=width*100003L+height;
         key=key*31+c.storage.columns;key=key*31+Double.doubleToLongBits(c.storage.scale);key=key*31+Double.doubleToLongBits(scroll);
         key=key*31+(c.storage.hudInteraction?1:0);key=key*31+System.identityHashCode(c);
@@ -167,7 +167,9 @@ public final class StorageOverlay {
     }
     public static boolean equipmentAt(double x,double y){
         if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().screen);
-        return hudEquipment&&hudLayout.bounds(HudComponent.EQUIPMENT).contains(x,y);
+        var petFrame=hudLayout.petProgressBounds();
+        return hudEquipment&&hudLayout.bounds(HudComponent.EQUIPMENT).contains(x,y)
+            ||(hudInventory||hudEquipment)&&petFrame!=null&&petFrame.contains(x,y);
     }
     public static Slot hovered(AbstractContainerScreen<?> screen,double x,double y){
         if(equipmentAt(x,y)||InventorySearch.hit(x,y))return null;geometry(screen);
@@ -182,6 +184,25 @@ public final class StorageOverlay {
             var page=pages.get(entry.getKey());if(page==null)continue;
             for(int i=0;i<page.items.size();i++){var r=cell(entry.getValue(),i);if(r.y()>=panel.y()&&r.bottom()<=panel.bottom()&&r.contains(x,y))return page.items.get(i);}
         }return ItemStack.EMPTY;
+    }
+    static List<HudLayout.Rect> exclusionBounds(AbstractContainerScreen<?> screen){
+        geometry(screen);
+        var result=new ArrayList<HudLayout.Rect>();result.add(panel);
+        HudLayout.Rect inventory=hudInventory?hudLayout.bounds(HudComponent.INVENTORY):null;
+        HudLayout.Rect hotbar=hudHotbar?hudLayout.bounds(HudComponent.HOTBAR):null;
+        for(var entry:slots.entrySet())if(screen.getMenu().getSlot(entry.getKey()).container==Minecraft.getInstance().player.getInventory()){
+            boolean hot=screen.getMenu().getSlot(entry.getKey()).getContainerSlot()<9;
+            if(hot?hudHotbar:hudInventory)continue;
+            var r=entry.getValue();var drawn=new HudLayout.Rect(r.x()-1,r.y()-1,r.width()+2,r.height()+2);
+            if(hot)hotbar=hotbar==null?drawn:hotbar.union(drawn);
+            else inventory=inventory==null?drawn:inventory.union(drawn);
+        }
+        // Independently moved rows must not exclude the empty space between them.
+        if(inventory!=null)result.add(inventory);
+        if(hotbar!=null)result.add(hotbar);
+        if(hudEquipment)result.add(hudLayout.bounds(HudComponent.EQUIPMENT));
+        if((hudInventory||hudEquipment)&&hudLayout.petProgressBounds()!=null)result.add(hudLayout.petProgressBounds());
+        return result;
     }
     public static boolean click(AbstractContainerScreen<?> screen,MouseButtonEvent event){
         if(!active())return false;if(equipmentAt(event.x(),event.y()))return true;geometry(screen);

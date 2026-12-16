@@ -31,7 +31,7 @@ public final class ContainerFeatures {
     public static boolean owns(String id){return Set.of("storage","search","leftclicker","rightclicker","experiments").contains(id);}
     public static void toggle(String id){var c=OrbHudClient.config;switch(id){case "storage"->c.storage.enabled=!c.storage.enabled;case "search"->{c.inventorySearch.enabled=!c.inventorySearch.enabled;InventorySearch.reset();}
 // #if CHEAT
-        case "leftclicker"->c.leftClicker.enabled=!c.leftClicker.enabled;case "rightclicker"->c.rightClicker.enabled=!c.rightClicker.enabled;case "experiments"->{c.experiments.enabled=!c.experiments.enabled;AutoExperiments.reset();}
+        case "leftclicker"->{c.leftClicker.enabled=!c.leftClicker.enabled;AutoClicker.reset(0);}case "rightclicker"->{c.rightClicker.enabled=!c.rightClicker.enabled;AutoClicker.reset(1);}case "experiments"->{c.experiments.enabled=!c.experiments.enabled;AutoExperiments.reset();}
 // #endif
         default->{return;}}
         c.save();NotificationHud.show(id+".title",enabled(id));
@@ -42,7 +42,9 @@ public final class ContainerFeatures {
 // #endif
     }
     public static void updated(int container){updated(container,true);}
-    public static void updated(int container,boolean complete){InventorySearch.itemsChanged();var mc=Minecraft.getInstance();if(mc.screen instanceof AbstractContainerScreen<?> s&&s.getMenu().containerId==container){changed=true;if(complete)StorageOverlay.received(s.getMenu());
+    public static void updated(int container,boolean complete){InventorySearch.itemsChanged();var mc=Minecraft.getInstance();if(mc.screen instanceof AbstractContainerScreen<?> s&&s.getMenu().containerId==container){if(complete)StorageOverlay.received(s.getMenu());
+        // Snapshot the applied server update now: a page switch/close can precede the next tick.
+        StorageOverlay.updated();
 // #if CHEAT
         AutoExperiments.updated();
 // #endif

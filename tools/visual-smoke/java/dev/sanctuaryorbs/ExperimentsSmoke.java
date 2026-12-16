@@ -28,6 +28,10 @@ public final class ExperimentsSmoke {
             s.check(ExperimentRewards.reward(ultra).tier()==SuperpairsHandler.Tier.ULTRA_RARE,"native lore recognizes ultra rare hyphen marker");
             s.check(!ExperimentRewards.reward(ultra).identity().equals(ExperimentRewards.reward(rare).identity()),"native book lore keeps enchant levels separate");
             s.check(ExperimentRewards.reward(rare).name().contains("vi"),"rare picker label exposes actual enchant level");
+            rare.setCount(6);var counted=ExperimentRewards.reward(rare);
+            s.check(RareRewardScreen.displayName(counted.name()).equals("protection vi"),"rare whitelist omits quantity while retaining enchantment level");
+            s.check(counted.identity().endsWith(":6"),"rare display formatting does not change matching quantity or saved identity");
+            rare.setCount(1);
             s.check(ExperimentRewards.reward(bottle).kind()==SuperpairsHandler.RewardKind.BOTTLE,"native XP bottle name classification");
             menu.getSlot(10).set(ultra);menu.getSlot(11).set(rare);observe.invoke(null,1100L);
             menu.getSlot(10).set(named(Items.WHITE_STAINED_GLASS_PANE,"Click any button!"));menu.getSlot(11).set(named(Items.WHITE_STAINED_GLASS_PANE,"Click any button!"));observe.invoke(null,1200L);
@@ -71,21 +75,22 @@ public final class ExperimentsSmoke {
                     xf.setDouble(mouse,(a.lus$left()+target.x+8)*s.mc.getWindow().getScreenWidth()/(double)screen.width);yf.setDouble(mouse,(a.lus$top()+target.y+8)*s.mc.getWindow().getScreenHeight()/(double)screen.height);
                     ac.gui=true;AutoClicker.reset();AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+1,"GUI scheduler clicks exactly one valid native container slot");
                     AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+1,"same scheduling window never emits a second click");
-                    var due=(long[])VisualSmoke.staticField(AutoClicker.class,"next");due[0]=System.nanoTime()/1_000_000-10000;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+2,"ten-second overdue schedule emits one click without catch-up burst");
-                    ac.enabled=false;due[0]=0;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+2,"disabled button cannot retain pending input");clicks=spy.clicks;ac.enabled=true;
+                    s.mc.player.tickCount+=200;ac.minCps=ac.maxCps=20;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+2,"ten-second tick gap emits one click without catch-up burst");
+                    ac.enabled=false;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+2,"disabled button cannot retain pending input");clicks=spy.clicks;ac.enabled=true;
                 }finally{xf.setDouble(mouse,px);yf.setDouble(mouse,py);menu.setCarried(ItemStack.EMPTY);}
                 s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;spy.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
                 var oldHit=s.mc.hitResult;
                 try{
                     s.mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(net.minecraft.world.phys.Vec3.ZERO,net.minecraft.core.Direction.UP,net.minecraft.core.BlockPos.ZERO);
-                    ac.enabled=ac.toggleMode=true;AutoClicker.reset();s.mc.missTime=7;AutoClicker.tick(s.mc);
+                    ac.enabled=ac.toggleMode=true;AutoClicker.reset();s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick(s.mc);
                     s.check(s.mc.missTime==10,"left clicker performs an air attack despite previous vanilla miss cooldown");
-                    var due=(long[])VisualSmoke.staticField(AutoClicker.class,"next");due[0]=0;s.mc.missTime=8;AutoClicker.tick(s.mc);
+                    s.mc.player.tickCount++;s.mc.missTime=8;AutoClicker.tick(s.mc);
                     s.check(s.mc.missTime==10,"next scheduled air click runs at configured rate, not once per miss cooldown");
                     ac.enabled=false;AutoClicker.tick(s.mc);s.check(s.mc.missTime==10,"disabled clicker leaves vanilla miss cooldown unchanged");
                 }finally{s.mc.hitResult=oldHit;s.mc.missTime=0;spy.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);}
                 ac.enabled=true;ac.gui=true;focus.setBoolean(s.mc.getWindow(),false);AutoClicker.tick(s.mc);s.check(spy.clicks==clicks,"focus loss suppresses GUI automation");
-                var next=(long[])VisualSmoke.staticField(AutoClicker.class,"next");s.check(next[0]==0&&next[1]==0,"focus loss drops both button schedules");
+                var clocks=(AutoClickSchedule[])VisualSmoke.staticField(AutoClicker.class,"schedules");s.check((int)VisualSmoke.field(clocks[0],"credit")==0&&(int)VisualSmoke.field(clocks[1],"credit")==0&&!(boolean)VisualSmoke.field(clocks[0],"active")&&!(boolean)VisualSmoke.field(clocks[1],"active"),"focus loss drops both button schedules");
+                focus.setBoolean(s.mc.getWindow(),true);AutoClickerWhitelistSmoke.run(s,spy);
             }finally{focus.setBoolean(s.mc.getWindow(),wasFocused);AutoClicker.reset();}
         }finally{AutoExperiments.reset();s.mc.gameMode=old;s.mc.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;OrbHudClient.config=new OrbConfig();}
     }

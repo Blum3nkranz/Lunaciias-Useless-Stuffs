@@ -9,12 +9,44 @@ import static dev.sanctuaryorbs.HollowsPatterns.*;
 
 class AdventureTest {
     @TempDir Path dir;
+    @Test void xalxNameplatesRequireExactIdentity(){
+        for(String name:List.of("Xalx","§e§lXalx"," §e[NPC] §fXalx "))assertTrue(isXalxNameplate(name),name);
+        for(String name:List.of("Xalx's Goblin", "[NPC] Xalx: Hello!", "NotXalx", "", "CLICK"))assertFalse(isXalxNameplate(name),name);
+        assertFalse(isXalxNameplate(null));
+    }
+    @Test void xalxWaitsForEntityWithoutBlockReadsAndClearsOnDisableOrWorldReset(){
+        var scan=new HollowsScan();var p=new Pos(300,100,600);
+        assertFalse(scan.observeXalx("Xalx",p));
+        scan.update(EnumSet.of(Type.XALX),p);
+        var world=new HollowsScan.World(){
+            public boolean loaded(int x,int z){fail("Xalx must not scan chunks");return false;}
+            public Block at(Pos pos){fail("Xalx must not scan blocks");return null;}
+        };
+        for(int i=0;i<40;i++)scan.tick(world,4096,100_000_000);
+        assertEquals(HollowsScan.Status.WAITING,scan.status(Type.XALX));
+        assertFalse(scan.observeXalx("Xalx dialogue",p));
+        assertTrue(scan.observeXalx("§eXalx",p));
+        assertFalse(scan.observeXalx("Xalx",p.add(0,1,0)));
+        assertEquals(p,scan.results().get(Type.XALX));assertEquals(HollowsScan.Status.FOUND,scan.status(Type.XALX));
+        scan.update(EnumSet.noneOf(Type.class),p);assertTrue(scan.results().isEmpty());
+        assertFalse(scan.observeXalx("Xalx",p));
+        scan.update(EnumSet.of(Type.XALX),p);assertTrue(scan.observeXalx("Xalx",p));
+        scan.clear();assertTrue(scan.results().isEmpty());assertFalse(scan.observeXalx("Xalx",p));
+    }
+    @Test void xalxSettingsMigrateAndRoundTripWithoutChangingOtherTargets()throws Exception{
+        Path p=dir.resolve("xalx.json");Files.writeString(p,"{\"hollows\":{\"targets\":{\"BLUE\":{\"enabled\":false,\"color\":123}}}}");
+        var config=OrbConfig.load(p);var target=config.hollows.targets.get("XALX");
+        assertNotNull(target);assertFalse(config.hollows.targets.get("BLUE").enabled);assertEquals(123,config.hollows.targets.get("BLUE").color);
+        target.enabled=false;target.color=456;target.discoveryOverride=true;target.discovery.localCoordinates=true;config.save(p);
+        var saved=OrbConfig.load(p).hollows.targets.get("XALX");
+        assertFalse(saved.enabled);assertEquals(456,saved.color);assertTrue(saved.discoveryOverride);assertTrue(saved.discovery.localCoordinates);
+    }
     @Test void upgradePreservesOldModulesAndDisablesAllNewMasters()throws Exception{
         Path p=dir.resolve("old.json");Files.writeString(p,"{\"orbGap\":12,\"esp\":{\"enabled\":true},\"fonts\":{\"chineseScale\":1.5},\"leap\":{\"enabled\":true}}");
         var c=OrbConfig.load(p);assertEquals(12,c.orbGap);assertTrue(c.esp.enabled);assertTrue(c.leap.enabled);assertEquals(1.5,c.fonts.chineseScale);
         assertFalse(c.fishing.enabled);assertFalse(c.hollows.enabled);assertFalse(c.corpses.enabled);
         assertTrue(c.fishing.hotspots);
-        assertEquals(11,c.hollows.targets.size());assertEquals(4,c.corpses.types.size());
+        assertEquals(12,c.hollows.targets.size());assertEquals(4,c.corpses.types.size());
     }
     @Test void allNewConfigsRoundTripAndPartialMapsNormalize()throws Exception{
         Path p=dir.resolve("new.json");var c=new OrbConfig();c.fishing.enabled=true;c.fishing.hotspots=false;c.fishing.hotspotColor=123;
@@ -24,10 +56,10 @@ class AdventureTest {
         assertTrue(saved.hollows.enabled);assertTrue(saved.hollows.tracers);assertEquals(0xff123456,saved.hollows.targets.get("BLUE").color);assertFalse(saved.hollows.targets.get("CORLEONE").enabled);
         assertTrue(saved.corpses.enabled);assertFalse(saved.corpses.distance);assertEquals(0xff654321,saved.corpses.types.get("VANGUARD").color);
         Files.writeString(p,"{\"fishing\":{\"reelDelayMs\":-1,\"recastDelayMs\":9999},\"hollows\":{\"targets\":{\"BLUE\":null}},\"corpses\":{\"types\":null}}");
-        saved=OrbConfig.load(p);assertTrue(saved.fishing.hotspots);assertEquals(11,saved.hollows.targets.size());assertEquals(4,saved.corpses.types.size());
+        saved=OrbConfig.load(p);assertTrue(saved.fishing.hotspots);assertEquals(12,saved.hollows.targets.size());assertEquals(4,saved.corpses.types.size());
     }
     @Test void bilingualSearchCoversEveryNewOption(){
-        var c=new OrbConfig();for(String query:List.of("钓鱼","Fishing","水晶洞窟","Crystal Hollows","尸体","Mineshaft","HOTSPOT","Corleone","Vanguard"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
+        var c=new OrbConfig();for(String query:List.of("钓鱼","Fishing","水晶洞窟","Crystal Hollows","尸体","Mineshaft","HOTSPOT","Xalx","Corleone","Vanguard"))assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
         for(var e:SettingsSearch.entries(c))if(Set.of("fishing","hollows","corpses").contains(e.section()))for(var lang:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))assertNotEquals(e.key(),UiStrings.text(lang,"en_us",e.key()));
     }
     static View fixture(Map<Pos,Block> blocks){return p->blocks.getOrDefault(p,Block.OTHER);}
@@ -37,6 +69,7 @@ class AdventureTest {
     @Test void allElevenSourcePatternsMatchAndRejectWrongBlocks(){
         Pos p=new Pos(601,100,601);
         for(var t:Type.values()){
+            if(t==Type.XALX)continue; // NPC observation has no block pattern.
             Map<Pos,Block> b=new HashMap<>();Pos expected=p;
             switch(t){
                 case BLUE,PURPLE,YELLOW,ORANGE,GREEN->b.put(p,Block.BARRIER);

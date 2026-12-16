@@ -5,6 +5,9 @@
 | 更好的血条 / Better Health Bar | 支持 | 支持 |
 | 组件位置编辑 / HUD Editor | 支持 | 支持 |
 | 背包、盔甲、Equipment 与 Pet 显示 / Inventory HUD | 支持 | 支持 |
+| Pet 成长 HUD / Pet Growth HUD | 支持 | 支持 |
+| 聊天历史 / Chat History | 支持 | 支持 |
+| 物品百科 / Item list | 支持 | 支持 |
 | 储物覆盖界面 / Storage Overlay | 支持 | 支持 |
 | 背包搜索与快速计算 / Inventory Search | 支持 | 支持 |
 | 左键 / 右键连点器 / Left / Right AutoClicker | 支持 | 不包含 |
@@ -20,3 +23,4 @@
 | 计分板 / Scoreboard | 隐藏日期、服务器 ID，修改服务器 IP | 隐藏日期、服务器 ID，修改服务器 IP |
 | 动态模糊 / Motion Blur | 支持 | 支持 |
 | ClickGUI | 支持 | 支持 |
+| 温室模拟 / Greenhouse（种植编辑器、本地预设、投影） | 支持 | 支持 |

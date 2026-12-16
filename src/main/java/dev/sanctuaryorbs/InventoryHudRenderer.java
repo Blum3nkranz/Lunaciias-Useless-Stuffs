@@ -3,6 +3,8 @@ package dev.sanctuaryorbs;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -15,17 +17,26 @@ public final class InventoryHudRenderer {
     private static ItemStack[] previewInventory,previewGear;
     private InventoryHudRenderer(){}
 
+    /** Shared runtime visibility for rendering, editor bounds, tooltips and Storage protection. */
+    public static HudLayout layout(OrbConfig config,int width,int height){
+        var mc=Minecraft.getInstance();
+        return HudLayout.resolve(config,width,height,nativeInventoryScreen(mc==null?null:mc.screen),
+            config.inventoryHud.petProgress&&PetGrowthHud.maxed());
+    }
+    static boolean nativeInventoryScreen(Screen screen){return screen instanceof AbstractContainerScreen<?> && !StorageOverlay.owns(screen);}
+
     public static void render(GuiGraphicsExtractor g,boolean demo) {
         var mc=Minecraft.getInstance();var config=OrbHudClient.config;
         if(config==null||(!demo&&(mc.player==null||mc.player.isSpectator())))return;
         UiTheme.apply();
-        var layout=HudLayout.resolve(config,g.guiWidth(),g.guiHeight());
+        var layout=layout(config,g.guiWidth(),g.guiHeight());
         var settings=config.inventoryHud;
         if(settings.inventoryOverallOpacity>0) {
             double previous=UiOpacity.multiply(settings.inventoryOverallOpacity);
             try {
                 if(layout.enabled(HudComponent.INVENTORY))inventory(g,layout.bounds(HudComponent.INVENTORY),settings,demo);
                 if(layout.enabled(HudComponent.EQUIPMENT))equipment(g,layout.bounds(HudComponent.EQUIPMENT),settings,demo);
+                PetGrowthHud.render(g,layout,settings,demo);
             } finally {UiOpacity.restore(previous);}
         }
         if(layout.enabled(HudComponent.HOTBAR))hotbar(g,layout.bounds(HudComponent.HOTBAR),settings,demo);
@@ -47,20 +58,24 @@ public final class InventoryHudRenderer {
             ItemStack item;
             boolean known=true;
             if(index<4)item=player==null?ItemStack.EMPTY:player.getItemBySlot(ARMOR[index]);
-            else if(index==4){item=EquipmentPetCache.pet();known=EquipmentPetCache.petKnown();}
-            else{item=EquipmentPetCache.equipment(index-5);known=EquipmentPetCache.equipmentKnown(index-5);}
-            if(demo&&player==null&&item.isEmpty()){item=previewGear(index);known=true;}
+            else if(index==petColumn(c)){item=EquipmentPetCache.pet();known=EquipmentPetCache.petKnown();}
+            else{int slot=equipmentIndex(index,c);item=EquipmentPetCache.equipment(slot);known=EquipmentPetCache.equipmentKnown(slot);}
+            if(demo&&player==null&&item.isEmpty()){item=previewGear(index<4?index:index==petColumn(c)?4:equipmentIndex(index,c)+5);known=true;}
             if(!known)unknown(g,rect,index);
             item(g,rect,index,0,item,false);
         }
-        // The center slot is the pet, with a visibly heavier frame than the other eight slots.
+        // The Pet retains its heavier frame when Growth HUD moves it to the ninth slot.
         g.pose().pushMatrix();g.pose().translate((float)rect.x(),(float)rect.y());
         float scale=(float)(rect.width()/WIDTH);g.pose().scale(scale,scale);
         int color=alpha(color(c.inventoryColor),c.inventoryOpacity);
-        NativeUi.rounded(g,81,1,20,20,3,color,true);
-        NativeUi.rounded(g,82,2,18,18,2,color,true);
+        int petX=petColumn(c)*SLOT_PITCH;
+        NativeUi.rounded(g,petX+1,1,20,20,3,color,true);
+        NativeUi.rounded(g,petX+2,2,18,18,2,color,true);
         g.pose().popMatrix();
+        if(c.petProgress&&c.petLevel)PetGrowthHud.level(g,rect,petColumn(c),demo);
     }
+    static int petColumn(InventoryHudConfig c){return c.petProgress?8:4;}
+    static int equipmentIndex(int column,InventoryHudConfig c){return column-(c.petProgress?4:5);}
     private static void hotbar(GuiGraphicsExtractor g,HudLayout.Rect rect,InventoryHudConfig c,boolean demo) {
         panel(g,rect,c.hotbarColor,c.hotbarOpacity,1);
         var mc=Minecraft.getInstance();var player=mc.player;
@@ -82,6 +97,8 @@ public final class InventoryHudRenderer {
             float strength=player.getAttackStrengthScale(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
             if(strength<1) {
                 double x=mainRight?rect.x()+rect.width()+4*scale:rect.x()-12*scale;
+                var petFrame=layout(OrbHudClient.config,g.guiWidth(),g.guiHeight()).petProgressBounds();
+                if(petFrame!=null&&petFrame.intersects(new HudLayout.Rect(x,rect.y()+3*scale,8*scale,16*scale)))x=rect.x()-12*scale;
                 g.pose().pushMatrix();g.pose().translate((float)x,(float)(rect.y()+3*scale));g.pose().scale(scale,scale);
                 NativeUi.rounded(g,0,0,8,16,2,alpha(0xff171923,c.hotbarOpacity),false);
                 int height=Math.clamp(Math.round(14*strength),0,14);
@@ -132,7 +149,7 @@ public final class InventoryHudRenderer {
     static Hover hovered(int width,int height,double mouseX,double mouseY){
         var mc=Minecraft.getInstance();var c=OrbHudClient.config;
         if(c==null||mc.player==null||mc.player.isSpectator())return null;
-        var layout=HudLayout.resolve(c,width,height);
+        var layout=layout(c,width,height);
         // Same front-to-back ordering and slot rectangles as render(). Equipment remains read-only.
         for(var component:new HudComponent[]{HudComponent.HOTBAR,HudComponent.EQUIPMENT,HudComponent.INVENTORY}){
             if(!layout.enabled(component)||component!=HudComponent.HOTBAR&&c.inventoryHud.inventoryOverallOpacity<=0)continue;
@@ -144,11 +161,13 @@ public final class InventoryHudRenderer {
             if(component==HudComponent.HOTBAR)return new Hover(mc.player.getInventory().getItem(column),"");
             if(component==HudComponent.INVENTORY)return new Hover(mc.player.getInventory().getItem(9+row*9+column),"");
             if(column<4)return new Hover(mc.player.getItemBySlot(ARMOR[column]),"");
-            if(column==4)return new Hover(EquipmentPetCache.pet(),EquipmentPetCache.petKnown()?"":"lus.hud.pet.unknown");
-            return new Hover(EquipmentPetCache.equipment(column-5),EquipmentPetCache.equipmentKnown(column-5)?"":"lus.hud.equipment.unknown");
+            if(column==petColumn(c.inventoryHud))return new Hover(EquipmentPetCache.pet(),EquipmentPetCache.petKnown()?"":"lus.hud.pet.unknown");
+            int slot=equipmentIndex(column,c.inventoryHud);
+            return new Hover(EquipmentPetCache.equipment(slot),EquipmentPetCache.equipmentKnown(slot)?"":"lus.hud.equipment.unknown");
         }return null;
     }
     public static void renderTooltip(GuiGraphicsExtractor g,int mouseX,int mouseY){
+        if(PetGrowthHud.tooltip(g,mouseX,mouseY))return;
         var hover=hovered(g.guiWidth(),g.guiHeight(),mouseX,mouseY);if(hover==null)return;
         if(!hover.unknown.isEmpty())g.setTooltipForNextFrame(UiText.of(hover.unknown),mouseX,mouseY);
         else if(!hover.item.isEmpty())ItemTooltipBridge.queue(g,hover.item,mouseX,mouseY);
@@ -166,18 +185,19 @@ public final class InventoryHudRenderer {
     public static void renderEditorTooltip(GuiGraphicsExtractor g,int mouseX,int mouseY) {
         var config=OrbHudClient.config;
         if(config==null||Minecraft.getInstance().player==null)return;
-        var layout=HudLayout.resolve(config,g.guiWidth(),g.guiHeight());
+        if(PetGrowthHud.tooltip(g,mouseX,mouseY))return;
+        var layout=layout(config,g.guiWidth(),g.guiHeight());
         if(!layout.enabled(HudComponent.EQUIPMENT))return;
         var rect=layout.bounds(HudComponent.EQUIPMENT);double scale=rect.width()/WIDTH;
         for(int column=4;column<9;column++) {
             double x=rect.x()+(3+column*SLOT_PITCH)*scale,y=rect.y()+3*scale;
             if(mouseX<x||mouseX>=x+16*scale||mouseY<y||mouseY>=y+16*scale)continue;
-            if(column==4&&!EquipmentPetCache.petKnown()) {
+            if(column==petColumn(config.inventoryHud)&&!EquipmentPetCache.petKnown()) {
                 String name=EquipmentPetCache.petName();
                 var text=UiText.of("lus.hud.pet.unknown");
                 if(!name.isBlank())text=net.minecraft.network.chat.Component.literal(name).append("\n").append(text);
                 g.setTooltipForNextFrame(text,mouseX,mouseY);
-            } else if(column>4&&!EquipmentPetCache.equipmentKnown(column-5)) {
+            } else if(column!=petColumn(config.inventoryHud)&&!EquipmentPetCache.equipmentKnown(equipmentIndex(column,config.inventoryHud))) {
                 g.setTooltipForNextFrame(UiText.of("lus.hud.equipment.unknown"),mouseX,mouseY);
             }
             return;

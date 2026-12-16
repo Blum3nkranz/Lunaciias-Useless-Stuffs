@@ -1,3 +1,88 @@
+# 0.9.12 REI startup empty catalogue follow-up (2026-10-18)
+
+- Normal-instance REI diagnostics showed 2 filtered entries at 14:20:19 and 8,939 at 14:20:57. LUS was clearing vanilla entries before its full catalogue was ready. The old 32-items/2-ms-per-client-tick conversion reproduced a roughly 25-second delay with 8,937 items. The normal LUS directory contained an incomplete `download-*.zip`, not a usable `repository.zip`; a complete Skyblocker item-repo directory was available. No normal cache/configuration was modified.
+- Begin source loading during initialization. Convert on a background worker using captured frozen registry serialization operations and worker-owned stacks/NBT, with no worker access to Minecraft/world/screens. Publish the completed map on the client thread only if its registry still matches; retain the previous catalogue while preparing replacements. Do not remove existing REI entries when the imported map is empty. Completion requests the existing full REI reload automatically.
+- Replaced the small-sample-only startup acceptance with full 8,937-item snapshot runs in an offline local SkyBlock context. Verify actual REI search results, not just registration counts; verify collapse changes, resource reload and no registry mutation when startup data is unavailable. The fixture now fails if its explicitly requested archive is missing instead of silently retaining an old sample archive.
+- Final full JUnit: Cheat 348 tests (347 passed, one opt-in skip), Legit 261 (260 passed, one opt-in skip); zero failures/errors. Muted native startup checks: Cheat with Skyblocker Item List disabled, Devonian, Noamm and Inventory Buttons **141 passed**; Legit with standalone REI **141 passed**. Full conversion measured 1,463 ms and 2,221 ms respectively, versus roughly 25 seconds before the change. These are isolated measurements, not a promised live-server timing. No Hypixel login or normal-instance live acceptance.
+- Output: `output/lus-0.9.12-local-rei-startup/`, including final two runtime JARs, logs and hashes. Existing AutoClicker and other uncommitted work preserved. No normal install, version bump, push or Release.
+
+# 0.9.12 local AutoClicker credits / whitelist (2026-10-18)
+
+- Scope: AutoClicker scheduling and independent main-hand item whitelists only. Existing uncommitted features/fixes retained. Version unchanged; no normal-instance install, push or Release.
+- `AutoClickSchedule` maintains integer twentieths per button: first eligible tick clicks immediately, subsequent unique player ticks add sampled CPS, subtract 20 at threshold and retain the remainder. Fixed 8/12/15/20 CPS over 2,400 stable ticks produce 960/1,440/1,800/2,400 clicks. No elapsed-wall-time multiplication or catch-up loop. Duplicate calls in one player tick cannot inject again, including after reset.
+- Existing ordinary min/max keys and 1–20 range remain. Sampling is uniform integer min..max each eligible tick. Term retains termCps 5–10 and the preexisting conditions. Pause/invalid GUI target/mismatch resets credit; world/screen changes use existing ContainerFeatures reset wiring. Toggle actions reset the corresponding button only. Switching between matched identities or ordinary/Term timing starts fresh.
+- `AutoClickerConfig` adds default-off `whitelistEnabled` and a list of typed `(kind,value,name)` entries independently under leftClicker/rightClicker. Reference priority is UUID, ID, name. Empty hand is not addable; an enabled empty list blocks automation. Readable name does not replace UUID identity. Matching and suppression share the same request predicate. GUI checks main hand, not carried/hovered stack. UI includes add/delete/clear and the UUID-specific warning in both languages/styles.
+- Full JUnit: Cheat 348 (347 pass, one opt-in benchmark skipped); Legit 261 (260 pass, one skipped); no failures/errors. New tests cover fixed and randomized count precision, one-per-tick, independence, Term range, reset/no catch-up, old config/save/reload, identity fallback, independent lists and bilingual search.
+- Muted isolated native container/automation harness: `LUS_VISUAL_SMOKE_COMPLETE checks=532`. Verified real manual attack passes its mixin when UUID mismatches, matching suppresses manual input while allowing automatic injection, changing hand drops credit, independent left/right GUI clicks, carried-item non-bypass, empty-hand add, duplicate prevention, removal/clear in both styles/languages, and existing Storage/read-only equipment/experiment exclusions. GUI operations use synthetic local containers; no Hypixel login or real-server rate acceptance is claimed. Last UI-only reset change narrows reset to its own direction; final build/regressions cover that change.
+- Legit runtime archive contains zero AutoClicker/AutoClickSchedule/config classes and zero AutoClickInputMixin/MinecraftClickAccess hooks. Normal installed Cheat SHA-256 remains `9ef3ba89a5d62a7ecaa16adb3060db8bb19f524629f5948a785aac3ac942f875` from the prior task.
+- AutoClicker 0.0.2 reference source was read only, not executed. BSD-3-Clause copyright/license retained in `licenses/AutoClicker-0.0.2-BSD-3-Clause.txt`; adaptations recorded in REFERENCES.md and THIRD_PARTY_NOTICES.md. Evidence and both local artifacts: `output/lus-0.9.12-local-autoclicker/`.
+
+---
+
+# 0.9.12 local startup / experiment round fixes (2026-10-18)
+
+- REI reload requests no longer overwrite an in-progress START/END sequence. The bridge waits for queued/running REI tasks and submits one complete reload; changes arriving during it remain pending. SkyBlock-context changes refresh the catalogue once. Enabled-at-startup, collapse-off tests use a persisted local repository before launch, without installing a fixture or toggling import after joining.
+- Actual recorded Chronomatron/Ultrasequencer menu updates reproduced one extra round. A next-demonstration transition now acknowledges a pending final note even if its item did not change. The 3-Serum recordings stop after 45/21 submitted notes (rounds 9/6), before any extra click. Existing Serum 0–3, max-XP, incomplete-sequence and manual-pause regressions still pass. Mechanics reference: Experiments revision 847282; this correction is based on recorded server transitions, not a new Wiki-derived protocol assumption.
+- Ordinary containers now hide Inventory HUD rows, equipment/Pet row and XP frame, including hover targets/exclusions; Experience returns above the hotbar. LUS-owned Storage retains linkage and read-only equipment protection. Pet/Equipment cache is untouched.
+- Rare whitelist labels omit quantity suffixes/prefixes while preserving enchantment level and the stored reward identity/count used for matching.
+- Full JUnit: Cheat 342 tests, Legit 261; zero failures/errors, one opt-in benchmark skipped per edition. Muted native checks: startup standalone REI Cheat 136; startup with Skyblocker (its Item List disabled), Devonian, Noamm and Inventory Buttons 136; standalone REI Legit 136; broader Cheat containers/experiments 477. Actual REI filtered entry list, resource reload and collapse changes verified. Native ordinary-container hiding, Storage, tooltips and rare-picker checks passed. All tests are isolated; no Hypixel login or new live-server acceptance claimed.
+- Co-installed Skyblocker emitted independent network/unsupported PHOENIX-variant warnings; the specified LUS provider assertions passed. REI can emit an initial self-reload interruption warning when joining the integrated server; final registries and later reloads were checked, not inferred from exit code alone.
+- Normal startup white-window investigation identified PackDisabler 1.1.2 synchronous pack discovery/download before resource loading; the observed graphics-to-download log interval was about 109 seconds. No third-party JAR/settings were changed, and no full-instance startup speedup is claimed. See the read-only diagnosis in `output/lus-0.9.12-local-startup-rounds/`.
+- Both 0.9.12 local artifacts, logs, hashes and installation receipt are preserved there. Tested Cheat installed to the designated normal mods directory (SHA-256 `9ef3ba89a5d62a7ecaa16adb3060db8bb19f524629f5948a785aac3ac942f875`). No push, Release, version bump or user changelog edits.
+
+---
+
+# 0.9.12 compact history and collapsible entries (2026-10-17)
+
+- History rows now display `[HH:mm:ss]message`, without a separate date/server/source line. Original metadata remains available in the tooltip and filtering; stored history is unchanged.
+- Item list exposes the existing persisted collapse setting in both ClickGUIs and bilingual search. Changing it reloads native REI parent/variant groups; no third-party configuration is changed.
+- Full JUnit: Cheat 340, Legit 261, zero failures/errors and one opt-in benchmark skipped per edition. Muted standalone-REI native client: 290 checks, including inline timestamps and actual group removal/restoration. Screenshot inspected. No Hypixel live test. Both local builds remain 0.9.12, no push or Release. Evidence: `output/lus-0.9.12-local-compact-history/`.
+
+---
+
+# 0.9.12 local follow-up: REI import setting and history/HUD fixes (2026-10-17)
+
+- Item list is now a normal ClickGUI setting with one import-to-REI toggle; the independent catalogue screen was removed. Enabling loads cached data in the background without opening a LUS page. Existing public Skyblocker repository files can be read without Git, network or changing them. Disabling reloads REI without LUS entries/categories; enabled Skyblocker retains ownership and its settings are untouched.
+- Chat History decodes retained Minecraft color/style codes and native styles. The date range uses year/month calendar navigation and day selection, including leap days, clearing and cancel. Logs that already discarded colors cannot recover them. Mouse focus no longer keeps action buttons highlighted after the pointer leaves; keyboard focus and selected toggle states remain visible.
+- Opening native survival/creative inventory temporarily moves Experience above the hotbar, including when Experience has a manual anchor. Closing restores that anchor. Hidden item rows and Pet frame retain no hover target; Pet/Equipment caches are not cleared.
+- Full JUnit suites: Cheat 340 tests (339 passed, one opt-in benchmark skipped), Legit 261 (260 passed, same benchmark skipped), no failures/errors. Muted isolated native checks: Cheat with standalone REI 281; Cheat with Skyblocker, Devonian, Noamm and Inventory Buttons 289; Legit without optional integrations 259. Coverage includes actual background catalogue import, four recipe categories, toggle removal/reimport without duplicate entries, upstream ownership changes, both ClickGUI styles/languages, date filtering, colored history, focus behavior and native inventory XP placement.
+- Screenshots were inspected for the calendar and ordinary inventory REI overlay. Test logs, tested JARs and hashes are under `output/lus-0.9.12-local-library-fix/`. No Hypixel login or live-server validation; fresh network download was not exercised by these offline-cache runs. Version stays 0.9.12; no push, Release or user changelog change.
+
+---
+
+# 0.9.12 local Chat History, Item list and HUD visibility (2026-10-17)
+
+- Both editions build for Minecraft 26.1.2 / Fabric / Java 25. Full JUnit regression totals: Cheat 336 (335 passed), Legit 257 (256 passed), zero failures/errors. The one conditional million-record benchmark in each normal suite is deliberately skipped there and was run separately with `LUS_CHAT_BENCHMARK=1`.
+- Muted native checks: Legit without optional compatibility mods 651; final Cheat with Devonian 1.34.9, Noamm 1.3.0, Inventory Buttons 1.2.3, Skyblocker 6.10.4+26.1.2, REI 26.1.819 and Architectury 20.1.17: 779; final Legit with standalone REI: 335. A focused standalone Cheat REI run passed 47 checks before the final coinstall-only generator correction. Each successful run has an explicit `LUS_VISUAL_SMOKE_COMPLETE` marker; Gradle success alone is not accepted. The no-optional-mod run predates only the subsequent optional REI corrections, which are covered by the final two native JARs.
+- Pet coverage checks ordinary and Golden/Jade/Rose Dragon maximum boundaries, reliably observed levels with unavailable XP curves, unknown progress, the ninth-slot Pet arrangement, and complete removal of max-level frame/background/hover regions. Survival and creative inventory screens hide inventory/equipment/Pet components without moving the XP bar or changing saved configuration. Chat/Storage tooltips, read-only equipment, restored visibility and component hit/exclusion bounds are exercised. No persistent Pet or Equipment observation is cleared.
+- Chat History captures the final accepted native chat queue, including local-mod messages, excluding Actionbar and rejected messages; reflow does not duplicate records. The current instance's `.log` and `.log.gz` are read automatically in the background. Tests cover append/rotation deduplication while retaining real repeats, crash tails, paused periods, corrupt logs, unknown dates/sources, midnight rollover, restart, filters, short Chinese searches, bookmarks, context, copy and TXT export. The native pages and both ClickGUI styles/languages verify direct entry and restoration of search, scroll and floating settings. Historical click actions are discarded. Database/query/import work uses independent workers; no chat is uploaded.
+- A separate SQLite JDBC 3.53.4.0 run inserted 1,000,000 synthetic records in 87.82 seconds. First-100 common-word FTS query: 2.02 seconds; two-character Chinese query: 2.33 ms; no-match FTS query: 1.07 ms. These are isolated background database timings, not whole-frame FPS measurements or universal latency guarantees. Detailed evidence is retained in `chat-history-validation.json`.
+- Item list uses Skyblocker commit `64fd061b9eee19cdd2392d3baf96ef780acc6435` as the port reference. A complete NEU snapshot `41a999894865b4abaf10dbec700c3cd30b6cb612` parsed 8,937 items, 1,070 overlays, and 2,562 Crafting / 124 Forge / 1,104 NPC Shop / 217 Kat recipes with zero skipped items; JSON parsing took 306 ms. Native fixtures convert recorded real items using the exact 26.1.2 Legacy Item DFU, retaining heads, model components, lore and Pet/enchantment identities. They open all four real REI recipe screens, focus the native search, preserve R/U typing in chat, retain ready/offline data and keep the previous catalogue after failed refresh.
+- Provider ownership is selected at reload boundaries. Native tests toggle Skyblocker's Item List in the isolated fixture, verify no duplicate LUS categories, open a LUS recipe after transfer, and restore upstream ownership. REI retains global generators across reloads: inactive Skyblocker generators are removed only during LUS provider registration, and the single retained LUS generator returns no results when not the owner. Third-party persistent settings are not changed. The initial cold Skyblocker fixture could not download its own NEU repository; that run validates ownership/API compatibility, not successful upstream online download.
+- A further 58-check native coinstall run used a copy of the normal instance's public NEU cache at the same `41a999894865b4abaf10dbec700c3cd30b6cb612` revision. Only the isolated copy's Git origin pointed to that local read-only data source, eliminating remote-fetch timing; no normal configuration/cache was changed. The real upstream catalogue completed import, and REI opened Skyblocker's AOTE Crafting, Refined Diamond Forge, Bone NPC Shop and Legendary Sheep Kat pages, then successfully switched to LUS and back. Screenshots retain server-specific `hypixel_skyblock:item/...` model identities: the isolated client has no Hypixel server resource pack, so those models appear missing there. Their live resource-pack appearance is not claimed verified.
+- Runtime and matching source JARs, dependency source archives, licenses, test logs, inspected screenshots and exact hashes are collected under `output/lus-0.9.12-local-library-hud/`. Packaging checks the final Cheat and Legit runtime JARs against their native-client copies and excludes Wiki corpus, smoke fixtures, REI/Skyblocker mod copies and Cheat-only classes from Legit. SQLite and the documented exact Legacy Item DFU binary are intentionally nested. No JGit, neurepoparser or price service is introduced by LUS.
+- No Hypixel login or live-server acceptance test was performed. Only muted isolated clients were launched; normal game volume is unchanged. This remains a local 0.9.12 build with no push, Release or authored changelog. Source facts, requested Pet caps, offline fixtures and unverified live behavior are kept separate in `REFERENCES.md` and `LOCAL_TOOLS.md`.
+
+---
+# 0.9.12 local Pet Growth HUD (2026-10-17)
+
+- Both editions add Pet Growth HUD under Better Health Bar / Inventory HUD. Final JUnit regressions: Cheat 317, Legit 238, with no failures/errors/skips. Muted native container/performance suites: Cheat with Devonian, Noamm and Inventory Buttons 296 checks; Legit without those providers 197 checks. Logs and exact tested JAR hashes are retained in `output/lus-0.9.12-local-pet-hud/validation-summary.json` and the accompanying logs.
+- New coverage includes old configuration defaults, both language/search paths, ordinary and Dragon XP thresholds, Bingo and Tier Boost, fractional/invalid/unknown XP, Pet-only Tab parsing, matching identity, abbreviated numbers, mixed updates and transitions to maximum level. Native checks exercise real cached ItemStacks, the reordered nine slots, level toggle, ChatScreen/Storage multiline tooltips, original head/lore, third-party tooltip additions, rarity coordinates, three scales, manual movement and small windows. Group movement reserves the attached frame width at the screen edge without moving an unselected row.
+- The attached frame and Pet/Equipment/Armor row remain read-only in Storage: pickup, dragging and hotbar-swap keys are intercepted without changing the carried stack. The previous Storage snapshot and Inventory Buttons fixes remain included. No persistent Pet/Equipment data is deleted or rewritten by this feature. Changing worlds invalidates only eligibility of a current Tab observation, leaving all retained ItemStacks intact.
+- A 200-extraction native loop confirms unchanged `petInfo` reuses the calculated object; no per-frame NBT/JSON parsing, full-screen framebuffer, menu scan or item-repository request was introduced. Synthetic CPU extraction timings are recorded in the summary, not presented as live Hypixel FPS measurements.
+- Real-client screenshots `pet-growth-hud.png` and `pet-growth-tooltip.png` were inspected in each fixture. XP tooltips explicitly split/wrap before drawing, including with Devonian installed. The runtime JAR is byte-identical to the corresponding tested fixture; both include the MIT XP-data notice and exclude smoke/wiki files and Cheat-only classes from Legit.
+- No Hypixel login or actual server Pet XP session was performed. NBT data is identified as a Pets-menu snapshot; compatible Tab values are identified as potentially rounded server display values. Unknown protocols/types do not invent progress. This is a local 0.9.12 build, with no push, Release or user changelog change. Isolated startup volume is zero; normal-client volume is unchanged.
+
+---
+# 0.9.12 local Storage cache and Inventory Buttons correction (2026-10-17)
+
+- Final full JUnit regressions: Cheat 298 / Legit 219, no failures, errors or skips. Muted native container/performance checks: Cheat with Devonian 1.34.9, Noamm 1.3.0 and Inventory Buttons 1.2.3: 228; Legit without these optional providers: 129. Logs: `work/fix1-0912-build-{cheat,legit}.log`, `work/fix1-0912-native-cheat-buttons.log`, and `work/fix1-0912-native-legit-none.log`. Both native runs reached `LUS_VISUAL_SMOKE_COMPLETE`.
+- Real `MultiPlayerGameMode.handleContainerInput` and `ClientPacketListener` paths now test synchronous cache updates for pickup, insertion, shift transfer, complete content and single-slot corrections. Closing/reopening the overview before another tick retains changed contents, and a disk reload restores the latest authoritative snapshot. Uninitialized new containers cannot replace known pages with empty contents. The fixture initializes normal visible-slot geometry before input; it does not bypass read-only slot guards or substitute an input spy for these checks.
+- Optional Inventory Buttons compatibility is applied after its handlers are merged into the native container class. Only the two handlers identified by source Mixin annotation and exact signature are guarded. This avoids cancelling normal container rendering, tooltips or input, and never changes the third-party enabled flag or button list. The native fixture tests Storage, Ender Chest and Backpack rendering, direct native tooltip calls and button clicks, then confirms restoration when Storage is disabled and in the ordinary inventory. Probe commands are intercepted locally and never sent to a server. Absence of the optional mod is tested by the Legit run; the common compatibility/cache classes are byte-identical in both editions.
+- Existing third-party item tooltip, moved HUD slot mapping, equipment read-only, Pet/Equipment persistence, search, automation and performance regression checks remain included. The fix snapshots storage only on input/data events, with no new per-frame scan, reflection loop or change to retained Pet/Equipment data. Synthetic CPU extraction: Cheat Storage 1.740 ms / HUD 0.569 ms; Legit 1.619 / 0.504 ms. These are not whole-frame or live Hypixel FPS measurements.
+- Local artifacts, checksums and installation receipt: `output/lus-0.9.12-local-storage-fix/`. Runtime archive contents are compared with the exact tested fixture JARs. Version stays 0.9.12; no push, Release change or new changelog. No Hypixel login or live server storage test was performed. Only muted isolated clients were launched; normal-client volume and third-party persistent settings are unchanged.
+
+---
 # 0.9.12 release verification (2026-10-17)
 
 - Rebuilt both editions with all Gradle tasks rerun: Cheat 298 JUnit tests / Legit 219, zero failures, errors or skips. Logs: `work/release-0912-build-cheat.log` and `work/release-0912-build-legit.log`.
@@ -460,3 +545,95 @@ Historical verification follows.
 
 本轮未登录 Hypixel，未验证世界中实体关联、Iris/光影组合、场景遮挡或 FPS。
 保留原有扫描和世界渲染实现；不以界面测试或单元测试代替实际游戏性能数据。
+## Greenhouse validation — 2026-10-18
+
+- Cheat: 353 tests, 0 failures; Legit: 266 tests, 0 failures.
+- Web: 750 passed, 1 upstream skip; TypeScript production build and prefix-host tests pass.
+- Native muted fixture: packaged Graal runtime, simulation, settings return, crop footprints and colors, stop; Legit also verifies both ClickGUI direct entry paths (14 assertions).
+- Public deployment: /greenhouse/ and assets match the local build, both existing services remain active; synthetic Ashwreath optimizer job completed.
+- Local Cheat installation verified by SHA256 `27291ac9ad3c917fb8374a91b65a77d42b74e338a8caf51105dba46a7e58089f`.
+- Previous local JAR: work/install-backups/greenhouse-before-20261018-205541/.
+- Actual Hypixel crop entities/model outcomes remain unverified. The embedded app browser timed out on the public IP, while public HTTP checks and local browser rendering succeeded.
+- No GitHub push or Release. Full detail: GREENHOUSE.md and work/greenhouse-validation.json.
+
+## Greenhouse planting editor revision — 2026-10-18
+
+- Replaces the previous LUS growth-simulation UI with a native planting editor.
+- Cheat: 355 tests, 0 failures/errors, 1 skipped; Legit: 268 tests, 0 failures/errors, 1 skipped.
+- Both silent isolated clients: 28 checks each. Native crop/soil resources, auto-ground
+  on/off clicks, named preset Save as/New/Rename and reload, both ClickGUI entry
+  paths, local-world crop and soil projection. Final native theme layering was
+  visually checked in the Legit fixture (shared implementation).
+- Package inspection confirms removal of Graal/JS runtime, engine.js and simulation
+  page classes. Website growth simulation is retained.
+- Installed Cheat 0.9.12 SHA256 D66D87E7B7C15561770B2C5B6A4F8562F7E851E0FB5F3F21E0624B1637D9E7FA.
+- Previous installed JAR preserved in work/install-backups/greenhouse-editor-before-20261018/.
+- No Hypixel login/live verification, GitHub push, Release or changelog.
+- Evidence: work/greenhouse-editor-validation.json, work/greenhouse-editor-*.log,
+  work/visual-0.9.12-legit+26.1.2-none/screenshots/greenhouse-*.png.
+
+## Greenhouse product target wireframe — 2026-10-18
+
+- Targets now use a 1.5-block-high frame (materials remain 0.25), thicker edges,
+  gently pulsing upper corners, and an enlarged icon/Target label above the frame.
+  Full footprint, depth checking and existing status colors are preserved.
+- Cheat and Legit `test build` succeeded; silent Cheat isolated client passed 30
+  checks and the resulting projection screenshot was visually inspected.
+- Evidence: work/greenhouse-target-frame-cheat.log,
+  work/greenhouse-target-frame-legit.log, and
+  work/visual-0.9.12-cheat+26.1.2-none/screenshots/greenhouse-projection.png.
+- Local installation was attempted but stopped at the installer's lock check;
+  the running normal client owns the existing JAR. Await game exit before install.
+- Previous JAR backed up in work/install-backups/greenhouse-target-frame-before-20261018/.
+- Version stays 0.9.12; no release/push. Hypixel live validation not performed.
+- Follow-up installation succeeded on 2026-10-18 after the user requested install.
+  Installed Cheat 0.9.12 SHA256: FCE52C1A951C4E7194A68EF35F9972C7874E12C9BA701DEB5A845AB576DBD189.
+  The installer verified the destination checksum; the same-version JAR was replaced.
+
+## Planting cleanup and white crop frames — 2026-10-18
+
+- Removed the target-category UI. Legacy target placements are retained as crops;
+  mutation crops automatically retain the taller product wireframe.
+- Right click in Plants clears the crop and ground across its footprint, or a
+  soil-only cell. All crop frame edges stay white; soil/icons retain status colors.
+- Cheat/Legit test builds passed; muted native fixture passed 33 checks including
+  real right-click behavior, category removal and legacy/full-footprint handling.
+- Screenshot: work/visual-0.9.12-cheat+26.1.2-none/screenshots/greenhouse-projection.png.
+- Installed Cheat 0.9.12 after user exited; SHA256:
+  7BAAAD931F22688A376900B01518463F71996CAB13653E8EACEBAF2F70E5479D.
+- Backup: work/install-backups/greenhouse-white-frame-before-20261018/.
+- No Hypixel live test, version bump or release.
+
+## Greenhouse shortcut and direct commands — 2026-10-18
+
+- Added unbound-by-default Greenhouse key mapping and an in-editor binding button
+  with keyboard/mouse capture, Escape cancel and Delete/Backspace clearing.
+  Key mappings save through Minecraft options; typing in screens cannot trigger it.
+- Added /lus esp, /lus greenhouse and /lus gh, removed toggle/preview branches.
+  The orbhud alias shares the revised tree; reload/status remain.
+- Cheat and Legit test builds passed. Muted native fixture passed 42 checks,
+  including binding/clear/cancel, gameplay shortcut triggering, removed command
+  branches and all three actual command-to-screen routes.
+- Installed Cheat 0.9.12; verified SHA256:
+  4BB7C7D544AC2FAB602674DD0480B64E85641C05E751CCAAC2F257D7E4E3C44C.
+- Backup: work/install-backups/greenhouse-commands-before-20261018/.
+- Logs: work/greenhouse-commands-cheat.log and work/greenhouse-commands-legit.log.
+- No Hypixel live test, release or version bump.
+
+## Xalx locator — 2026-11-21
+
+- Added XALX to the existing Crystal Hollows targets (Cheat only); both settings
+  layouts/search inherit its toggle, color and coordinate reporting overrides.
+- Observes loaded armor-stand nameplates every 10 ticks until found; exact names
+  Xalx / [NPC] Xalx, ignoring formatting. No block template or remote-map claim.
+  Empty results remain waiting for NPC observation. World/lobby reset and target
+  disable invalidate the observation through the existing lifecycle.
+- Cheat: 359 tests, 0 failures, 1 skipped; Legit: 269 tests, 0 failures, 1 skipped.
+  Both test/build tasks passed; Legit runtime archive excludes Hollows classes.
+- Added offline checks for exact names, duplicate observations, no block reads,
+  disable/reset, old config migration, persistence and bilingual search.
+- No isolated-client or Hypixel live validation for actual NPC nameplate packets.
+- Installed Cheat 0.9.12 to the configured normal mods directory (same-version
+  replacement); prior JAR backed up under work/install-backups/xalx-before-*.
+  SHA256: 975AC357545D9E608BE9394AC6C2B5D1B97579296C9ACFDD062A4220D7DE2287.
+- Logs: work/xalx-cheat.log and work/xalx-legit.log. No release or push.

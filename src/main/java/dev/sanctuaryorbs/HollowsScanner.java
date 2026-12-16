@@ -3,6 +3,7 @@ package dev.sanctuaryorbs;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import static dev.sanctuaryorbs.HollowsPatterns.*;
@@ -14,12 +15,13 @@ public final class HollowsScanner {
     private static final Map<String,Long> visited=new LinkedHashMap<>();
     private static boolean active;
     private static long visitGeneration=-1;
+    private static int npcScanTicks;
     public static void init(){
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level,chunk)->changed(chunk.getPos().x(),chunk.getPos().z()));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((level,chunk)->changed(chunk.getPos().x(),chunk.getPos().z()));
     }
     public static void changed(int x,int z){if(active)scan.chunkChanged(x,z);}
-    public static void reset(){scan.clear();grotto.clear();reported.clear();active=false;}
+    public static void reset(){scan.clear();grotto.clear();reported.clear();active=false;npcScanTicks=0;}
     public static void tick(Minecraft mc){
         var c=OrbHudClient.config.hollows;
         if(!c.enabled||mc.level==null||mc.player==null||!AdventureLocation.is("crystal_hollows")){if(active)reset();return;}
@@ -35,6 +37,15 @@ public final class HollowsScanner {
         var enabled=EnumSet.noneOf(Type.class);for(var type:Type.values())if(c.targets.get(type.name()).enabled)enabled.add(type);
         reported.retainAll(enabled);
         scan.update(enabled,new Pos(mc.player.getBlockX(),mc.player.getBlockY(),mc.player.getBlockZ()));
+        if(enabled.contains(Type.XALX)&&!scan.results().containsKey(Type.XALX)){
+            if(npcScanTicks--<=0){
+                npcScanTicks=9;
+                for(var entity:mc.level.entitiesForRendering()){
+                    if(entity instanceof ArmorStand&&entity.isAlive()&&entity.hasCustomName()&&isXalxNameplate(entity.getCustomName().getString())
+                        &&scan.observeXalx(entity.getCustomName().getString(),new Pos(entity.getBlockX(),entity.getBlockY(),entity.getBlockZ())))break;
+                }
+            }
+        }else npcScanTicks=0;
         var world=mc.level;var pos=new BlockPos.MutableBlockPos();
         scan.tick(new HollowsScan.World(){
             public boolean loaded(int x,int z){return world.hasChunk(x,z);}
@@ -79,10 +90,12 @@ public final class HollowsScanner {
         case CORLEONE->block==Blocks.CYAN_TERRACOTTA;
         case FAIRY_GROTTO->block==Blocks.MAGENTA_STAINED_GLASS||block==Blocks.MAGENTA_STAINED_GLASS_PANE;
         case BEAR3->block==Blocks.OAK_PLANKS;
+        case XALX->false;
     };}
     public static String status(Type type){
         var c=OrbHudClient.config.hollows;
         String key=!c.enabled?"hollows.master_off":!c.targets.get(type.name()).enabled?"hollows.target_off":!active?"adventure.wrong_area":"scan."+scan.status(type).name().toLowerCase(Locale.ROOT);
+        if(type==Type.XALX&&c.enabled&&c.targets.get(type.name()).enabled&&active&&!scan.results().containsKey(type))key="hollows.xalx_waiting";
         String text=UiText.of(key).getString();
         return type==Type.FAIRY_GROTTO&&c.enabled&&active&&c.targets.get(type.name()).enabled&&scan.results().containsKey(type)?text+" · "+grottoLabel():text;
     }

@@ -10,8 +10,10 @@ public final class HudMessageLayout {
     private HudMessageLayout(){}
 
     public static Positions resolve(OrbConfig config,int width,int height,Line item,Line action){
+        return resolve(config,HudLayout.resolve(config,width,height),item,action);
+    }
+    public static Positions resolve(OrbConfig config,HudLayout layout,Line item,Line action){
         if(!config.enabled)return new Positions(item.y,action.y);
-        var layout=HudLayout.resolve(config,width,height);
         int itemY=aboveContent(config,layout,item),actionY=aboveContent(config,layout,action);
         if(item.visible&&action.visible&&overlaps(item.x,item.width,action.x,action.width)){
             actionY=Math.min(actionY,itemY-action.height-LINE_GAP);

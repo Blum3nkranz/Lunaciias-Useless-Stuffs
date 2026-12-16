@@ -124,9 +124,15 @@ public final class HollowsScan {
     private static long chunkKey(int x,int z){return (long)x<<32|(z&0xffffffffL);}
     public void chunkChanged(int x,int z){for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)changed.add(chunkKey(x+dx,z+dz));}
     public Map<Type,Pos> results(){return results;}
+    /** Caller supplies a loaded armor-stand nameplate in the current Crystal Hollows world. */
+    public boolean observeXalx(String name,Pos position){
+        return enabled.contains(Type.XALX)&&isXalxNameplate(name)&&position!=null
+            &&found.putIfAbsent(Type.XALX,position)==null;
+    }
     public Status status(Type type){
         if(found.containsKey(type))return Status.FOUND;
         if(!enabled.contains(type))return Status.NOT_FOUND;
+        if(type==Type.XALX)return Status.WAITING;
         if(builders.stream().anyMatch(b->b.type==type&&current(b.type,b.generation)))return Status.SCANNING;
         var c=counts.get(type);return c[0]>0?Status.SCANNING:c[1]>0?Status.WAITING:Status.NOT_FOUND;
     }

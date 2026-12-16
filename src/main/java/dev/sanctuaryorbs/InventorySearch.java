@@ -55,7 +55,7 @@ public final class InventorySearch {
         var mc=Minecraft.getInstance();if(field==null||owner!=mc.screen){owner=mc.screen;placementWidth=-1;field=new UiTheme.RoundedEditBox(mc.font,200,22,UiText.of("search.title"));field.setMaxLength(512);field.setValue(query);field.setResponder(InventorySearch::setQuery);}
         int w=mc.getWindow().getGuiScaledWidth(),h=mc.getWindow().getGuiScaledHeight(),hash=OrbHudClient.config.hudPositions.positions.hashCode();
         if(w!=placementWidth||h!=placementHeight||hash!=placementHash){
-            var r=HudLayout.resolve(OrbHudClient.config,w,h).bounds(HudComponent.SEARCH);
+            var r=InventoryHudRenderer.layout(OrbHudClient.config,w,h).bounds(HudComponent.SEARCH);
             field.setRectangle((int)r.width(),(int)r.height(),(int)r.x(),(int)r.y());placementWidth=w;placementHeight=h;placementHash=hash;
         }return field;
     }
@@ -68,5 +68,5 @@ public final class InventorySearch {
         String label=!calculation.isEmpty()?"= "+calculation:compiled.error.isEmpty()?"":UiText.of(compiled.error).getString();
         if(!label.isEmpty()){var font=Minecraft.getInstance().font;label=font.plainSubstrByWidth(label,box.getWidth());g.text(font,label,box.getX(),Math.max(2,box.getY()-FontSizing.height(12)),UiTheme.ACCENT,true);}
     }
-    public static void renderEditor(GuiGraphicsExtractor g){if(!OrbHudClient.config.inventorySearch.enabled)return;UiTheme.apply();var r=HudLayout.resolve(OrbHudClient.config,g.guiWidth(),g.guiHeight()).bounds(HudComponent.SEARCH);NativeUi.rounded(g,(int)r.x(),(int)r.y(),(int)r.width(),(int)r.height(),5,UiTheme.CARD,false);g.text(Minecraft.getInstance().font,UiText.of("search.title"),(int)r.x()+6,(int)r.y()+6,UiTheme.TEXT,false);}
+    public static void renderEditor(GuiGraphicsExtractor g){if(!OrbHudClient.config.inventorySearch.enabled)return;UiTheme.apply();var r=InventoryHudRenderer.layout(OrbHudClient.config,g.guiWidth(),g.guiHeight()).bounds(HudComponent.SEARCH);NativeUi.rounded(g,(int)r.x(),(int)r.y(),(int)r.width(),(int)r.height(),5,UiTheme.CARD,false);g.text(Minecraft.getInstance().font,UiText.of("search.title"),(int)r.x()+6,(int)r.y()+6,UiTheme.TEXT,false);}
 }

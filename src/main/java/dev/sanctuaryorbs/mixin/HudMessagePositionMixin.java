@@ -46,7 +46,7 @@ public abstract class HudMessagePositionMixin {
         boolean actionVisible=overlayMessageString!=null&&overlayMessageTime>0;
         int actionWidth=actionVisible?font.width(overlayMessageString):0;
         int lineHeight=FontSizing.height(9),itemY=g.guiHeight()-59+(mc.gameMode!=null&&!mc.gameMode.canHurtPlayer()?14:0);
-        return HudMessageLayout.resolve(OrbHudClient.config,g.guiWidth(),g.guiHeight(),
+        return HudMessageLayout.resolve(OrbHudClient.config,dev.sanctuaryorbs.InventoryHudRenderer.layout(OrbHudClient.config,g.guiWidth(),g.guiHeight()),
             new HudMessageLayout.Line((g.guiWidth()-itemWidth)/2,itemY,itemWidth,lineHeight,itemVisible),
             new HudMessageLayout.Line(g.guiWidth()/2-actionWidth/2,g.guiHeight()-72,actionWidth,lineHeight,actionVisible));
     }

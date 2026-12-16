@@ -23,7 +23,7 @@ public final class HudEditorScreen extends Screen {
         button("hud.editor.done",x+212,y,62,this::onClose);
     }
     private UiTheme.FlatButton button(String key,int x,int y,int w,Runnable action){var b=new UiTheme.FlatButton(UiText.of(key),action);b.setRectangle(w,20,x,y);return addRenderableWidget(b);}
-    private HudLayout layout(){return HudLayout.resolve(OrbHudClient.config,width,height);}
+    private HudLayout layout(){return InventoryHudRenderer.layout(OrbHudClient.config,width,height);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         mouseX=mx;mouseY=my;UiTheme.apply();
         g.fill(0,0,width,height,0x5510151d);

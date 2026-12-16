@@ -13,3 +13,7 @@ output/
 knowledge/
 tools/Install-Mod.ps1
 *.log
+
+web/greenhouse/node_modules/
+web/greenhouse/dist/
+web/greenhouse/.vite/

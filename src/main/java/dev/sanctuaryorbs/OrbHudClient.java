@@ -23,24 +23,28 @@ public final class OrbHudClient implements ClientModInitializer {
     public static final OrbState STATE = new OrbState();
     public static OrbConfig config;
     public static boolean preview;
-    private static boolean openSettings;
+    private static String openPage;
     public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("sanctuary_orbs", path); }
 
     @Override public void onInitializeClient() {
         config = OrbConfig.load();
+        ChatHistory.init();
+        dev.sanctuaryorbs.itemlist.ItemListFeature.init(OrbHudClient::onSkyblock);
+        ItemListHudBridge.init();
 // #if CHEAT
         ManualLeap.init();
 // #endif
         dev.sanctuaryorbs.fontengine.FontRuntime.init();
-        EspRenderer.init();
+        EspRenderer.init();GreenhouseProjection.init();
         NvgUiRenderer.init();
         MotionBlur.init();
         var category=KeyMapping.Category.register(id("settings"));
         var openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.settings",
             GLFW.GLFW_KEY_RIGHT_SHIFT,category));
+        var greenhouseKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.greenhouse",com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),category));
         EspShortcut.init(category);
         AdventureFeatures.init(category);ContainerFeatures.init(category);
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{EquipmentPetCache.flush();StorageOverlay.screenClosed();LocalWrites.await();});
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{EquipmentPetCache.flush();StorageOverlay.screenClosed();ChatHistory.shutdown();LocalWrites.await();});
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
             ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->{if(!(s instanceof HudEditorScreen))NotificationHud.render(graphics);}));
         // Observe the original message before other mods can remove its stats.
@@ -66,18 +70,20 @@ public final class OrbHudClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(()->reset(false)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(()->reset(true)));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            dev.sanctuaryorbs.itemlist.ItemListFeature.tick();
             DiscoveryChat.begin(client);
             CustomEsp.tick(client);
 // #if CHEAT
             ManualLeap.tick(client);
 // #endif
             AdventureFeatures.tick(client);ContainerFeatures.tick(client);
-            if(config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.tick(client);
+            if(config.enabled&&(config.inventoryHud.equipment||config.inventoryHud.petProgress&&config.inventoryHud.enabled))EquipmentPetCache.tick(client);
             EquipmentPetCache.savePending();
             DiscoveryChat.tick(client);
             if (client.level == null || !onSkyblock()) STATE.clear();
-            while(openKey.consumeClick())if(client.screen==null)openSettings=true;
-            if (openSettings) { openSettings = false; client.setScreen(new OrbSettingsScreen()); }
+            while(openKey.consumeClick())if(client.screen==null)openPage="settings";
+            while(greenhouseKey.consumeClick())if(client.screen==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
+            if(openPage!=null){String page=openPage;openPage=null;client.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "greenhouse"->new GreenhouseScreen(null);default->new OrbSettingsScreen();});}
         });
         for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
                 VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
@@ -98,11 +104,10 @@ public final class OrbHudClient implements ClientModInitializer {
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
             var command=dispatcher.register(literal("lus")
-            .executes(ctx -> { openSettings = true; return 1; })
-            .then(literal("preview").executes(ctx -> {
-                preview = !preview;if(preview){config.enabled=true;config.save();}return 1;
-            }))
-            .then(literal("toggle").executes(ctx -> { config.enabled = !config.enabled; config.save(); OrbRenderer.reset(); NotificationHud.show("lus.feature",config.enabled);return 1; }))
+            .executes(ctx -> { openPage = "settings"; return 1; })
+            .then(literal("esp").executes(ctx->{openPage="esp";return 1;}))
+            .then(literal("greenhouse").executes(ctx->{openPage="greenhouse";return 1;}))
+            .then(literal("gh").executes(ctx->{openPage="greenhouse";return 1;}))
             .then(literal("reload").executes(ctx -> { 
 // #if CHEAT
 ManualLeap.cancel();
@@ -114,7 +119,7 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
                 LoggerFactory.getLogger("sanctuary_orbs").info(status.getString());
                 return 1;
             })));
-            dispatcher.register(literal("orbhud").executes(ctx->{openSettings=true;return 1;}).redirect(command));
+            dispatcher.register(literal("orbhud").executes(ctx->{openPage="settings";return 1;}).redirect(command));
         });
     }
     private static void reset(boolean disconnected) { ContainerFeatures.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();

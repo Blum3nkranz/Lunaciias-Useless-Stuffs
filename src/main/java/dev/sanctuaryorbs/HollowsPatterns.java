@@ -18,13 +18,14 @@ public final class HollowsPatterns {
     public enum Type {
         BLUE(121,130,0xff55ffff),PURPLE(72,81,0xffaa55ff),YELLOW(0,63,0xffffff55),ORANGE(125,140,0xffffaa00),GREEN(97,102,0xff55ff55),
         GOBLIN_KING(82,168,0xffffaa00),DRAGON_LAIR(64,189,0xffff5555),WORM_FISH_SPOT(64,189,0xffff8855),
-        CORLEONE(64,189,0xff55ff55),FAIRY_GROTTO(64,189,0xffff55ff),BEAR3(64,189,0xffffff55);
+        CORLEONE(64,189,0xff55ff55),FAIRY_GROTTO(64,189,0xffff55ff),BEAR3(64,189,0xffffff55),XALX(0,255,0xff55ffff);
         public final int minY,maxY,color;
         Type(int min,int max,int color){minY=min;maxY=max;this.color=color;}
         public String key(){return "hollows.target."+name().toLowerCase(java.util.Locale.ROOT);}
         public int stepXZ(){return this==FAIRY_GROTTO?1:2;}
         public int stepY(){return this==BEAR3||this==CORLEONE||this==FAIRY_GROTTO||this==WORM_FISH_SPOT?1:2;}
         public List<Region> regions(){return switch(this){
+            case XALX->List.of(); // Entity observation; no verified block template.
             case BLUE->List.of(PRECURSOR.expand(-48).expand(32));
             case PURPLE->List.of(JUNGLE.expand(32));case YELLOW->List.of(MAGMA.expand(32));
             case ORANGE,GOBLIN_KING,BEAR3->List.of(GOBLIN.expand(32));
@@ -43,7 +44,14 @@ public final class HollowsPatterns {
     private static final Missing MISSING=new Missing();
     private static Block get(View view,Pos p){Block b=view.at(p);if(b==null)throw MISSING;return b;}
     private static int count(View v,Pos p,int radius,int dy,Block b){int count=0;for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++)if(get(v,p.add(x,dy,z))==b)count++;return count;}
+    /** Exact NPC nameplate, never a substring in dialogue, an item name or a player name. */
+    public static boolean isXalxNameplate(String name){
+        if(name==null)return false;
+        String clean=name.replaceAll("(?i)§[0-9A-FK-ORX]", "").strip();
+        return clean.equals("Xalx")||clean.equals("[NPC] Xalx");
+    }
     public static Result match(Type type,View view,Pos input){
+        if(type==Type.XALX)return new Result(State.NO_MATCH,null);
         try{
             Pos p=input;Block b=get(view,p);boolean match=false;
             switch(type){

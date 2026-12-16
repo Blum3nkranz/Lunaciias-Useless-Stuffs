@@ -79,8 +79,25 @@ These adaptations are distributed in the combined GPL-3.0-only work as permitted
 by LGPL section 2(b). Changes: passive client-tick observations, complete item
 component snapshots, explicit unknown/empty states, session-only identity/realm
 isolation and no optimistic menu-click selection. No Skyblocker runtime, automatic
-/profileid command, NEU repository download, pet experience tables or Networth
+/profileid command, NEU repository download or Networth
 library are included. Missing item icons remain unknown until observed in a menu.
+
+## Pet Growth HUD XP data
+
+PetProgress embeds the numeric pet XP ladder and rarity offsets from
+NotEnoughUpdates-REPO/constants/pets.json, MIT License,
+Copyright (c) 2020 Moulberry. Inspected 2026-10-17:
+https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/blob/master/constants/pets.json
+Complete notice: licenses/NotEnoughUpdates-REPO-MIT.txt.
+Changes: independent validated petInfo parsing and cumulative-XP calculation,
+explicit unknown states, fixed level caps and overflow progress clamping.
+The data was cross-checked against Wiki Module:Pet/LevelingData revision 853914;
+the Wiki source itself is not distributed in this mod.
+
+NEU PetInfoOverlay.java was additionally read to check server Pet widget text
+formats. PetTabProgress is independently implemented protocol parsing, not a
+copy or port of that class. No NEU runtime, repository downloader or skill-XP
+extrapolation is included. Existing pet/equipment caches are retained.
 
 ## Previously integrated screen adapters
 
@@ -187,6 +204,30 @@ post-chain integration with native Minecraft 26.1.2 GPU passes, two reusable fra
 targets, configurable strength, world-only rendering and explicit history reset.
 No upstream configuration or command framework is bundled.
 
+## Local chat archive and Item list (0.9.12 local)
+
+Chat history uses Xerial sqlite-jdbc 3.53.4.0 (Apache-2.0 and the included
+BSD-2-Clause notices) with SQLite. It is bundled independently of all game data.
+Upstream: https://github.com/xerial/sqlite-jdbc/releases/tag/3.53.4.0.
+The archive, log importer and chat page are original LUS code.
+
+Item list adapts the REI integration, legacy NBT reader and necessary item
+conversion/identity helpers from Skyblocker, hysky and contributors,
+LGPL-3.0-or-later, commit 64fd061b9eee19cdd2392d3baf96ef780acc6435.
+LUS replaces its repository parser/downloader and surrounding feature framework
+with its own Gson reader, background archive cache and optional REI provider.
+No upstream ItemPrice service, JGit, neurepoparser or complete Skyblocker mod is
+bundled. The adapted source remains available in the LUS source distribution.
+
+NEU-REPO JSON is MIT licensed, NotEnoughUpdates contributors; its MIT license is
+included in licenses/NotEnoughUpdates-REPO-MIT.txt. This independently downloaded
+runtime data is unrelated to the project's development-only Wiki corpus.
+Legacy Item DFU 1.0.4+26.1.2, AzureAaron and contributors, Apache-2.0, performs the
+legacy ItemStack conversion; its notices are included alongside the library.
+REI (shedaniel and contributors, MIT) and Architectury are optional installed
+mods, not bundled copies. The optional Skyblocker bridge does not alter its
+configuration.
+
 ## Storage, search and Terminator conditions (0.9.11)
 
 NoammAddons, Noamm9 and contributors, CC0-1.0.
@@ -215,6 +256,17 @@ implementation with server-confirmed sequential operations and manual-pause
 handling. Superpairs memory/selection and its reward policy are original LUS code;
 they are not part of this Odin module. Full terms: licenses/OdinClient-BSD-3-Clause.txt.
 
+## AutoClicker tick credits and item identities (local 0.9.12, Cheat only)
+
+Starred AutoClicker 0.0.2, commit 246a76d. Copyright (c) 2026, Starred.
+Source: https://github.com/skies-starred/AutoClicker/tree/0.0.2
+License: BSD-3-Clause; full terms in `licenses/AutoClicker-0.0.2-BSD-3-Clause.txt`.
+LUS adapts the integer per-tick CPS accumulation and main-hand UUID/ID/name
+selection. Changes: immediate first click, reset on pauses/mismatch, one click per
+button/tick, existing min/max and Term CPS, independent typed whitelist entries
+with readable labels in the existing settings. No source code was executed and
+no source command/input framework or jitter settings are bundled.
+
 ## Restored AutoFish (0.9.11, Cheat only)
 
 Restores the prior LUS tick-state adaptation of SkyDiao AutoFish,
@@ -223,3 +275,25 @@ helpers at 7a0776fb219f200852f15da0d6796b8ca574e02e.
 Copyright (c) 2026 Super_Shadiao; MIT terms remain in licenses/SkyDiao-MIT.txt.
 No large-sea-creature alert module is restored. No source background thread,
 Thread.sleep, global macro manager or input bus is included.
+
+## Greenhouse simulator and projection (local 0.9.12, both editions)
+
+SkyShards-Greenhouse, copyright (c) 2026 Campion, MIT.
+https://github.com/Campionnn/SkyShards-Greenhouse/tree/78240b5fe76d2d8f898544f10b3a3f3e16cf4890
+Full website/model source is in web/greenhouse; LUS adds Chinese UI dictionaries,
+/greenhouse prefix hosting and a native planting editor. GreenhouseCode is a Java
+port of designEncoding.ts and cropMapping.ts. Growth simulation remains website-only;
+LUS no longer bundles the simulation engine or GraalJS runtime.
+Crop PNG assets are retained from that source. Full terms: licenses/SkyShards-Greenhouse-MIT.txt.
+
+Skyblocker, copyright its contributors, LGPL-3.0, commit
+64fd061b9eee19cdd2392d3baf96ef780acc6435. GreenhouseCrops, GreenhousePaste and
+HeadTextures supply crop evidence, head texture identities, grid origin and large
+crop offsets. Adapted in GreenhouseCatalog, GreenhouseProjection and generated
+head-textures.json; bounded tick scans replace the source event/render integration.
+Terms: licenses/Skyblocker-LGPL-3.0.txt. Modified source accompanies this project.
+Litematica verifier categories were a conceptual reference only; no code copied.
+
+The earlier GraalJS Community runtime was removed from the local planting-editor
+build. Its license reference files remain for the earlier source history; no Graal
+artifacts are included in the current runtime JAR.

@@ -25,7 +25,7 @@ public final class OrbRenderer {
         var f=new HudPainter.Fills(lerp(previous.life(),target.life(),k),lerp(previous.lifeTotal(),target.lifeTotal(),k),
             lerp(previous.mana(),target.mana(),k),lerp(previous.manaTotal(),target.manaTotal(),k),lerp(previous.vitality(),target.vitality(),k));
         previous=f;
-        var layout=HudLayout.resolve(cfg,g.guiWidth(),g.guiHeight());
+        var layout=InventoryHudRenderer.layout(cfg,g.guiWidth(),g.guiHeight());
         TEXTURE.render(g,now,cfg.showNumbers,cfg.animate,d.xp(),f,cfg.style,options,layout,cfg.orbOpacity);
         HudPainter.paintText(new HudPainter.Text(){
             @Override public void draw(String str,double x,double y,double scale,double maxWidth,int color){text(g,str,x,y,scale,maxWidth,color);}

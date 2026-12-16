@@ -155,10 +155,15 @@ final class ContainerSmoke {
         });
         if(BuildEdition.CHEAT)s.steps.add(()->Class.forName("dev.sanctuaryorbs.ExperimentsSmoke").getMethod("run",VisualSmoke.class).invoke(null,s));
         TooltipFixSmoke.enqueue(s);
+        StorageRevisionSmoke.enqueue(s);
+        PetGrowthSmoke.enqueue(s);
+        ChatHistorySmoke.enqueue(s);
+        ItemListSmoke.enqueue(s);
+        DirectFeatureSmoke.enqueue(s);
     }
     static final class InputSpy extends net.minecraft.client.multiplayer.MultiPlayerGameMode{
-        final VisualSmoke smoke;int clicks,slot;ContainerInput action;
+        final VisualSmoke smoke;int clicks,slot,button;ContainerInput action;
         InputSpy(VisualSmoke s){super(s.mc,s.mc.getConnection());smoke=s;setLocalMode(net.minecraft.world.level.GameType.CREATIVE);}
-        @Override public void handleContainerInput(int id,int slot,int button,ContainerInput action,net.minecraft.world.entity.player.Player player){clicks++;this.slot=slot;this.action=action;smoke.check(id==player.containerMenu.containerId,"operation addresses current container");player.containerMenu.clicked(slot,button,action,player);}
+        @Override public void handleContainerInput(int id,int slot,int button,ContainerInput action,net.minecraft.world.entity.player.Player player){clicks++;this.slot=slot;this.button=button;this.action=action;smoke.check(id==player.containerMenu.containerId,"operation addresses current container");player.containerMenu.clicked(slot,button,action,player);}
     }
 }

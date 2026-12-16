@@ -9,12 +9,14 @@ public final class SettingsSearch {
     public record Entry(String section,String key,EspConfig.Rule rule,String extra) {}
     public static List<Entry> entries(OrbConfig config) {
         var entries=new ArrayList<Entry>();
+        entries.add(new Entry("chathistory","chathistory.title",null,"聊天 历史 记录 日期 内容 复制 收藏 导出 日志 Chat History log bookmark export"));
+        for(String key:List.of("itemlist.title","itemlist.enabled","itemlist.collapse"))entries.add(new Entry("itemlist",key,null,"物品 百科 导入 折叠 条目 配方 合成 用途 collapse entries Item list import REI recipe usage Crafting Forge NPC Kat"));
         for(String key:List.of("title","enabled","binding","hud_interaction","columns","scale"))entries.add(new Entry("storage","storage."+key,null,"仓库 背包 列数 缩放 Storage Overlay Ender Chest Backpack"));
         for(String key:List.of("title","enabled","binding","lore","ignore_case","color","position"))entries.add(new Entry("search","search."+key,null,"物品 搜索 计算 移动 inventory search calculator && ||"));
 // #if CHEAT
         for(String id:List.of("leftclicker","rightclicker")){
             for(String key:List.of("title","enabled","binding"))entries.add(new Entry(id,id+"."+key,null,"连点器 自动点击 持续 按住 AutoClicker"));
-            for(String key:List.of("toggle_mode","gui","min_cps","max_cps"))entries.add(new Entry(id,"clicker."+key,null,"连点器 自动点击 持续 按住 AutoClicker"));
+            for(String key:List.of("toggle_mode","gui","min_cps","max_cps","whitelist","whitelist.add","whitelist.clear"))entries.add(new Entry(id,"clicker."+key,null,"连点器 自动点击 持续 按住 AutoClicker"+(key.startsWith("whitelist")?" 物品 白名单 主手 添加 删除 清空 UUID SkyBlock ID item whitelist main hand":"")));
         }
         for(String key:List.of("term","term_cps","disable_rend"))entries.add(new Entry("leftclicker","clicker."+key,null,"Terminator Salvation 自动点击"));
         for(String key:List.of("title","enabled","binding","chronomatron","ultrasequencer","superpairs","delay","variety","auto_close","serum","max_xp","superpairs_delay","rare_list","foreground"))entries.add(new Entry("experiments","experiments."+key,null,"自动附魔桌 自动实验 自动翻牌 配对 极稀有 稀有 经验瓶 AutoExperiments Superpairs"));
@@ -40,6 +42,7 @@ public final class SettingsSearch {
         }
         for(String key:List.of("hud.opacity","hud.border_width","hud.color.border","hud.border_theme","hud.editor"))entries.add(new Entry("hud",key,null,"资源球 透明度 调整组件位置 移动 HUD opacity position editor"));
         for(String key:List.of("enabled","color","theme","opacity","overall_opacity","size","equipment"))entries.add(new Entry("hud","hud.inventory."+key,null,"背包 盔甲 饰品 宠物 Inventory HUD Armor Pet Equipment"));
+        for(String key:List.of("pet_progress","pet_level"))entries.add(new Entry("hud","hud.inventory."+key,null,"宠物 经验 成长 满级 等级 pet experience xp level growth"));
         for(String key:List.of("enabled","color","theme","opacity","size"))entries.add(new Entry("hud","hud.hotbar."+key,null,"快捷栏 物品栏 替代 Hotbar replacement"));
         for(String key:List.of("lus.feature","orbhud.enabled","lus.style","orbhud.numbers","orbhud.animate","orbhud.vanilla","lus.size","orbhud.preview","hud.life_enabled","hud.mana_enabled","hud.overflow","hud.vitality","hud.color.life","hud.color.shield","hud.color.mana","hud.color.overflow","hud.color.vitality","hud.experience","hud.color.experience"))entries.add(new Entry("hud",key,null,""));
         for(String key:List.of("hud.defense","hud.reduction","hud.text.defense","hud.text.reduction","hud.text.life","hud.text.life_max",
@@ -63,6 +66,8 @@ public final class SettingsSearch {
             if(rule.simpleMode){entries.add(new Entry("esp","esp.name_contains",rule,rule.name+" "+rule.nameContains));entries.add(new Entry("esp","esp.max_distance",rule,rule.name+" 距离 范围 distance range"));}
             else conditions(entries,rule,rule.condition,0);
         }
+        entries.add(new Entry("greenhouse","greenhouse.title",null,"温室 模拟 突变 投影 预设 greenhouse simulator mutation projection preset"));
+        entries.add(new Entry("greenhouse","greenhouse.binding",null,"温室 快捷键 按键 greenhouse keybind hotkey shortcut"));
         entries.removeIf(e->!BuildEdition.feature(e.section())||!BuildEdition.CHEAT&&e.key().equals("esp.through_walls"));
         return entries;
     }

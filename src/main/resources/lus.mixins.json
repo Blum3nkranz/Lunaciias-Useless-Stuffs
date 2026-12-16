@@ -1,6 +1,7 @@
 {
   "required": true,
   "package": "dev.sanctuaryorbs.mixin",
+  "plugin": "dev.sanctuaryorbs.LusMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "HollowsPacketMixin",
@@ -22,6 +23,7 @@
     "OversizedItemOpacityMixin",
     "UiTextOpacityMixin",
     "ChatFontSizeMixin",
+    "ChatHistoryMixin",
     "ChatInputSizeMixin",
     "TooltipFontSizeMixin",
     "HudTooltipMixin",
