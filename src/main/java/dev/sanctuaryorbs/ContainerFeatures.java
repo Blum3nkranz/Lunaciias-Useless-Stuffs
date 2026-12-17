@@ -22,14 +22,14 @@ public final class ContainerFeatures {
     private static void shortcut(String id){
         toggle(id);
     }
-    public static void init(KeyMapping.Category category){for(String id:List.of("storage","search","leftclicker","rightclicker","experiments"))if(BuildEdition.feature(id))keys.put(id,KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs."+id,InputConstants.UNKNOWN.getValue(),category)));}
-    public static boolean enabled(String id){var c=OrbHudClient.config;return switch(id){case "storage"->c.storage.enabled;case "search"->c.inventorySearch.enabled;
+    public static void init(KeyMapping.Category category){for(String id:List.of("storage","search","invbuttons","leftclicker","rightclicker","experiments"))if(BuildEdition.feature(id))keys.put(id,KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs."+id,InputConstants.UNKNOWN.getValue(),category)));}
+    public static boolean enabled(String id){var c=OrbHudClient.config;return switch(id){case "storage"->c.storage.enabled;case "search"->c.inventorySearch.enabled;case "invbuttons"->dev.sanctuaryorbs.invbuttons.InvButtonsConfig.get().enabled;
 // #if CHEAT
         case "leftclicker"->c.leftClicker.enabled;case "rightclicker"->c.rightClicker.enabled;case "experiments"->c.experiments.enabled;
 // #endif
         default->false;};}
-    public static boolean owns(String id){return Set.of("storage","search","leftclicker","rightclicker","experiments").contains(id);}
-    public static void toggle(String id){var c=OrbHudClient.config;switch(id){case "storage"->c.storage.enabled=!c.storage.enabled;case "search"->{c.inventorySearch.enabled=!c.inventorySearch.enabled;InventorySearch.reset();}
+    public static boolean owns(String id){return Set.of("storage","search","invbuttons","leftclicker","rightclicker","experiments").contains(id);}
+    public static void toggle(String id){var c=OrbHudClient.config;switch(id){case "storage"->c.storage.enabled=!c.storage.enabled;case "search"->{c.inventorySearch.enabled=!c.inventorySearch.enabled;InventorySearch.reset();}case "invbuttons"->{var ib=dev.sanctuaryorbs.invbuttons.InvButtonsConfig.get();ib.enabled=!ib.enabled;dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();NotificationHud.show("invbuttons.title",ib.enabled);return;}
 // #if CHEAT
         case "leftclicker"->{c.leftClicker.enabled=!c.leftClicker.enabled;AutoClicker.reset(0);}case "rightclicker"->{c.rightClicker.enabled=!c.rightClicker.enabled;AutoClicker.reset(1);}case "experiments"->{c.experiments.enabled=!c.experiments.enabled;AutoExperiments.reset();}
 // #endif

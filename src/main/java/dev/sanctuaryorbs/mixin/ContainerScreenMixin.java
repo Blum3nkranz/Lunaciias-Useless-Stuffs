@@ -26,17 +26,19 @@ public abstract class ContainerScreenMixin extends Screen {
         AutoExperiments.render(lus$self(),g,x,y);
 // #endif
     }
+    @Inject(method="extractContents",at=@At("TAIL"))
+    private void lus$invButtons(GuiGraphicsExtractor g,int x,int y,float delta,CallbackInfo ci){if(!StorageOverlay.active())dev.sanctuaryorbs.invbuttons.InvButtonsOverlay.render(lus$self(),g,x,y);}
     @Inject(method="extractSlot",at=@At("TAIL"))
     private void lus$match(GuiGraphicsExtractor g,Slot slot,int x,int y,CallbackInfo ci){InventorySearch.highlight(g,slot.getItem(),slot.x,slot.y);}
     @Inject(method="getHoveredSlot",at=@At("HEAD"),cancellable=true)
-    private void lus$hover(double x,double y,CallbackInfoReturnable<Slot> cir){if(StorageOverlay.active())cir.setReturnValue(StorageOverlay.hovered(lus$self(),x,y));else if(InventorySearch.hit(x,y))cir.setReturnValue(null);}
+    private void lus$hover(double x,double y,CallbackInfoReturnable<Slot> cir){if(StorageOverlay.active())cir.setReturnValue(StorageOverlay.hovered(lus$self(),x,y));else if(InventorySearch.hit(x,y)||dev.sanctuaryorbs.invbuttons.InvButtonsOverlay.hit(lus$self(),x,y))cir.setReturnValue(null);}
     @Inject(method="isHovering(Lnet/minecraft/world/inventory/Slot;DD)Z",at=@At("HEAD"),cancellable=true)
     private void lus$over(Slot slot,double x,double y,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.active())cir.setReturnValue(StorageOverlay.hovered(lus$self(),x,y)==slot);}
     @Inject(method="hasClickedOutside",at=@At("HEAD"),cancellable=true)
-    private void lus$outside(double x,double y,int left,int top,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.active())cir.setReturnValue(StorageOverlay.outside(lus$self(),x,y));}
+    private void lus$outside(double x,double y,int left,int top,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.active())cir.setReturnValue(StorageOverlay.outside(lus$self(),x,y));else if(dev.sanctuaryorbs.invbuttons.InvButtonsOverlay.hit(lus$self(),x,y))cir.setReturnValue(false);}
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
     private void lus$click(MouseButtonEvent e,boolean twice,CallbackInfoReturnable<Boolean> cir){
-        if(InventorySearch.click(e,twice)||StorageOverlay.click(lus$self(),e)){lus$self().setDragging(false);isQuickCrafting=false;cir.setReturnValue(true);return;}
+        if(InventorySearch.click(e,twice)||StorageOverlay.click(lus$self(),e)||dev.sanctuaryorbs.invbuttons.InvButtonsOverlay.click(lus$self(),e)){lus$self().setDragging(false);isQuickCrafting=false;cir.setReturnValue(true);return;}
 // #if CHEAT
         if(AutoExperiments.click(lus$self(),e)){cir.setReturnValue(true);return;}
 // #endif

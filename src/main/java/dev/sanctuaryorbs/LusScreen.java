@@ -21,7 +21,7 @@ public class LusScreen extends Screen {
     private int left,top,panelWidth,panelHeight,side,contentX,contentWidth,navHeight=22;
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.dungeon","dropdown.skyblock","dropdown.visual","dropdown.client");
-    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
+    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
     private final List<SidebarGroup> sidebarGroups=new ArrayList<>();
     private final Set<GuiEventListener> sidebarButtons=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<String> foldedSidebar=new HashSet<>();
@@ -194,7 +194,7 @@ public class LusScreen extends Screen {
         }
         buildSection(section);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
@@ -203,7 +203,7 @@ case "corpses"->corpses();
 // #if CHEAT
 case "leap"->leap();
 // #endif
-case "itemlist"->itemList();case "storage"->storage();case "search"->inventorySearch();
+case "itemlist"->itemList();case "storage"->storage();case "search"->inventorySearch();case "invbuttons"->invButtons();
 // #if CHEAT
 case "leftclicker"->clicker(false);case "rightclicker"->clicker(true);case "experiments"->experiments();
 // #endif
@@ -433,6 +433,26 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("search.ignore_case",()->c.ignoreCase,()->c.ignoreCase=!c.ignoreCase);
         colorSetting("search.color",c.color,v->c.color=v);
         rows.add("search.position",null,List.of(flat("hud.editor",()->minecraft.gui.setScreen(new HudEditorScreen(this)))));
+    }
+    private void invButtons(){
+        var c=dev.sanctuaryorbs.invbuttons.InvButtonsConfig.get();
+        toggle("invbuttons.enabled",()->c.enabled,()->{c.enabled=!c.enabled;dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();});
+        bindingSetting("invbuttons.binding","key.sanctuary_orbs.invbuttons");
+        toggle("invbuttons.tooltips",()->c.showTooltips,()->{c.showTooltips=!c.showTooltips;dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();});
+        toggle("invbuttons.hide_creative",()->c.hideInCreative,()->{c.hideInCreative=!c.hideInCreative;dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();});
+        toggle("invbuttons.grid_snap",()->c.gridSnap,()->{c.gridSnap=!c.gridSnap;dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();});
+        rows.add("invbuttons.open_editor",null,List.of(flat("invbuttons.open_editor",()->{dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();navigate(new dev.sanctuaryorbs.invbuttons.InvButtonEditorScreen(this));})));
+        rows.add("invbuttons.open_folder",null,List.of(flat("invbuttons.open_folder",()->{
+            try{var dir=dev.sanctuaryorbs.invbuttons.InvButtonsConfig.configDir();java.nio.file.Files.createDirectories(dir);com.mojang.blaze3d.Blaze3D.openPath(dir);}catch(Exception ignored){}
+        })));
+        rows.heading("invbuttons.profiles");
+        var profiles=dev.sanctuaryorbs.invbuttons.InvButtonsConfig.getProfileNames();
+        if(profiles.isEmpty())rows.note("invbuttons.profiles.empty");
+        for(String name:profiles){
+            var load=flat("invbuttons.profile.load",()->{if(dev.sanctuaryorbs.invbuttons.InvButtonsConfig.loadProfile(name))NotificationHud.showNamed(name,true);});
+            var del=new UiTheme.FlatButton(Component.literal("×"),()->{dev.sanctuaryorbs.invbuttons.InvButtonsConfig.deleteProfile(name);refresh();});
+            rows.add("invbuttons.profiles",Component.literal(name),List.of(load,del));
+        }
     }
     private void integerSetting(String key,int min,int max,IntSupplier get,IntConsumer set,String suffix){
         var slider=new Slider(min,max,()->get.getAsInt(),v->set.accept((int)Math.round(v)),v->Math.round(v)+suffix);slider.keyboardStep=1;
@@ -814,7 +834,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
-    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments","itemlist").contains(id);}
+    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist").contains(id);}
     private static int featureReserve(String id){return toggleable(id)?49:27;}
     private String fitLabel(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
     private void clampCategory(CategoryPanel c){c.x=Math.clamp(c.x,4,Math.max(4,width-c.w-4));c.y=Math.clamp(c.y,4,Math.max(4,height-64-c.features.size()*categoryRowHeight()));}
