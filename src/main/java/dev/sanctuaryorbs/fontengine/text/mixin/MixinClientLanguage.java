@@ -20,42 +20,10 @@
 // Chinese/Latin font selection and Minecraft 26.1.2 integration. See THIRD_PARTY_NOTICES.md.
 package dev.sanctuaryorbs.fontengine.text.mixin;
 
-import dev.sanctuaryorbs.fontengine.text.FormattedTextWrapper;
-import net.minecraft.client.resources.language.ClientLanguage;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.util.FormattedCharSequence;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
-
-@Mixin(ClientLanguage.class)
+/**
+ * Intentionally disabled in lus-text-engine.mixins.json: vanilla ClientLanguage.getVisualOrder
+ * delegates to FormattedBidiReorder.reorder (handled by MixinBidiReorder), so leaving
+ * ClientLanguage intact preserves compatibility with mods such as Odin's ClientLanguageMixin.
+ */
 public class MixinClientLanguage {
-
-    /*@Shadow
-    public abstract boolean isDefaultRightToLeft();*/
-
-    /*@Shadow
-    protected abstract String func_239500_d_(String p_239500_1_);
-
-    @Overwrite
-    public String func_230504_a_(String text, boolean token) {
-        if (TrueTypeRenderer.sGlobalRenderer || !func_230505_b_()) {
-            return text;
-        } else {
-            if (token && text.indexOf(37) != -1) {
-                text = ClientLanguageMap.func_239499_c_(text);
-            }
-            return func_239500_d_(text);
-        }
-    }*/
-
-    /**
-     * Present = stopped, so return false
-     *
-     * @author BloCamLimb
-     * @reason We have a text layout engine
-     */
-    @Overwrite
-    public FormattedCharSequence getVisualOrder(FormattedText text) {
-        return new FormattedTextWrapper(text);
-    }
 }
