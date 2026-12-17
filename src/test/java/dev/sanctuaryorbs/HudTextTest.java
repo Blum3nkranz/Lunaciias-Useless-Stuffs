@@ -26,7 +26,7 @@ class HudTextTest {
         t.life=1.5;t.lifeMax=.75;t.shield=1.1;t.mana=1.2;t.manaMax=.6;t.overflow=.9;t.vitality=1.3;t.vitalityMax=.7;t.level=1.4;
         config.save(file);var loaded=OrbConfig.load(file);
         assertEquals(draw(config),draw(loaded));assertEquals(.8,loaded.hudText.defense);
-        assertEquals("宋体",loaded.fonts.chinese);assertEquals("华文楷体",loaded.fonts.latin);assertEquals(-65536,loaded.lifeColor);
+        assertEquals(-65536,loaded.lifeColor);
     }
     @Test void defenseAndReductionSwitchIndependentlyAndFollowLifeOrbVisibility(){
         var c=new OrbConfig();c.showNumbers=false;

@@ -96,9 +96,9 @@ public final class VisualSmoke implements ClientModInitializer {
             check(colors.get("mcjzy.net").getFirst()==0x23b3ca&&colors.get("mcjzy.net").getLast()==0x0f8be0,"gradient reaches footer glyphs");
             check(board.listPlayerScores(objective).size()==12&&objective.getDisplayName().getString().contains("§c"),"server scoreboard data remains unchanged");
             config.hideDate=config.hideServerId=config.replaceIp=config.replaceTitle=false;
-            FontSizing.activate(1.05,1);config.enabled=false;var before=sidebarText();config.enabled=true;var after=sidebarText();
-            check(before.equals(after),"enabled passthrough retains vanilla row positions at Chinese 105 percent");
-            config.hideDate=config.hideServerId=config.replaceIp=config.replaceTitle=true;FontSizing.activate(1,1);
+            config.enabled=false;var before=sidebarText();config.enabled=true;var after=sidebarText();
+            check(before.equals(after),"enabled passthrough retains vanilla row positions");
+            config.hideDate=config.hideServerId=config.replaceIp=config.replaceTitle=true;
             OrbHudClient.config.motionBlur.enabled=true;
         });
         steps.add(()->{shot("world-scoreboard-blur");check(staticField(MotionBlur.class,"history")!=null&&(boolean)staticField(MotionBlur.class,"seeded"),"world render hook accumulates blur before HUD");mc.gui.setScreen(new LusScreen("motionblur",null,false,""));});
@@ -131,10 +131,21 @@ public final class VisualSmoke implements ClientModInitializer {
         if(Boolean.getBoolean("lus.smoke.greenhouseOnly")){steps.clear();GreenhouseSmoke.enqueue(this);}
         ClientTickEvents.END_CLIENT_TICK.register(client->{mc=client;if(mc.gui.overlay()!=null||++ticks%12!=0)return;try{if(!steps.isEmpty())steps.remove().run();}catch(Throwable e){System.err.println("LUS_VISUAL_SMOKE_FAILED");e.printStackTrace();mc.stop();}});
     }
+    static void visitText(net.minecraft.util.FormattedCharSequence seq, net.minecraft.util.FormattedCharSink sink){
+        if(seq.getClass().getName().equals("xyz.flirora.caxton.render.Voepfxo$SneakyBoi")){
+            try{
+                Object caxtonText=seq.getClass().getMethod("caxtonText").invoke(seq);
+                for(Object group:(List<?>)caxtonText.getClass().getMethod("runGroups").invoke(caxtonText))
+                    group.getClass().getMethod("accept",net.minecraft.util.FormattedCharSink.class).invoke(group,sink);
+                return;
+            }catch(Exception e){throw new RuntimeException(e);}
+        }
+        seq.accept(sink);
+    }
     Map<String,Integer> sidebarText()throws Exception{
         var state=new net.minecraft.client.renderer.state.gui.GuiRenderState();var g=new GuiGraphicsExtractor(mc,state,0,0);
         var method=net.minecraft.client.gui.Hud.class.getDeclaredMethod("displayScoreboardSidebar",GuiGraphicsExtractor.class,net.minecraft.world.scores.Objective.class);method.setAccessible(true);method.invoke(mc.gui.hud,g,objective);
-        var texts=new LinkedHashMap<String,Integer>();colors.clear();state.forEachText(t->{try{var b=new StringBuilder();var glyphColors=new ArrayList<Integer>();((net.minecraft.util.FormattedCharSequence)field(t,"text")).accept((i,style,cp)->{if(Character.getType(cp)!=Character.FORMAT){b.appendCodePoint(cp);glyphColors.add(style.getColor()==null?0xffffff:style.getColor().getValue());}return true;});texts.put(b.toString(),(int)field(t,"y"));colors.put(b.toString(),glyphColors);}catch(Exception e){throw new RuntimeException(e);}});
+        var texts=new LinkedHashMap<String,Integer>();colors.clear();state.forEachText(t->{try{var b=new StringBuilder();var glyphColors=new ArrayList<Integer>();visitText((net.minecraft.util.FormattedCharSequence)field(t,"text"),(i,style,cp)->{if(Character.getType(cp)!=Character.FORMAT){b.appendCodePoint(cp);glyphColors.add(style.getColor()==null?0xffffff:style.getColor().getValue());}return true;});texts.put(b.toString(),(int)field(t,"y"));colors.put(b.toString(),glyphColors);}catch(Exception e){throw new RuntimeException(e);}});
         return texts;
     }
     static final class HudScreen extends Screen{

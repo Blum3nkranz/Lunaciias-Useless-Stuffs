@@ -180,7 +180,7 @@ public final class HudMoveSmoke {
         var state=new GuiRenderState();var g=new GuiGraphicsExtractor(smoke.mc,state,0,0);
         OrbRenderer.render(g,true);if(inventory)InventoryHudRenderer.render(g,true);
         int[] items={0};state.forEachItem(item->items[0]++);var text=new ArrayList<String>();
-        state.forEachText(t->{var s=new StringBuilder();t.text.accept((i,style,cp)->{s.appendCodePoint(cp);return true;});text.add(s.toString());});
+        state.forEachText(t->{var s=new StringBuilder();VisualSmoke.visitText(t.text,(i,style,cp)->{s.appendCodePoint(cp);return true;});text.add(s.toString());});
         var blits=new ArrayList<BlitRenderState>();state.forEachElement(e->{if(e instanceof BlitRenderState b)blits.add(b);},GuiRenderState.TraverseRange.ALL);
         return new Extraction(items[0],text,blits);
     }

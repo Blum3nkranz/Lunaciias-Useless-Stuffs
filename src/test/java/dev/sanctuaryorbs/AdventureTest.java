@@ -43,7 +43,7 @@ class AdventureTest {
     }
     @Test void upgradePreservesOldModulesAndDisablesAllNewMasters()throws Exception{
         Path p=dir.resolve("old.json");Files.writeString(p,"{\"orbGap\":12,\"esp\":{\"enabled\":true},\"fonts\":{\"chineseScale\":1.5},\"leap\":{\"enabled\":true}}");
-        var c=OrbConfig.load(p);assertEquals(12,c.orbGap);assertTrue(c.esp.enabled);assertTrue(c.leap.enabled);assertEquals(1.5,c.fonts.chineseScale);
+        var c=OrbConfig.load(p);assertEquals(12,c.orbGap);assertTrue(c.esp.enabled);assertTrue(c.leap.enabled);
         assertFalse(c.fishing.enabled);assertFalse(c.hollows.enabled);assertFalse(c.corpses.enabled);
         assertTrue(c.fishing.hotspots);
         assertEquals(12,c.hollows.targets.size());assertEquals(4,c.corpses.types.size());

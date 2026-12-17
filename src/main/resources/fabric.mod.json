@@ -3,7 +3,7 @@
   "id": "sanctuary_orbs",
   "version": "${version}",
   "name": "Lunaciia's Useless Stuffs",
-  "description": "Resource Orb HUD, Custom ESP, manual Quick Leap, screen improvements and global fonts with bilingual settings.",
+  "description": "Resource Orb HUD, Custom ESP, manual Quick Leap and screen improvements with bilingual settings.",
   "authors": [
     "Lunaciia"
   ],
@@ -25,11 +25,6 @@
   },
   "accessWidener": "lus.accesswidener",
   "mixins": [
-    "lus.mixins.json",
-    "lus-fonts.mixins.json",
-    "lus-text-engine.mixins.json"
-  ],
-  "breaks": {
-    "modernui": "*"
-  }
+    "lus.mixins.json"
+  ]
 }

@@ -12,7 +12,7 @@ import net.minecraft.world.item.*;
 final class TooltipFixSmoke {
     private static final String EXTRA="LUS third-party tooltip fixture";
     private static boolean callback;
-    static List<String> text(GuiRenderState state){var lines=new ArrayList<String>();state.forEachText(t->{var value=new StringBuilder();t.text.accept((i,style,cp)->{value.appendCodePoint(cp);return true;});lines.add(value.toString());});return lines;}
+    static List<String> text(GuiRenderState state){var lines=new ArrayList<String>();state.forEachText(t->{var value=new StringBuilder();VisualSmoke.visitText(t.text,(i,style,cp)->{value.appendCodePoint(cp);return true;});lines.add(value.toString());});return lines;}
     static void enqueue(VisualSmoke s){
         s.steps.add(()->EquipmentPetSmoke.run(s::check));
         s.steps.add(()->{
