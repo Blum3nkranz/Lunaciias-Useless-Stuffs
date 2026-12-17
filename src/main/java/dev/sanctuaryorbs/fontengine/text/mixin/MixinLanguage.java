@@ -20,19 +20,22 @@
 // Chinese/Latin font selection and Minecraft 26.1.2 integration. See THIRD_PARTY_NOTICES.md.
 package dev.sanctuaryorbs.fontengine.text.mixin;
 
-import dev.sanctuaryorbs.fontengine.text.FormattedTextWrapper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(Language.class)
-public class MixinLanguage {
+public abstract class MixinLanguage {
+
+    @Shadow
+    public abstract FormattedCharSequence getVisualOrder(FormattedText text);
 
     /**
      * @author BloCamLimb
@@ -42,7 +45,7 @@ public class MixinLanguage {
     public List<FormattedCharSequence> getVisualOrder(@Nonnull List<FormattedText> texts) {
         List<FormattedCharSequence> list = new ArrayList<>(texts.size());
         for (FormattedText text : texts) {
-            list.add(new FormattedTextWrapper(text));
+            list.add(this.getVisualOrder(text));
         }
         return list;
     }

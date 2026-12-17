@@ -20,6 +20,8 @@
 // Chinese/Latin font selection and Minecraft 26.1.2 integration. See THIRD_PARTY_NOTICES.md.
 package dev.sanctuaryorbs.fontengine.text.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import icyllis.modernui.graphics.MathUtil;
 import dev.sanctuaryorbs.fontengine.text.ModernTextRenderer;
 import dev.sanctuaryorbs.fontengine.text.TextLayout;
@@ -33,7 +35,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(GuiTextRenderState.class)
 public class MixinGuiTextRenderState {
@@ -42,12 +43,13 @@ public class MixinGuiTextRenderState {
     @Final
     public Matrix3x2fc pose;
 
-    @Redirect(method = "ensurePrepared",
+    @WrapOperation(method = "ensurePrepared",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;prepareText" +
                     "(Lnet/minecraft/util/FormattedCharSequence;FFIZZI)Lnet/minecraft/client/gui/Font$PreparedText;"))
     private Font.PreparedText onPrepareText(Font font, FormattedCharSequence text,
                                             float x, float y, int color, boolean dropShadow,
-                                            boolean includeEmpty, int backgroundColor) {
+                                            boolean includeEmpty, int backgroundColor,
+                                            Operation<Font.PreparedText> original) {
         TextLayout layout = TextLayoutEngine.getInstance().lookupFormattedLayout(text);
         Matrix3x2fc ctm = pose;
         int mode;
