@@ -172,5 +172,16 @@ class Automation0911Test {
         var result=new ArrayList<Integer>();var obs=covered(28);for(int i=0;i<28;i++){int slot=h.recommendation();result.add(slot);obs.set(slot,new Observation(slot,Kind.MATCHED,null,"matched"));h.observe(obs,39-i,false,Turn.FIRST,1100+i);}return result;
     }
     @Test void unresolvedRevealedPairPausesInsteadOfGuessingMatch(){var h=new SuperpairsHandler(bound->0);h.observe(covered(4),10,false,0);h.start();var r=reward("xp",Tier.NORMAL,RewardKind.EXPERIENCE);h.observe(List.of(shown(0,r),shown(1,r),back(2),back(3)),8,false,100);assertEquals(-1,h.next(2200,200));assertEquals("experiments.timeout",h.reason());}
+    @Test void customWhitelistMatchesNormalizedEnchantsAndItems(){
+        var rarePower6=new Reward("book:[power vi]:6","power vi ×6",Tier.RARE,RewardKind.ITEM,6);
+        var taggedPower6=new Reward("book:{power=6}:1","power 6",Tier.RARE,RewardKind.ITEM,1);
+        var prot7=new Reward("book:[protection vii]:1","protection vii",Tier.RARE,RewardKind.ITEM,1);
+        var fish=new Reward("EXPERIMENT_THE_FISH:1","Experiment the Fish",Tier.NORMAL,RewardKind.ITEM,1);
+        var list=Set.of(CUSTOM_PREFIX+normalizeRareKey("Power VI"),CUSTOM_PREFIX+normalizeRareKey("Protection VI"),CUSTOM_PREFIX+normalizeRareKey("Experiment the Fish"));
+        assertTrue(rarePower6.matchesRare(list));assertEquals(1,rarePower6.priority(list));
+        assertTrue(taggedPower6.matchesRare(list));assertEquals(1,taggedPower6.priority(list));
+        assertFalse(prot7.matchesRare(list));assertEquals(Integer.MAX_VALUE,prot7.priority(list));
+        assertTrue(fish.matchesRare(list));assertEquals(1,fish.priority(list));
+    }
     @Test void fishingOwnSignalAndCancellation(){assertTrue(FishingSignals.ownBite(1,2));assertFalse(FishingSignals.ownBite(1,.5));var c=new FishingCycle();UUID hook=UUID.randomUUID(),signal=UUID.randomUUID();c.tick(hook,100,300);assertTrue(c.signal(signal,hook,150,700));assertEquals(FishingCycle.Action.NONE,c.tick(hook,799,300));assertEquals(FishingCycle.Action.REEL,c.tick(hook,800,300));c.pause(hook);assertEquals(FishingCycle.Action.NONE,c.tick(null,1200,300));assertFalse(c.signal(signal,hook,1500,700));}
 }

@@ -4,6 +4,7 @@ import java.util.*;
 
 /** Client-independent memory and decision engine. Only observations can confirm a flip or match. */
 public final class SuperpairsHandler {
+    public static final String CUSTOM_PREFIX="custom:";
     public enum State { UNKNOWN, REVEALED, HIDDEN_KNOWN, MATCHED }
     public enum Kind { BACK, REWARD, MATCHED, POWERUP, UNRECOGNIZED }
     public enum Tier { ULTRA_RARE, RARE, NORMAL }
@@ -12,11 +13,38 @@ public final class SuperpairsHandler {
     public record Reward(String identity,String name,Tier tier,RewardKind kind,long amount) {
         public int priority(Set<String> rare){
             if(tier==Tier.ULTRA_RARE)return 0;
-            if(tier==Tier.RARE&&rare.contains(identity))return 1;
+            if(matchesRare(rare))return 1;
             if(kind==RewardKind.BOTTLE)return 2;
             if(kind==RewardKind.EXPERIENCE)return 3;
             return Integer.MAX_VALUE;
         }
+        public boolean matchesRare(Set<String> rare){
+            if(rare==null||rare.isEmpty())return false;
+            if(tier==Tier.RARE&&rare.contains(identity))return true;
+            String normalizedName=normalizeRareKey(name);
+            String normalizedId=normalizeRareKey(identity.replaceAll(":\\d+$",""));
+            if(!normalizedName.isEmpty()&&rare.contains(CUSTOM_PREFIX+normalizedName))return true;
+            if(!normalizedId.isEmpty()&&rare.contains(CUSTOM_PREFIX+normalizedId))return true;
+            for(String entry:rare){
+                if(entry.startsWith(CUSTOM_PREFIX)){
+                    String key=normalizeRareKey(entry.substring(CUSTOM_PREFIX.length()));
+                    if(!key.isEmpty()&&(key.equals(normalizedName)||key.equals(normalizedId)))return true;
+                }
+            }
+            return false;
+        }
+    }
+    public static String normalizeRareKey(String text){
+        if(text==null)return "";
+        String s=normalize(text).replace('_',' ').replaceAll("^\\d+\\s*[x×]\\s+|\\s*[x×]\\s*\\d+$","").replaceAll("\\s+"," ").strip();
+        int space=s.lastIndexOf(' ');
+        if(space<0)return s;
+        String tail=switch(s.substring(space+1)){
+            case "i"->"1";case "ii"->"2";case "iii"->"3";case "iv"->"4";case "v"->"5";
+            case "vi"->"6";case "vii"->"7";case "viii"->"8";case "ix"->"9";case "x"->"10";
+            default->null;
+        };
+        return tail==null?s:s.substring(0,space+1)+tail;
     }
     public record Observation(int slot,Kind kind,Reward reward,String fingerprint){}
     public record Card(int slot,State state,Reward reward){}
