@@ -297,3 +297,15 @@ Litematica verifier categories were a conceptual reference only; no code copied.
 The earlier GraalJS Community runtime was removed from the local planting-editor
 build. Its license reference files remain for the earlier source history; no Graal
 artifacts are included in the current runtime JAR.
+
+## Inventory Buttons (local 0.9.12, both editions)
+
+Inventory Buttons, afranz29/Panda, GNU Lesser General Public License v3.0.
+Source inspected: `inventorybuttons-26.1-1.2.3.jar` (`LICENSE_inventorybuttons-26.1`).
+Complete LGPL notice: `licenses/InventoryButtons-LGPL-3.0.txt`; GPL terms: `LICENSE`.
+This adaptation is distributed in the combined GPL-3.0-only work as permitted by
+LGPL section 2(b). Adapted into `dev.sanctuaryorbs.invbuttons` and LUS's container
+lifecycle, adding SDL3/GLFW `InputConstants` portability across MC 26.2/26.3,
+bilingual UI, ClickGUI integration, `StorageOverlay` cooperation, cached skull
+stacks, lazy Hypixel skull catalog loading, and retaining compatibility with
+`config/inventorybuttons/invbuttons.json`.

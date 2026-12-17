@@ -110,7 +110,7 @@ public final class VisualSmoke implements ClientModInitializer {
         steps.add(()->check(staticField(MotionBlur.class,"history")==null,"disabling module frees GPU targets"));
         HudMoveSmoke.enqueue(this);
         HudMessagesSmoke.enqueue(this);
-        OptimizationSmoke.enqueue(this);ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);
+        OptimizationSmoke.enqueue(this);ContainerSmoke.enqueue(this);InvButtonsSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);
         steps.add(()->mc.disconnectFromWorld(Component.empty()));
         steps.add(()->{check(staticField(MotionBlur.class,"history")==null,"disconnect has no retained history");Files.writeString(out.resolve("result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         if(Boolean.getBoolean("lus.smoke.containersOnly")||Boolean.getBoolean("lus.smoke.libraryOnly")||Boolean.getBoolean("lus.smoke.itemListOnly")||Boolean.getBoolean("lus.smoke.startupItemList")){
@@ -124,7 +124,7 @@ public final class VisualSmoke implements ClientModInitializer {
                 ItemListSmoke.enqueue(this);
             }else if(Boolean.getBoolean("lus.smoke.libraryOnly")){
                 PetGrowthSmoke.enqueue(this);ChatHistorySmoke.enqueue(this);ItemListSmoke.enqueue(this);DirectFeatureSmoke.enqueue(this);
-            }else{ContainerSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);}
+            }else{ContainerSmoke.enqueue(this);InvButtonsSmoke.enqueue(this);PerformanceRevisionSmoke.enqueue(this);}
             steps.add(()->mc.disconnectFromWorld(Component.empty()));
             steps.add(()->{Files.writeString(out.resolve("container-result.txt"),"PASS "+checks);System.out.println("LUS_VISUAL_SMOKE_COMPLETE checks="+checks);mc.stop();});
         }

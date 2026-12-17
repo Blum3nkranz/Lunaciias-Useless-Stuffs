@@ -28,6 +28,7 @@ public final class OrbHudClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         config = OrbConfig.load();
+        dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load();
         ChatHistory.init();
         dev.sanctuaryorbs.itemlist.ItemListFeature.init(OrbHudClient::onSkyblock);
         ItemListHudBridge.init();
@@ -82,7 +83,7 @@ public final class OrbHudClient implements ClientModInitializer {
             if (client.level == null || !onSkyblock()) STATE.clear();
             while(openKey.consumeClick())if(client.gui.screen()==null)openPage="settings";
             while(greenhouseKey.consumeClick())if(client.gui.screen()==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
-            if(openPage!=null){String page=openPage;openPage=null;client.gui.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "greenhouse"->new GreenhouseScreen(null);default->new OrbSettingsScreen();});}
+            if(openPage!=null){String page=openPage;openPage=null;client.gui.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "greenhouse"->new GreenhouseScreen(null);case "invbuttons"->new LusScreen("invbuttons",null,false,"");case "invbuttons_edit"->new dev.sanctuaryorbs.invbuttons.InvButtonEditorScreen(null);default->new OrbSettingsScreen();});}
         });
         for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
                 VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
@@ -102,16 +103,39 @@ public final class OrbHudClient implements ClientModInitializer {
             if(Minecraft.getInstance().gui.screen()==null)NotificationHud.render(graphics);
         });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
+            com.mojang.brigadier.suggestion.SuggestionProvider<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> profileSuggest = (ctx, builder) -> {
+                for (String p : dev.sanctuaryorbs.invbuttons.InvButtonsConfig.getProfileNames()) builder.suggest(p);
+                return builder.buildFuture();
+            };
+            com.mojang.brigadier.Command<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> loadProfileCmd = ctx -> {
+                String name = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name");
+                String matched = dev.sanctuaryorbs.invbuttons.InvButtonsConfig.getProfileNames().stream()
+                    .filter(p -> p.equalsIgnoreCase(name)).findFirst().orElse(null);
+                if (matched != null && dev.sanctuaryorbs.invbuttons.InvButtonsConfig.loadProfile(matched)) {
+                    ctx.getSource().sendFeedback(UiText.of("invbuttons.profile.loaded", matched).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+                } else {
+                    ctx.getSource().sendFeedback(UiText.of("invbuttons.profile.not_found", name).copy().withStyle(net.minecraft.ChatFormatting.RED));
+                }
+                return 1;
+            };
             var command=dispatcher.register(literal("lus")
             .executes(ctx -> { openPage = "settings"; return 1; })
             .then(literal("esp").executes(ctx->{openPage="esp";return 1;}))
             .then(literal("greenhouse").executes(ctx->{openPage="greenhouse";return 1;}))
             .then(literal("gh").executes(ctx->{openPage="greenhouse";return 1;}))
+            .then(literal("invbuttons").executes(ctx->{openPage="invbuttons";return 1;})
+                .then(literal("edit").executes(ctx->{openPage="invbuttons_edit";return 1;}))
+                .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                    .suggests(profileSuggest).executes(loadProfileCmd))))
+            .then(literal("ib").executes(ctx->{openPage="invbuttons";return 1;})
+                .then(literal("edit").executes(ctx->{openPage="invbuttons_edit";return 1;}))
+                .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                    .suggests(profileSuggest).executes(loadProfileCmd))))
             .then(literal("reload").executes(ctx -> { 
 // #if CHEAT
 ManualLeap.cancel();
 // #endif
-AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); FontSizing.invalidate();return 1; }))
+AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); FontSizing.invalidate();return 1; }))
             .then(literal("status").executes(ctx -> {
                 var status=UiText.of("lus.status",config.enabled,preview,onSkyblock(),STATE.fresh(System.currentTimeMillis()),active());
                 ctx.getSource().sendFeedback(status);
@@ -119,6 +143,23 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
                 return 1;
             })));
             dispatcher.register(literal("orbhud").executes(ctx->{openPage="settings";return 1;}).redirect(command));
+            if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("inventorybuttons")) {
+                for (String alias : new String[]{"invbuttons", "inventorybuttons"}) {
+                    String prefix = "/" + alias;
+                    dispatcher.register(literal(alias)
+                        .executes(ctx -> { openPage = "invbuttons"; return 1; })
+                        .then(literal("edit").executes(ctx -> { openPage = "invbuttons_edit"; return 1; }))
+                        .then(literal("help").executes(ctx -> {
+                            ctx.getSource().sendFeedback(UiText.of("invbuttons.help.title").copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+                            ctx.getSource().sendFeedback(UiText.of("invbuttons.help.open", prefix).copy().withStyle(net.minecraft.ChatFormatting.YELLOW));
+                            ctx.getSource().sendFeedback(UiText.of("invbuttons.help.edit", prefix).copy().withStyle(net.minecraft.ChatFormatting.YELLOW));
+                            ctx.getSource().sendFeedback(UiText.of("invbuttons.help.profile", prefix).copy().withStyle(net.minecraft.ChatFormatting.YELLOW));
+                            return 1;
+                        }))
+                        .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                            .suggests(profileSuggest).executes(loadProfileCmd))));
+                }
+            }
         });
     }
     private static void reset(boolean disconnected) { ContainerFeatures.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();

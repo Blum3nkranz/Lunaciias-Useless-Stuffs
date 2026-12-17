@@ -13,6 +13,7 @@ public final class SettingsSearch {
         for(String key:List.of("itemlist.title","itemlist.enabled","itemlist.collapse"))entries.add(new Entry("itemlist",key,null,"物品 百科 导入 折叠 条目 配方 合成 用途 collapse entries Item list import REI recipe usage Crafting Forge NPC Kat"));
         for(String key:List.of("title","enabled","binding","hud_interaction","columns","scale"))entries.add(new Entry("storage","storage."+key,null,"仓库 背包 列数 缩放 Storage Overlay Ender Chest Backpack"));
         for(String key:List.of("title","enabled","binding","lore","ignore_case","color","position"))entries.add(new Entry("search","search."+key,null,"物品 搜索 计算 移动 inventory search calculator && ||"));
+        for(String key:List.of("title","enabled","binding","tooltips","hide_creative","grid_snap","open_editor","open_folder","profiles"))entries.add(new Entry("invbuttons","invbuttons."+key,null,"背包按钮 快捷按钮 按钮 编辑器 配置 方案 导出 导入 Inventory Buttons shortcut editor profile"));
 // #if CHEAT
         for(String id:List.of("leftclicker","rightclicker")){
             for(String key:List.of("title","enabled","binding"))entries.add(new Entry(id,id+"."+key,null,"连点器 自动点击 持续 按住 AutoClicker"));
