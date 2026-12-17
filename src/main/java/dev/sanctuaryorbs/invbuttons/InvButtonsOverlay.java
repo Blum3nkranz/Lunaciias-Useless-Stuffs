@@ -56,7 +56,7 @@ public final class InvButtonsOverlay {
             int bgIdx = Math.clamp(btn.backgroundIndex, 0, InvButtonLayout.BACKGROUND_COUNT - 1);
             g.blit(RenderPipelines.GUI_TEXTURED, BUTTONS_TEXTURE, pos.x(), pos.y(), bgIdx * 18f, 18f, 18, 18, 90, 36);
 
-            Identifier customTex = InvButtonData.resolveCustomTexture(btn.itemId);
+            Identifier customTex = btn.getCustomTexture();
             if (customTex != null) {
                 g.blit(RenderPipelines.GUI_TEXTURED, customTex, pos.x() + 1, pos.y() + 1, 0f, 0f, 16, 16, 16, 16);
             } else {

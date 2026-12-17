@@ -47,7 +47,7 @@ public final class HollowsPatterns {
     /** Exact NPC nameplate, never a substring in dialogue, an item name or a player name. */
     public static boolean isXalxNameplate(String name){
         if(name==null)return false;
-        String clean=name.replaceAll("(?i)§[0-9A-FK-ORX]", "").strip();
+        String clean=SkyblockContext.stripFormatting(name).strip();
         return clean.equals("Xalx")||clean.equals("[NPC] Xalx");
     }
     public static Result match(Type type,View view,Pos input){

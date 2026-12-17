@@ -179,10 +179,15 @@ public final class StorageOverlay {
     public static boolean outside(AbstractContainerScreen<?> screen,double x,double y){geometry(screen);if(equipmentAt(x,y)||InventorySearch.hit(x,y))return false;if(panel.contains(x,y))return false;for(var r:slots.values())if(r.contains(x,y))return false;return true;}
     static ItemStack previewItem(AbstractContainerScreen<?> screen,double x,double y){
         geometry(screen);if(!panel.contains(x,y)||equipmentAt(x,y)||InventorySearch.hit(x,y))return ItemStack.EMPTY;
+        double size=16*pageScale,panelX=panel.x(),panelY=panel.y(),panelRight=panel.right(),panelBottom=panel.bottom();
         for(var entry:tiles.entrySet()){
             if(current!=null&&current.index()==entry.getKey())continue;
             var page=pages.get(entry.getKey());if(page==null)continue;
-            for(int i=0;i<page.items.size();i++){var r=cell(entry.getValue(),i);if(r.y()>=panel.y()&&r.bottom()<=panel.bottom()&&r.contains(x,y))return page.items.get(i);}
+            var tile=entry.getValue();double tileX=tile.x(),tileY=tile.y();
+            for(int i=0,n=page.items.size();i<n;i++){
+                double rx=tileX+(3+i%9*20)*pageScale,ry=tileY+(20+i/9*20)*pageScale;
+                if(ry>=panelY&&ry+size<=panelBottom&&rx+size>panelX&&rx<panelRight&&x>=rx&&x<rx+size&&y>=ry&&y<ry+size)return page.items.get(i);
+            }
         }return ItemStack.EMPTY;
     }
     static List<HudLayout.Rect> exclusionBounds(AbstractContainerScreen<?> screen){
@@ -217,7 +222,7 @@ public final class StorageOverlay {
     public static boolean scroll(double x,double y,double amount){if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().gui.screen());if(!panel.contains(x,y))return false;scroll-=amount*28;return true;}
     public static boolean slotInteractive(int slot){return active()&&slots.containsKey(slot);}
     public static void render(AbstractContainerScreen<?> screen,GuiGraphicsExtractor g,int mx,int my,float delta){
-        geometry(screen);UiTheme.apply();var mc=Minecraft.getInstance();drawing=true;
+        geometry(screen);UiTheme.apply();RarityBackgroundBridge.beginFrame();var mc=Minecraft.getInstance();drawing=true;
         try{
             g.fill(0,0,screen.width,screen.height,0xb0101218);g.text(mc.font,UiText.of("storage.title"),(int)panel.x(),7,UiTheme.TEXT,false);
             g.enableScissor((int)panel.x()-2,(int)panel.y(),(int)panel.right()+2,(int)panel.bottom());
@@ -250,8 +255,9 @@ public final class StorageOverlay {
     }
     private static HudLayout.Rect cell(HudLayout.Rect tile,int index){return new HudLayout.Rect(tile.x()+(3+index%9*20)*pageScale,tile.y()+(20+index/9*20)*pageScale,16*pageScale,16*pageScale);}
     private static void draw(GuiGraphicsExtractor g,ItemStack item,HudLayout.Rect tile,int index){
-        var r=cell(tile,index);if(!r.intersects(panel))return; // Scissor alone does not avoid item/model extraction.
-        g.fill((int)r.x()-1,(int)r.y()-1,(int)r.right()+1,(int)r.bottom()+1,UiTheme.BG);
-        InventoryHudRenderer.screenItem(g,item,r.x(),r.y(),(float)pageScale,false);
+        double rx=tile.x()+(3+index%9*20)*pageScale,ry=tile.y()+(20+index/9*20)*pageScale,size=16*pageScale;
+        if(rx+size<=panel.x()||rx>=panel.right()||ry+size<=panel.y()||ry>=panel.bottom())return; // Scissor alone does not avoid item/model extraction.
+        g.fill((int)rx-1,(int)ry-1,(int)(rx+size)+1,(int)(ry+size)+1,UiTheme.BG);
+        InventoryHudRenderer.screenItem(g,item,rx,ry,(float)pageScale,false);
     }
 }

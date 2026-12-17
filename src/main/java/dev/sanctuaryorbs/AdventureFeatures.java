@@ -62,6 +62,6 @@ HollowsScanner.reset();
 MineshaftCorpses.reset();}
     public static void disconnect(){cancel();AdventureLocation.clear();level=null;generation=-1;}
     public static String itemId(ItemStack item){return item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getStringOr("id","");}
-    public static String clean(String text){return text.replaceAll("(?i)§[0-9A-FK-ORX]","");}
+    public static String clean(String text){return SkyblockContext.stripFormatting(text);}
     public static void message(String key,Object... args){NotificationHud.message(key.substring(0,key.indexOf('.')),UiText.of(key,args).getString());}
 }

@@ -1,8 +1,8 @@
 package dev.sanctuaryorbs;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
 
 public final class OrbRenderer {
     private static HudPainter.Fills previous;
@@ -27,18 +27,19 @@ public final class OrbRenderer {
         previous=f;
         var layout=InventoryHudRenderer.layout(cfg,g.guiWidth(),g.guiHeight());
         TEXTURE.render(g,now,cfg.showNumbers,cfg.animate,d.xp(),f,cfg.style,options,layout,cfg.orbOpacity);
+        var font=mc.font;
         HudPainter.paintText(new HudPainter.Text(){
-            @Override public void draw(String str,double x,double y,double scale,double maxWidth,int color){text(g,str,x,y,scale,maxWidth,color);}
-            @Override public double width(String str){return mc.font.width(str);}
+            @Override public void draw(String str,double x,double y,double scale,double maxWidth,int color){text(g,font,str,x,y,scale,maxWidth,color);}
+            @Override public double width(String str){return font.width(str);}
             @Override public double height(){return 9*FontSizing.scale('0');}
             @Override public double centerOffset(){return FontSizing.baseline()-2.5*FontSizing.scale('0');}
         },cfg.showNumbers,d,options,cfg.hudText,layout);
     }
     private static double lerp(double a,double b,double k){return a+(b-a)*k;}
-    private static void text(GuiGraphicsExtractor g,String str,double x,double y,double size,double maxWidth,int color){
-        var font=Minecraft.getInstance().font;
-        float scale=(float)Math.min(size,maxWidth/Math.max(1,font.width(str)));
+    private static void text(GuiGraphicsExtractor g,Font font,String str,double x,double y,double size,double maxWidth,int color){
+        int width=font.width(str);
+        float scale=(float)Math.min(size,maxWidth/Math.max(1,width));
         g.pose().pushMatrix();g.pose().translate((float)x,(float)y);g.pose().scale(scale);
-        g.text(font,str,-font.width(str)/2,0,color,true);g.pose().popMatrix();
+        g.text(font,str,-width/2,0,color,true);g.pose().popMatrix();
     }
 }
