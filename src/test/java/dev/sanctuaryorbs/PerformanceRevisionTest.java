@@ -19,10 +19,9 @@ class PerformanceRevisionTest {
         var moved=HudLayout.resolve(c,900,500);assertNotSame(first,moved);
         c.hudPositions.positions.get(HudComponent.HEALTH).x=.7;
         assertNotEquals(moved.bounds(HudComponent.HEALTH).x(),HudLayout.resolve(c,900,500).bounds(HudComponent.HEALTH).x());
-        c.fonts.latinScale=2;assertNotEquals(first.bounds(HudComponent.HEALTH).height(),HudLayout.resolve(c,900,500).bounds(HudComponent.HEALTH).height());
-        c.fonts.chineseScale=2;var large=HudLayout.resolve(c,900,500);
-        c.inventoryHud.enabled=true;var inventory=HudLayout.resolve(c,900,500);assertNotSame(large,inventory);
-        assertTrue(inventory.enabled(HudComponent.INVENTORY));assertTrue(inventory.bounds(HudComponent.EXPERIENCE).y()<large.bounds(HudComponent.EXPERIENCE).y());
+        var inventory=HudLayout.resolve(c,900,500);
+        c.inventoryHud.enabled=true;inventory=HudLayout.resolve(c,900,500);assertNotSame(moved,inventory);
+        assertTrue(inventory.enabled(HudComponent.INVENTORY));assertTrue(inventory.bounds(HudComponent.EXPERIENCE).y()<moved.bounds(HudComponent.EXPERIENCE).y());
         c.inventoryHud.inventoryScale=2;assertEquals(364,HudLayout.resolve(c,900,500).bounds(HudComponent.INVENTORY).width());
         c.hudPositions.resetAll();assertEquals(first.bounds(HudComponent.MANA).x(),HudLayout.resolve(c,900,500).bounds(HudComponent.MANA).x());
         assertNotSame(HudLayout.resolve(c,900,500),HudLayout.resolve(c,500,300));

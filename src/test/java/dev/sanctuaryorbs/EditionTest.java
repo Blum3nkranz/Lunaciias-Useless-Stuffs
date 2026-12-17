@@ -40,7 +40,7 @@ class EditionTest {
         }
         for(String key:List.of("esp.through_walls","fishing.auto","fishing.jump","fishing.move","fishing.rotate","fishing.lotus_jump","fishing.reel_delay","fishing.recast_delay"))
             assertEquals(BuildEdition.CHEAT,SettingsSearch.entries(c).stream().anyMatch(e->e.key().equals(key)),key);
-        for(String query:List.of("尸体","corpse","HOTSPOT","ESP","血条","font"))
+        for(String query:List.of("尸体","corpse","HOTSPOT","ESP","血条"))
             assertFalse(SettingsSearch.find(c,query).isEmpty(),query);
         if(!BuildEdition.CHEAT)for(String query:List.of("自动钓鱼","Quick Leap","Crystal Hollows","穿墙"))assertTrue(SettingsSearch.find(c,query).isEmpty(),query);
     }

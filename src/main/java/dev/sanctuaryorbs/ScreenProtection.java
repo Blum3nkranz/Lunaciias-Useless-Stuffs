@@ -19,6 +19,6 @@ public final class ScreenProtection {
         if(screen==null||screen instanceof AbstractContainerScreen<?>)return false;
         return screen instanceof ChatScreen||screen instanceof PauseScreen||screen instanceof OptionsScreen||
             screen instanceof OptionsSubScreen||screen instanceof PackSelectionScreen||screen instanceof SocialInteractionsScreen||
-            screen instanceof LusScreen||screen instanceof ColorPickerScreen||screen instanceof FontPickerScreen;
+            screen instanceof LusScreen||screen instanceof ColorPickerScreen;
     }
 }

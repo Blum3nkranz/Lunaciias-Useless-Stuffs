@@ -85,7 +85,6 @@ allprojects {
                 classpath = classpath.filter { f ->
                     !(f.absolutePath.replace('\\','/').contains('/classes/java/main') ||
                       f.absolutePath.replace('\\','/').contains('/resources/main') ||
-                      f.name.startsWith('modernui-core-') || f.name.startsWith('arc3d-') ||
                       f.name.startsWith('sqlite-jdbc-') || f.name.startsWith('legacy-item-dfu-') ||
                       f.name.startsWith('lwjgl-nanovg-'))
                 }

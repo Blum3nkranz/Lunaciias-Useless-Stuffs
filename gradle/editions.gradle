@@ -58,7 +58,7 @@ tasks.named('processResources').configure {
         def metadata = new groovy.json.JsonSlurper().parse(metadataFile, 'UTF-8')
         metadata.name = "Lunaciia's Useless Stuffs (${edition.capitalize()})"
         metadata.custom = [lusEdition: edition]
-        metadata.description = lusCheat ? 'Full LUS edition: HUD, Storage Overlay, Inventory Search, ESP, AutoClicker, AutoFish, AutoExperiments, HOTSPOT, Quick Leap, Crystal Hollows, corpses and fonts.' : 'LUS Legit: HUD, Storage Overlay, Inventory Search, depth-tested Custom ESP, HOTSPOT, visible corpses and fonts. No AutoClicker, AutoFish, AutoExperiments, Quick Leap or Crystal Hollows scanner.'
+        metadata.description = lusCheat ? 'Full LUS edition: HUD, Storage Overlay, Inventory Search, ESP, AutoClicker, AutoFish, AutoExperiments, HOTSPOT, Quick Leap, Crystal Hollows and corpses.' : 'LUS Legit: HUD, Storage Overlay, Inventory Search, depth-tested Custom ESP, HOTSPOT and visible corpses. No AutoClicker, AutoFish, AutoExperiments, Quick Leap or Crystal Hollows scanner.'
         metadataFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
         if (!lusCheat) {
             def mixinsFile = new File(root, 'lus.mixins.json')

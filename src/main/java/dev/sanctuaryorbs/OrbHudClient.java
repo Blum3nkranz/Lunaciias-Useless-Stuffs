@@ -34,7 +34,6 @@ public final class OrbHudClient implements ClientModInitializer {
 // #if CHEAT
         ManualLeap.init();
 // #endif
-        dev.sanctuaryorbs.fontengine.FontRuntime.init();
         EspRenderer.init();GreenhouseProjection.init();
         NvgUiRenderer.init();
         MotionBlur.init();
@@ -112,7 +111,7 @@ public final class OrbHudClient implements ClientModInitializer {
 // #if CHEAT
 ManualLeap.cancel();
 // #endif
-AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); GlobalFonts.reload();return 1; }))
+AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); FontSizing.invalidate();return 1; }))
             .then(literal("status").executes(ctx -> {
                 var status=UiText.of("lus.status",config.enabled,preview,onSkyblock(),STATE.fresh(System.currentTimeMillis()),active());
                 ctx.getSource().sendFeedback(status);

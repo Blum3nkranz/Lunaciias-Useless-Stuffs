@@ -39,7 +39,6 @@ public final class OrbConfig {
 // #endif
     public ClickGuiConfig clickGui=new ClickGuiConfig();
     public NotificationConfig notifications=new NotificationConfig();
-    public FontSettings fonts=new FontSettings();
     public ScoreboardConfig scoreboard=new ScoreboardConfig();
     public MotionBlurConfig motionBlur=new MotionBlurConfig();
     public HudTextSettings hudText=new HudTextSettings();
@@ -82,7 +81,6 @@ public final class OrbConfig {
 // #endif
                     if(config.clickGui==null)config.clickGui=new ClickGuiConfig();config.clickGui.normalize();
                     if(config.notifications==null)config.notifications=new NotificationConfig();config.notifications.normalize();
-                    if(config.fonts==null)config.fonts=new FontSettings();config.fonts.normalize();
                     if(config.scoreboard==null)config.scoreboard=new ScoreboardConfig();config.scoreboard.normalize();
                     if(config.motionBlur==null)config.motionBlur=new MotionBlurConfig();config.motionBlur.normalize();
                     if(config.hudText==null)config.hudText=new HudTextSettings();config.hudText.normalize();

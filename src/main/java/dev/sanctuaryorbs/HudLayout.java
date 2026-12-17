@@ -66,13 +66,13 @@ public final class HudLayout {
     public static HudLayout resolve(OrbConfig c,int width,int height,boolean hideInventory,boolean hidePetFrame){
         width=Math.max(1,width);height=Math.max(1,height);
         double s=HudPainter.scale(width,c.orbScale);
-        double pad=c.hudText.showDefense||c.hudText.showReduction?14*s*Math.max(1,Math.max(c.hudText.defense,c.hudText.reduction)*c.fonts.latinScale):0;
+        double pad=c.hudText.showDefense||c.hudText.showReduction?14*s*Math.max(1,Math.max(c.hudText.defense,c.hudText.reduction)):0;
         boolean wantPetFrame=c.enabled&&c.inventoryHud.petProgress&&!hidePetFrame&&(c.inventoryHud.enabled||c.inventoryHud.equipment);
         boolean petFrame=wantPetFrame&&!hideInventory;
         // Hidden inventory rows do not reserve space above the hotbar while E is open.
         double invScale=Math.min(c.inventoryHud.inventoryScale,Math.min(width/(wantPetFrame?194d:182d),height/62d));
         double hotScale=Math.min(c.inventoryHud.hotbarScale,Math.min(width/206d,height/22d));
-        int textExtra=(int)Math.ceil(9*(Math.max(1,Math.max(c.fonts.chineseScale,c.fonts.latinScale))-1));
+        int textExtra=0;
         int flags=(c.enabled?1:0)|(c.inventoryHud.replaceHotbar?2:0)|(c.inventoryHud.enabled?4:0)|(c.inventoryHud.equipment?8:0)
             |(c.experienceBar?16:0)|(c.lifeOrb?32:0)|(c.manaOrb?64:0)|(c.inventorySearch.enabled?128:0)|(petFrame?256:0)|(hideInventory?512:0);
         if(CACHE.layout!=null&&CACHE.width==width&&CACHE.height==height&&CACHE.scale==s&&CACHE.pad==pad

@@ -14,7 +14,7 @@ class HudInventoryIntegrationTest {
         assertEquals(1,c.orbOpacity);assertFalse(c.inventoryHud.enabled||c.inventoryHud.equipment||c.inventoryHud.replaceHotbar);
         assertFalse(c.inventoryHud.petProgress);assertTrue(c.inventoryHud.petLevel);
         assertEquals(.6,c.inventoryHud.inventoryOpacity);assertEquals(1,c.inventoryHud.hotbarScale);
-        assertEquals(-123,c.lifeColor);assertEquals(1.5,c.fonts.latinScale);assertEquals(17,c.notifications.duration("fishing"));
+        assertEquals(-123,c.lifeColor);assertEquals(17,c.notifications.duration("fishing"));
         assertTrue(c.scoreboard.replaceIp);assertEquals("<gradient:#ff0000:#0000ff>Test</gradient>",c.scoreboard.serverIp);
         c.inventoryHud.enabled=c.inventoryHud.equipment=c.inventoryHud.replaceHotbar=true;c.orbOpacity=.37;
         c.inventoryHud.inventoryScale=1.47;c.inventoryHud.hotbarColor=0xff123456;c.inventoryHud.petProgress=true;c.inventoryHud.petLevel=false;c.save(file);

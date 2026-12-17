@@ -52,7 +52,7 @@ final class OptimizationSmoke {
             render(s,now);var entries=(Map<?,?>)VisualSmoke.field(cache,"entries");Object first=entries.values().iterator().next();
             for(int i=1;i<60;i++)render(s,now+i*1_000_000L);
             s.check(first==entries.values().iterator().next(),"native notification retains measured text during animation");
-            GlobalFonts.reload();render(s,now+70_000_000L);
+            FontSizing.invalidate();render(s,now+70_000_000L);
             s.check(first!=entries.values().iterator().next(),"font reload invalidates native notification layout");
             NotificationHud.clear();s.mc.gui.setScreen(null);
         });

@@ -1,7 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-repositories { mavenCentral(); maven { url 'https://maven.izzel.io/releases/' }; maven { url 'https://api.modrinth.com/maven' } }
+repositories { mavenCentral(); maven { url 'https://api.modrinth.com/maven' } }
 repositories { maven { url 'https://repo.hypixel.net/repository/Hypixel/' } }
 repositories {
     maven { url 'https://maven.shedaniel.me/'; content { includeGroup 'me.shedaniel'; includeGroup 'me.shedaniel.cloth'; includeGroup 'dev.architectury' } }
@@ -23,14 +23,6 @@ dependencies {
     include 'maven.modrinth:hypixel-mod-api:9AogwMDM'
     compileOnly 'net.hypixel:mod-api:1.0.2'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
-    implementation('dev.icyllis:modernui-core:3.13.0') { transitive = false }
-    include('dev.icyllis:modernui-core:3.13.0') { transitive = false }
-    bundledLibrarySources('dev.icyllis:modernui-core:3.13.0:sources') { transitive = false }
-    ['core','sketch','engine'].each { part ->
-        implementation("dev.icyllis:arc3d-${part}:2026.2.0") { transitive = false }
-        include("dev.icyllis:arc3d-${part}:2026.2.0") { transitive = false }
-        bundledLibrarySources("dev.icyllis:arc3d-${part}:2026.2.0:sources") { transitive = false }
-    }
     implementation 'org.lwjgl:lwjgl-nanovg:3.4.1'
     include 'org.lwjgl:lwjgl-nanovg:3.4.1'
     ['windows','windows-arm64','linux','linux-arm64','macos','macos-arm64'].each { platform ->

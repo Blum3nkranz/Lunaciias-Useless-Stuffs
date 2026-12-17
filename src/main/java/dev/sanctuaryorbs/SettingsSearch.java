@@ -55,7 +55,6 @@ public final class SettingsSearch {
 
 // #endif
         for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));
-        for(String key:List.of("ui.fonts.title","ui.fonts.chinese","ui.fonts.latin","ui.fonts.chinese_size","ui.fonts.latin_size","ui.fonts.reset_sizes","ui.fonts.apply"))entries.add(new Entry("fonts",key,null,"Modern UI HarmonyOS 字体 font 字号 font size"));
         entries.add(new Entry("clickgui","lus.language",null,"language 中文 English 通用设置 General settings"));
         for(String key:List.of("clickgui.title","clickgui.binding","clickgui.style","clickgui.accent","clickgui.background","clickgui.panel","clickgui.text","clickgui.opacity","clickgui.rounding","clickgui.reset"))
             entries.add(new Entry("clickgui",key,null,"ClickGUI 下拉 侧栏 dropdown sidebar 颜色 color 样式 style"+(key.equals("clickgui.binding")?" 快捷键 按键 hotkey keybind":"")));
@@ -83,7 +82,7 @@ public final class SettingsSearch {
         if(normalized.isEmpty())return List.of();
         String[] terms=normalized.split("\\s+");var result=new ArrayList<Entry>();
         for(var entry:entries(config)) {
-            String owner=entry.section.equals("hud")?"lus.feature":entry.section.equals("esp")?"esp.title":entry.section.equals("leap")?"leap.title":entry.section.equals("screens")?"screens.title":entry.section.equals("fonts")?"ui.fonts.title":entry.section.equals("clickgui")?"clickgui.title":entry.section+".title";
+            String owner=entry.section.equals("hud")?"lus.feature":entry.section.equals("esp")?"esp.title":entry.section.equals("leap")?"leap.title":entry.section.equals("screens")?"screens.title":entry.section.equals("clickgui")?"clickgui.title":entry.section+".title";
             String haystack=(entry.extra+" "+(entry.section.equals("hud")?"资源球 血条 Resource Orb HUD Better Health Bar ":"")+hudAliases(entry.key)+" "+entry.key+" "+UiStrings.text(UiLanguage.EN_US,"en_us",entry.key)+" "+
                 UiStrings.text(UiLanguage.ZH_CN,"zh_cn",entry.key)+" "+UiStrings.text(UiLanguage.EN_US,"en_us",owner)+" "+
                 UiStrings.text(UiLanguage.ZH_CN,"zh_cn",owner)).toLowerCase(Locale.ROOT);

@@ -21,7 +21,7 @@ public class LusScreen extends Screen {
     private int left,top,panelWidth,panelHeight,side,contentX,contentWidth,navHeight=22;
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.dungeon","dropdown.skyblock","dropdown.visual","dropdown.client");
-    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","fonts","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
+    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
     private final List<SidebarGroup> sidebarGroups=new ArrayList<>();
     private final Set<GuiEventListener> sidebarButtons=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<String> foldedSidebar=new HashSet<>();
@@ -40,8 +40,6 @@ public class LusScreen extends Screen {
     private boolean focusRevealed;
     private net.minecraft.client.KeyMapping captureKey;
     private UiTheme.FlatButton captureButton;
-    private String draftChinese,draftLatin,fontStatus="";private boolean applyingFonts;
-    private double draftChineseScale=1,draftLatinScale=1;
     private final Set<EspCondition> collapsed=Collections.newSetFromMap(new IdentityHashMap<>());
     private EspCondition selectedGroup;
     private EspCondition dragged,dragParent;
@@ -196,7 +194,7 @@ public class LusScreen extends Screen {
         }
         buildSection(section);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "fonts"->"ui.fonts.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
@@ -209,7 +207,7 @@ case "itemlist"->itemList();case "storage"->storage();case "search"->inventorySe
 // #if CHEAT
 case "leftclicker"->clicker(false);case "rightclicker"->clicker(true);case "experiments"->experiments();
 // #endif
-case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->screens();case "fonts"->fonts();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}}
+case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->screens();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}}
     private void itemList(){
         toggle("itemlist.enabled",()->dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled,()->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled));
         toggle("itemlist.collapse",()->dev.sanctuaryorbs.itemlist.ItemListFeature.config.collapseVariants,()->dev.sanctuaryorbs.itemlist.ItemListFeature.setCollapseVariants(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.collapseVariants));
@@ -514,31 +512,6 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("screens.server_scroll",()->c.keepServerScroll,()->c.keepServerScroll=!c.keepServerScroll);
         toggle("screens.server_preview",()->c.serverPreview,()->c.serverPreview=!c.serverPreview);
         rows.note("screens.preview.hint");
-    }
-    private void fonts(){
-        if(draftChinese==null){var saved=OrbHudClient.config.fonts;draftChinese=saved.chinese;draftLatin=saved.latin;draftChineseScale=saved.chineseScale;draftLatinScale=saved.latinScale;}
-        rows.heading("ui.fonts.title");rows.note(GlobalFonts.available()?"ui.fonts.hint":"ui.fonts.missing");
-        fontOption("ui.fonts.chinese",draftChinese,s->draftChinese=s,true);
-        fontOption("ui.fonts.latin",draftLatin,s->draftLatin=s,false);
-        fontSize("ui.fonts.chinese_size",()->draftChineseScale,v->draftChineseScale=v);
-        fontSize("ui.fonts.latin_size",()->draftLatinScale,v->draftLatinScale=v);
-        var reset=flat("ui.fonts.reset_sizes",()->{draftChineseScale=1;draftLatinScale=1;refresh();});reset.active=!applyingFonts;
-        rows.add("ui.fonts.reset_sizes",null,List.of(reset));rows.note("ui.fonts.size_hint");
-        var apply=flat(applyingFonts?"ui.fonts.loading":"ui.fonts.apply",()->{
-            applyingFonts=true;fontStatus="";refresh();GlobalFonts.apply(draftChinese,draftLatin,draftChineseScale,draftLatinScale,message->{applyingFonts=false;fontStatus=message.isEmpty()?UiText.of("ui.fonts.saved").getString():message;savedScroll=rows.scrollAmount();rebuildWidgets();});
-        });apply.active=GlobalFonts.available()&&!applyingFonts;rows.add("ui.fonts.apply",null,List.of(apply));
-        rows.note("ui.fonts.sample");rows.note("ui.fonts.path_hint");
-        if(!fontStatus.isEmpty())rows.add("",Component.literal(fontStatus),List.of());
-    }
-    private void fontOption(String key,String value,Consumer<String> setter,boolean chinese){
-        var box=input(value,512,s->true,setter,key);box.setHint(UiText.of("ui.fonts.inherit"));box.active=GlobalFonts.available()&&!applyingFonts;
-        var choose=new UiTheme.FlatButton(Component.literal("…"),()->navigate(new FontPickerScreen(this,chinese,setter)));choose.active=box.active;choose.setTooltip(Tooltip.create(UiText.of("ui.fonts.choose")));
-        rows.add(key,UiText.of(key),List.of(box,choose));
-    }
-    private void fontSize(String key,DoubleSupplier getter,DoubleConsumer setter){
-        var slider=new Slider(FontSettings.MIN_SCALE,FontSettings.MAX_SCALE,getter,v->setter.accept(FontSettings.normalizeScale(v)),v->Math.round(v*100)+"%");
-        slider.keyboardStep=.01;
-        slider.active=GlobalFonts.available()&&!applyingFonts;rows.add(key,UiText.of(key),List.of(slider));
     }
     private void languageSetting(){
         var c=OrbHudClient.config;
@@ -1037,7 +1010,7 @@ default->{openWindow(id);return;}}
         }
         void note(String key){
             // Keep empty/error feedback; explanatory gray descriptions are deliberately omitted.
-            if(key.endsWith(".hint")||key.contains("_hint")||key.equals("leap.trigger.hint")||key.startsWith("esp.condition.")||key.equals("ui.fonts.sample"))return;
+            if(key.endsWith(".hint")||key.contains("_hint")||key.equals("leap.trigger.hint")||key.startsWith("esp.condition."))return;
             var label=UiText.of(key);addEntry(new Row("",label,List.of()),font.split(label,getRowWidth()-26).size()*FontSizing.height(11)+12);
         }
         void reveal(String key){for(var row:children())if(row.key.equals(key)){scrollToEntry(row);row.highlight=true;return;}}
