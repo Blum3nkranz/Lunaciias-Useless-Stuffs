@@ -15,12 +15,16 @@ public final class RarityBackgroundBridge {
     private static final Logger LOGGER=LoggerFactory.getLogger("sanctuary_orbs");
     private static Provider devonian,noamm;
     private static boolean initialized;
+    private static long frameEpoch;
     private RarityBackgroundBridge(){}
+
+    static void beginFrame() { frameEpoch++; }
 
     /** Coordinates must be absolute GUI coordinates: Noamm deduplicates slots by x/y each frame. */
     public static void draw(GuiGraphicsExtractor graphics,ItemStack item,int x,int y,boolean hotbar) {
         if(item.isEmpty())return;
         initialize();
+        if(devonian==null&&noamm==null)return;
         drawPreferred(devonian,noamm,graphics,item,x,y,hotbar);
     }
     static void drawPreferred(Provider first,Provider second,GuiGraphicsExtractor graphics,ItemStack item,int x,int y,boolean hotbar) {
@@ -78,13 +82,27 @@ public final class RarityBackgroundBridge {
     abstract static class Provider {
         private final String name;
         private boolean failed;
+        private long checkedEpoch;
+        private boolean cachedNormal,cachedHotbar;
         Provider(String name){this.name=name;}
         abstract boolean enabled(boolean hotbar) throws Throwable;
         abstract void render(GuiGraphicsExtractor graphics,ItemStack item,int x,int y) throws Throwable;
         final boolean drawIfEnabled(GuiGraphicsExtractor graphics,ItemStack item,int x,int y,boolean hotbar) {
             if(failed)return false;
             try {
-                if(!enabled(hotbar))return false;
+                boolean active;
+                long epoch=frameEpoch;
+                if(epoch>0){
+                    if(checkedEpoch!=epoch){
+                        cachedNormal=enabled(false);
+                        cachedHotbar=enabled(true);
+                        checkedEpoch=epoch;
+                    }
+                    active=hotbar?cachedHotbar:cachedNormal;
+                } else {
+                    active=enabled(hotbar);
+                }
+                if(!active)return false;
                 render(graphics,item,x,y);
                 return true;
             } catch(Throwable error) {

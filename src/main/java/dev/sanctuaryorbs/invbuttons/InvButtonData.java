@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 /** Serializable configuration entry for a single inventory shortcut button. */
 public final class InvButtonData {
     public static final Map<String, Identifier> CUSTOM_TEXTURES = new LinkedHashMap<>();
+    private static final Map<String, Identifier> CUSTOM_BY_ID = new HashMap<>();
 
     static {
         registerCustom("baubles ring", "baubles");
@@ -47,8 +48,9 @@ public final class InvButtonData {
     public boolean anchorRight = false;
     public boolean anchorBottom = false;
 
-    private transient String cachedItemId;
+    private transient String cachedItemId, cachedTexId;
     private transient ItemStack cachedStack;
+    private transient Identifier cachedCustomTex;
 
     public InvButtonData() {}
 
@@ -60,19 +62,15 @@ public final class InvButtonData {
     }
 
     private static void registerCustom(String searchName, String fileName) {
-        CUSTOM_TEXTURES.put(searchName, OrbHudClient.id("textures/invbuttons/custom/" + fileName + ".png"));
+        Identifier id = OrbHudClient.id("textures/invbuttons/custom/" + fileName + ".png");
+        CUSTOM_TEXTURES.put(searchName, id);
+        CUSTOM_BY_ID.put(id.toString(), id);
+        CUSTOM_BY_ID.put("inventorybuttons:textures/icons/custom/" + fileName + ".png", id);
     }
 
     public static Identifier resolveCustomTexture(String id) {
         if (id == null || id.isEmpty()) return null;
-        for (var tex : CUSTOM_TEXTURES.values()) {
-            if (tex.toString().equals(id)) return tex;
-            if (id.startsWith("inventorybuttons:textures/icons/custom/")) {
-                String suffix = id.substring("inventorybuttons:textures/icons/custom/".length());
-                if (tex.getPath().equals("textures/invbuttons/custom/" + suffix)) return tex;
-            }
-        }
-        return null;
+        return CUSTOM_BY_ID.get(id);
     }
 
     public void normalize() {
@@ -84,6 +82,17 @@ public final class InvButtonData {
     public void invalidateCache() {
         cachedItemId = null;
         cachedStack = null;
+        cachedTexId = null;
+        cachedCustomTex = null;
+    }
+
+    public Identifier getCustomTexture() {
+        if (itemId == null || itemId.isEmpty()) return null;
+        if (!itemId.equals(cachedTexId)) {
+            cachedTexId = itemId;
+            cachedCustomTex = resolveCustomTexture(itemId);
+        }
+        return cachedCustomTex;
     }
 
     public ItemStack getItemStack() {

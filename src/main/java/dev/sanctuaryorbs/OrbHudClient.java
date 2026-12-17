@@ -24,6 +24,10 @@ public final class OrbHudClient implements ClientModInitializer {
     public static OrbConfig config;
     public static boolean preview;
     private static String openPage;
+    private static Object cachedSidebarLevel,cachedSidebarObjective;
+    private static Component cachedSidebarDisplay;
+    private static boolean cachedHasServer,cachedOnSkyblock;
+    private static String cachedSidebarTitle;
     public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("sanctuary_orbs", path); }
 
     @Override public void onInitializeClient() {
@@ -167,20 +171,28 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
 ManualLeap.reset();
 // #endif
 if(disconnected)EquipmentPetCache.disconnected();else EquipmentPetCache.joined(Minecraft.getInstance());
-NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; OrbRenderer.reset(); CustomEsp.reset(); }
+NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; OrbRenderer.reset(); CustomEsp.reset(); }
     public static boolean active() {
         var mc = Minecraft.getInstance();
+        refreshSidebarCache(mc);
         return config != null && SkyblockContext.canShow(config.enabled,preview,mc.player!=null,
-            mc.player!=null&&mc.player.isSpectator(),mc.getCurrentServer()!=null,sidebarTitle(),STATE.fresh(System.currentTimeMillis()));
+            mc.player!=null&&mc.player.isSpectator(),cachedHasServer,cachedSidebarTitle,STATE.fresh(System.currentTimeMillis()));
     }
     static boolean onSkyblock() {
-        return SkyblockContext.hasSkyblockSidebar(Minecraft.getInstance().getCurrentServer()!=null,sidebarTitle());
+        refreshSidebarCache(Minecraft.getInstance());
+        return cachedOnSkyblock;
     }
-    private static String sidebarTitle(){
-        var mc=Minecraft.getInstance();
-        if(mc.level==null)return null;
-        var sidebar = mc.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
-        return sidebar==null?null:sidebar.getDisplayName().getString();
+    private static void refreshSidebarCache(Minecraft mc){
+        boolean hasServer=mc.getCurrentServer()!=null;
+        var level=mc.level;
+        var sidebar=level==null?null:level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+        var display=sidebar==null?null:sidebar.getDisplayName();
+        if(level==cachedSidebarLevel&&hasServer==cachedHasServer&&sidebar==cachedSidebarObjective
+            &&java.util.Objects.equals(display,cachedSidebarDisplay))return;
+        cachedSidebarLevel=level;cachedHasServer=hasServer;cachedSidebarObjective=sidebar;
+        cachedSidebarDisplay=display==null?null:display.copy();
+        cachedSidebarTitle=display==null?null:display.getString();
+        cachedOnSkyblock=SkyblockContext.hasSkyblockSidebar(hasServer,cachedSidebarTitle);
     }
 }
 

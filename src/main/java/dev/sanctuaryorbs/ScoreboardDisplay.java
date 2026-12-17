@@ -4,30 +4,71 @@ import java.util.*;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.StringDecomposer;
+import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.StyledFormat;
 import net.minecraft.world.scores.*;
 
 /** Display-only transformations. Server scores/teams remain intact for other modules. */
 public final class ScoreboardDisplay {
-    private static final Pattern FORMATTING=Pattern.compile("(?i)§[0-9a-fk-orx]");
     private static final Pattern HEADER=Pattern.compile("(?<![A-Za-z0-9/])(\\d{1,2}/\\d{1,2}/\\d{2,4})(?:\\s*((?:mini|mega|m)\\d+[A-Za-z0-9-]*))?(?![A-Za-z0-9/])",Pattern.CASE_INSENSITIVE);
     private static final Pattern USER_CODES=Pattern.compile("(?i)&([0-9a-fk-or])");
     private static final Pattern GRADIENT=Pattern.compile("<gradient:((?:#[0-9a-f]{6}:)+#[0-9a-f]{6})>(.*?)</gradient>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
     private static final Pattern GRAPHEME=Pattern.compile("\\X");
+    private static final Comparator<PlayerScoreEntry> SCORE_ORDER=Comparator.comparingInt(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner,String.CASE_INSENSITIVE_ORDER);
+    private static final ArrayList<PlayerScoreEntry> SCRATCH_ENTRIES=new ArrayList<>();
+    private static CachedFrame cachedFrame;
     public record Row(Component name,Component score){}
+    private record CachedRow(Component name,Component score,int scoreWidth){}
+    private record RowSignature(String owner,int value,Component ownerName,PlayerTeam team,Component prefix,Component suffix,Object color,NumberFormat format){
+        static RowSignature capture(PlayerScoreEntry s,PlayerTeam team){
+            return new RowSignature(s.owner(),s.value(),s.ownerName().copy(),team,
+                team==null?null:team.getPlayerPrefix().copy(),team==null?null:team.getPlayerSuffix().copy(),
+                team==null?null:team.getColor(),s.numberFormatOverride());
+        }
+        boolean matches(PlayerScoreEntry s,PlayerTeam t){
+            return value==s.value()&&team==t&&owner.equals(s.owner())
+                &&Objects.equals(ownerName,s.ownerName())
+                &&Objects.equals(format,s.numberFormatOverride())
+                &&(t==null||(Objects.equals(prefix,t.getPlayerPrefix())&&Objects.equals(suffix,t.getPlayerSuffix())&&Objects.equals(color,t.getColor())));
+        }
+    }
+    private record CachedFrame(Objective objective,Component rawDisplayName,NumberFormat objectiveFormat,long fontRevision,Font font,
+        boolean hideDate,boolean hideServerId,boolean replaceIp,String serverIp,boolean replaceTitle,String customTitle,
+        List<RowSignature> signatures,Component title,int titleWidth,int maxWidth,List<CachedRow> rows){
+        boolean matches(Objective obj,Component displayName,NumberFormat objFormat,long rev,Font f,ScoreboardConfig c,Scoreboard board,List<PlayerScoreEntry> entries,int count){
+            if(objective!=obj||font!=f||fontRevision!=rev||hideDate!=c.hideDate||hideServerId!=c.hideServerId
+                ||replaceIp!=c.replaceIp||replaceTitle!=c.replaceTitle||signatures.size()!=count
+                ||!Objects.equals(serverIp,c.serverIp)||!Objects.equals(customTitle,c.customTitle)
+                ||!Objects.equals(objectiveFormat,objFormat)||!Objects.equals(rawDisplayName,displayName))return false;
+            for(int i=0;i<count;i++){
+                var s=entries.get(i);
+                if(!signatures.get(i).matches(s,board.getPlayersTeam(s.owner())))return false;
+            }
+            return true;
+        }
+    }
+    private static boolean isFormatCode(char c){
+        return (c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F')||(c>='k'&&c<='o')||(c>='K'&&c<='O')||c=='r'||c=='R'||c=='x'||c=='X';
+    }
     // Compare the visible protocol text, tolerating invisible scoreboard entry identifiers.
     // Keep the original Component (including styles) for every untouched row.
     static String matchingText(Component original){
-        String text=FORMATTING.matcher(original.getString()).replaceAll("");
-        var result=new StringBuilder();
-        text.codePoints().forEach(cp->{
+        String text=original.getString();
+        int len=text.length();
+        var result=new StringBuilder(len);
+        for(int i=0;i<len;){
+            char ch=text.charAt(i);
+            if(ch=='§'&&i+1<len&&isFormatCode(text.charAt(i+1))){i+=2;continue;}
+            int cp=text.codePointAt(i);
+            i+=Character.charCount(cp);
             if(Character.isWhitespace(cp)||Character.isSpaceChar(cp))result.append(' ');
             else if(!Character.isISOControl(cp)&&Character.getType(cp)!=Character.FORMAT&&Character.getType(cp)!=Character.PRIVATE_USE)result.appendCodePoint(cp);
-        });
+        }
         return result.toString().strip();
     }
     static Component transform(Component original,boolean first,boolean last,ScoreboardConfig c){
@@ -104,23 +145,59 @@ public final class ScoreboardDisplay {
     }
     public static List<Row> rows(Objective objective,ScoreboardConfig config){
         var board=objective.getScoreboard();var format=objective.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
-        var original=board.listPlayerScores(objective).stream().filter(s->!s.isHidden())
-            .sorted(Comparator.comparingInt(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner,String.CASE_INSENSITIVE_ORDER)).limit(15)
-            .map(s->new Row(PlayerTeam.formatNameForTeam(board.getPlayersTeam(s.owner()),s.ownerName()),s.formatValue(format))).toList();
+        SCRATCH_ENTRIES.clear();
+        for(var s:board.listPlayerScores(objective))if(!s.isHidden())SCRATCH_ENTRIES.add(s);
+        SCRATCH_ENTRIES.sort(SCORE_ORDER);
+        int count=Math.min(15,SCRATCH_ENTRIES.size());
+        var original=new ArrayList<Row>(count);
+        for(int i=0;i<count;i++){
+            var s=SCRATCH_ENTRIES.get(i);
+            original.add(new Row(PlayerTeam.formatNameForTeam(board.getPlayersTeam(s.owner()),s.ownerName()),s.formatValue(format)));
+        }
         return transformRows(original,config);
     }
     public static boolean render(GuiGraphicsExtractor g,Objective objective){
         var mc=Minecraft.getInstance();var config=OrbHudClient.config.scoreboard;
-        if(!config.enabled||!SkyblockContext.hasSkyblockSidebar(true,objective.getDisplayName().getString()))return false;
-        var rows=rows(objective,config);var font=mc.font;var title=title(objective.getDisplayName(),config);
-        int w=font.width(title),separator=font.width(": ");
-        for(var row:rows)w=Math.max(w,font.width(row.name)+(font.width(row.score)>0?separator+font.width(row.score):0));
+        var rawDisplayName=objective.getDisplayName();
+        if(!config.enabled||!SkyblockContext.hasSkyblockSidebar(true,rawDisplayName.getString()))return false;
+        var board=objective.getScoreboard();var format=objective.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
+        SCRATCH_ENTRIES.clear();
+        for(var s:board.listPlayerScores(objective))if(!s.isHidden())SCRATCH_ENTRIES.add(s);
+        SCRATCH_ENTRIES.sort(SCORE_ORDER);
+        int count=Math.min(15,SCRATCH_ENTRIES.size());
+        var font=mc.font;long rev=FontSizing.revision();
+        CachedFrame frame=cachedFrame;
+        if(frame==null||!frame.matches(objective,rawDisplayName,format,rev,font,config,board,SCRATCH_ENTRIES,count)){
+            var signatures=new ArrayList<RowSignature>(count);
+            var original=new ArrayList<Row>(count);
+            for(int i=0;i<count;i++){
+                var s=SCRATCH_ENTRIES.get(i);var team=board.getPlayersTeam(s.owner());
+                signatures.add(RowSignature.capture(s,team));
+                original.add(new Row(PlayerTeam.formatNameForTeam(team,s.ownerName()),s.formatValue(format)));
+            }
+            var transformed=transformRows(original,config);
+            var title=title(rawDisplayName,config);
+            int titleWidth=font.width(title),separator=font.width(": "),w=titleWidth;
+            var cachedRows=new ArrayList<CachedRow>(transformed.size());
+            for(var row:transformed){
+                int sw=font.width(row.score);
+                w=Math.max(w,font.width(row.name)+(sw>0?separator+sw:0));
+                cachedRows.add(new CachedRow(row.name,row.score,sw));
+            }
+            frame=new CachedFrame(objective,rawDisplayName.copy(),format,rev,font,config.hideDate,config.hideServerId,
+                config.replaceIp,config.serverIp,config.replaceTitle,config.customTitle,
+                signatures,title,titleWidth,w,cachedRows);
+            cachedFrame=frame;
+        }
+        var rows=frame.rows;int w=frame.maxWidth;
         int line=9,bottom=g.guiHeight()/2+rows.size()*line/3,left=g.guiWidth()-w-3,right=g.guiWidth()-1;
         int top=bottom-rows.size()*line;int background=mc.options.getBackgroundColor(.3f),header=mc.options.getBackgroundColor(.4f);
         g.fill(left-2,top-line-1,right,top-1,header);g.fill(left-2,top-1,right,bottom,background);
-        g.text(font,title,left+(w-font.width(title))/2,top-line,0xffffffff,false);
-        for(int i=0;i<rows.size();i++){var row=rows.get(i);int y=top+i*line;
-            g.text(font,row.name,left,y,0xffffffff,false);g.text(font,row.score,right-font.width(row.score),y,0xffffffff,false);
+        g.text(font,frame.title,left+(w-frame.titleWidth)/2,top-line,0xffffffff,false);
+        for(int i=0,n=rows.size();i<n;i++){
+            var row=rows.get(i);int y=top+i*line;
+            g.text(font,row.name,left,y,0xffffffff,false);
+            g.text(font,row.score,right-row.scoreWidth,y,0xffffffff,false);
         }
         return true;
     }

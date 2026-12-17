@@ -31,6 +31,8 @@ public final class EquipmentPetCache {
     private static final java.nio.file.Path FILE=net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("lus-equipment-pets.json");
     private static Object connection;
     private static String account = "", profile = "", profileName = "", realm = "normal";
+    private static java.util.UUID lastUserUuid;
+    private static String lastUserAccount = "";
     private static long epoch;
     private static int ticks;
     private static String lastTabPet = "";
@@ -59,7 +61,9 @@ public final class EquipmentPetCache {
     /** Reconnects and account changes select retained snapshots; they never evict observations. */
     public static void joined(Minecraft client) {
         load(client);
-        String nextAccount=client.getUser().getProfileId().toString();
+        var uuid=client.getUser().getProfileId();
+        if(!uuid.equals(lastUserUuid)){lastUserUuid=uuid;lastUserAccount=uuid.toString();}
+        String nextAccount=lastUserAccount;
         if(!account.equals(nextAccount)){
             if(!account.isEmpty())accounts.put(account,new Context(profile,profileName,realm,epoch));
             var saved=accounts.get(nextAccount);
@@ -71,7 +75,13 @@ public final class EquipmentPetCache {
         if(DATA.petKnown())lastTabPet=DATA.petName().isEmpty()?"<empty>":DATA.petName();
         rememberContext();
     }
-    private static void rememberContext(){if(account.isEmpty())return;var value=new Context(profile,profileName,realm,epoch);if(!value.equals(accounts.put(account,value)))contextDirty=true;}
+    private static void rememberContext(){
+        if(account.isEmpty())return;
+        var prev=accounts.get(account);
+        if(prev!=null&&prev.epoch==epoch&&prev.profile.equals(profile)&&prev.name.equals(profileName)&&prev.realm.equals(realm))return;
+        accounts.put(account,new Context(profile,profileName,realm,epoch));
+        contextDirty=true;
+    }
     private static void load(Minecraft client){
         if(client.level==null)return;
         if(itemRegistry!=client.level.registryAccess()){itemRegistry=client.level.registryAccess();itemOps=itemRegistry.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);}
@@ -100,7 +110,9 @@ public final class EquipmentPetCache {
             return false;
         }
         load(client);
-        String nextAccount = client.getUser().getProfileId().toString();
+        var uuid = client.getUser().getProfileId();
+        if (!uuid.equals(lastUserUuid)) { lastUserUuid = uuid; lastUserAccount = uuid.toString(); }
+        String nextAccount = lastUserAccount;
         if (connection != client.getConnection() || !account.equals(nextAccount))joined(client);
         // A pending location packet must not temporarily switch Rift/Safari back to normal.
         if(AdventureLocation.skyblock()&&!AdventureLocation.mode().isBlank()){
@@ -113,8 +125,8 @@ public final class EquipmentPetCache {
     }
     /** Caller enables this for the equipment row or Pet Growth HUD. Four observations per second. */
     public static void tick(Minecraft client) {
-        if (!context(client)) return;
         if (++ticks % 5 != 0) return;
+        if (!context(client)) return;
         observeTab(client);
         if (client.gui.screen() instanceof AbstractContainerScreen<?> screen && screen.getMenu() instanceof ChestMenu menu) {
             String title = EquipmentPetData.clean(screen.getTitle().getString());

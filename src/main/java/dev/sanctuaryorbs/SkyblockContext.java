@@ -1,14 +1,29 @@
 package dev.sanctuaryorbs;
 
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /** Recognise game state from server-supplied UI, not the address used to reach the server. */
 public final class SkyblockContext {
-    private static final Pattern FORMATTING=Pattern.compile("(?i)§[0-9a-fk-orx]");
+    public static String stripFormatting(String text){
+        if(text==null)return "";
+        int first=text.indexOf('§');
+        if(first<0)return text;
+        int len=text.length();
+        var sb=new StringBuilder(len);
+        sb.append(text,0,first);
+        for(int i=first;i<len;i++){
+            char c=text.charAt(i);
+            if(c=='§'&&i+1<len&&isFormatCode(text.charAt(i+1))){i++;continue;}
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+    private static boolean isFormatCode(char c){
+        return (c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F')||(c>='k'&&c<='o')||(c>='K'&&c<='O')||c=='r'||c=='R'||c=='x'||c=='X';
+    }
     public static boolean hasSkyblockSidebar(boolean multiplayer,String title){
         if(!multiplayer||title==null)return false;
-        return FORMATTING.matcher(title).replaceAll("").toUpperCase(Locale.ROOT).contains("SKYBLOCK");
+        return stripFormatting(title).toUpperCase(Locale.ROOT).contains("SKYBLOCK");
     }
     public static boolean canShow(boolean enabled,boolean preview,boolean playerPresent,boolean spectator,
                                   boolean multiplayer,String title,boolean resourcesFresh){

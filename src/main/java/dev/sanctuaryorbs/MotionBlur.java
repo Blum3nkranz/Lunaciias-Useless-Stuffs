@@ -24,6 +24,7 @@ public final class MotionBlur {
     private static Object world;
     private static boolean seeded;
     private static long lastFrame;
+    private static float lastFactor=Float.NaN;
     public static void init(){
         pipeline=RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET).withLocation(OrbHudClient.id("pipeline/motion_blur"))
             .withVertexShader("core/screenquad").withFragmentShader(OrbHudClient.id("core/motion_blur"))
@@ -32,7 +33,7 @@ public final class MotionBlur {
     }
     public static void reset(){
         if(history!=null)history.destroyBuffers();if(scratch!=null)scratch.destroyBuffers();if(uniform!=null)uniform.close();
-        history=null;scratch=null;uniform=null;world=null;seeded=false;lastFrame=0;
+        history=null;scratch=null;uniform=null;world=null;seeded=false;lastFrame=0;lastFactor=Float.NaN;
     }
     public static void render(boolean renderLevel){
         var mc=Minecraft.getInstance();var config=OrbHudClient.config;
@@ -59,8 +60,11 @@ public final class MotionBlur {
     static void blend(RenderTarget target,float factor){
         var encoder=RenderSystem.getDevice().createCommandEncoder();
         if(!seeded){encoder.copyTextureToTexture(target.getColorTexture(),history.getColorTexture(),0,0,0,0,0,target.width,target.height);seeded=true;return;}
-        try(var stack=MemoryStack.stackPush()){
-            var data=stack.calloc(16);data.putFloat(0,factor);encoder.writeToBuffer(uniform.slice(),data);
+        if(factor!=lastFactor){
+            try(var stack=MemoryStack.stackPush()){
+                var data=stack.calloc(16);data.putFloat(0,factor);encoder.writeToBuffer(uniform.slice(),data);
+            }
+            lastFactor=factor;
         }
         try(var pass=encoder.createRenderPass(()->"LUS motion blur",scratch.getColorTextureView(),Optional.empty())){
             pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));RenderSystem.bindDefaultUniforms(pass);var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);

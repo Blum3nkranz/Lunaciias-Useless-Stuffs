@@ -1,10 +1,13 @@
 package dev.sanctuaryorbs;
 
 import java.util.*;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import static dev.sanctuaryorbs.HollowsPatterns.*;
 
@@ -13,6 +16,14 @@ public final class HollowsScanner {
     private static final GrottoPaneCounter grotto=new GrottoPaneCounter();
     private static final Set<Type> reported=EnumSet.noneOf(Type.class);
     private static final Map<String,Long> visited=new LinkedHashMap<>();
+    private static final Predicate<BlockState> MAGENTA_PREDICATE=s->s.is(Blocks.STAINED_GLASS_PANE.magenta())||s.is(Blocks.STAINED_GLASS.magenta());
+    private static final EnumMap<Type,Predicate<BlockState>> ANCHOR_PREDICATES=new EnumMap<>(Type.class);
+    static {
+        for(var t:Type.values()){
+            final Type type=t;
+            ANCHOR_PREDICATES.put(type,s->anchor(type,s.getBlock()));
+        }
+    }
     private static boolean active;
     private static long visitGeneration=-1;
     private static int npcScanTicks;
@@ -47,14 +58,24 @@ public final class HollowsScanner {
             }
         }else npcScanTicks=0;
         var world=mc.level;var pos=new BlockPos.MutableBlockPos();
+        final int[] lastCoord={Integer.MIN_VALUE,Integer.MIN_VALUE};
+        final LevelChunk[] lastChunk={null};
         scan.tick(new HollowsScan.World(){
-            public boolean loaded(int x,int z){return world.hasChunk(x,z);}
+            private LevelChunk chunk(int cx,int cz){
+                if(cx==lastCoord[0]&&cz==lastCoord[1])return lastChunk[0];
+                lastCoord[0]=cx;lastCoord[1]=cz;
+                LevelChunk c=world.hasChunk(cx,cz)?world.getChunk(cx,cz):null;
+                lastChunk[0]=c;return c;
+            }
+            public boolean loaded(int x,int z){return chunk(x,z)!=null;}
             public boolean mayContain(Type type,Pos p){
-                return world.getChunk(p.x()>>4,p.z()>>4).getSection(world.getSectionIndex(p.y())).maybeHas(s->anchor(type,s.getBlock()));
+                LevelChunk c=chunk(p.x()>>4,p.z()>>4);
+                return c!=null&&c.getSection(world.getSectionIndex(p.y())).maybeHas(ANCHOR_PREDICATES.get(type));
             }
             public Block at(Pos p){
-                if(!loaded(p.x()>>4,p.z()>>4))return null;
-                var b=world.getBlockState(pos.set(p.x(),p.y(),p.z())).getBlock();
+                LevelChunk c=chunk(p.x()>>4,p.z()>>4);
+                if(c==null)return null;
+                var b=c.getBlockState(pos.set(p.x(),p.y(),p.z())).getBlock();
                 if(b==Blocks.BARRIER)return Block.BARRIER;if(b==Blocks.LAVA)return Block.LAVA;
                 if(b==Blocks.STAINED_GLASS.magenta()||b==Blocks.STAINED_GLASS_PANE.magenta())return Block.MAGENTA;
                 if(b==Blocks.WOOL.red())return Block.RED_WOOL;if(b==Blocks.STONE_BRICKS)return Block.STONE_BRICKS;
@@ -73,13 +94,25 @@ public final class HollowsScanner {
                 ()->OrbHudClient.config.hollows==c&&c.enabled&&target.enabled&&active&&p.equals(scan.results().get(type)));
         });
         grotto.start(scan.results().get(Type.FAIRY_GROTTO));
+        lastCoord[0]=Integer.MIN_VALUE;lastCoord[1]=Integer.MIN_VALUE;lastChunk[0]=null;
         grotto.tick(new GrottoPaneCounter.World(){
-            public boolean loaded(int x,int z){return world.hasChunk(x,z);}
+            private LevelChunk chunk(int cx,int cz){
+                if(cx==lastCoord[0]&&cz==lastCoord[1])return lastChunk[0];
+                lastCoord[0]=cx;lastCoord[1]=cz;
+                LevelChunk ch=world.hasChunk(cx,cz)?world.getChunk(cx,cz):null;
+                lastChunk[0]=ch;return ch;
+            }
+            public boolean loaded(int x,int z){return chunk(x,z)!=null;}
             public boolean hasPanes(int x,int y,int z){
                 if(y<world.getMinSectionY()||y>=world.getMaxSectionY())return false;
-                return world.getChunk(x,z).getSection(world.getSectionIndexFromSectionY(y)).maybeHas(s->s.is(Blocks.STAINED_GLASS_PANE.magenta())||s.is(Blocks.STAINED_GLASS.magenta()));
+                LevelChunk ch=chunk(x,z);
+                return ch!=null&&ch.getSection(world.getSectionIndexFromSectionY(y)).maybeHas(MAGENTA_PREDICATE);
             }
-            public boolean pane(Pos p){var block=world.getBlockState(pos.set(p.x(),p.y(),p.z()));return block.is(Blocks.STAINED_GLASS_PANE.magenta())||block.is(Blocks.STAINED_GLASS.magenta());}
+            public boolean pane(Pos p){
+                LevelChunk ch=chunk(p.x()>>4,p.z()>>4);
+                if(ch==null)return false;
+                return MAGENTA_PREDICATE.test(ch.getBlockState(pos.set(p.x(),p.y(),p.z())));
+            }
         },4096,1_000_000);
     }
     private static boolean anchor(Type type,net.minecraft.world.level.block.Block block){return switch(type){

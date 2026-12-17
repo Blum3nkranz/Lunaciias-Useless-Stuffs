@@ -14,6 +14,7 @@ import net.minecraft.world.item.Items;
 public final class InventoryHudRenderer {
     static final int WIDTH=182, INVENTORY_HEIGHT=62, ROW_HEIGHT=22, SLOT_PITCH=20;
     private static final EquipmentSlot[] ARMOR={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+    private static final HudComponent[] HOVER_ORDER={HudComponent.HOTBAR,HudComponent.EQUIPMENT,HudComponent.INVENTORY};
     private static ItemStack[] previewInventory,previewGear;
     private InventoryHudRenderer(){}
 
@@ -29,6 +30,7 @@ public final class InventoryHudRenderer {
         var mc=Minecraft.getInstance();var config=OrbHudClient.config;
         if(config==null||(!demo&&(mc.player==null||mc.player.isSpectator())))return;
         UiTheme.apply();
+        RarityBackgroundBridge.beginFrame();
         var layout=layout(config,g.guiWidth(),g.guiHeight());
         var settings=config.inventoryHud;
         if(settings.inventoryOverallOpacity>0) {
@@ -39,7 +41,7 @@ public final class InventoryHudRenderer {
                 PetGrowthHud.render(g,layout,settings,demo);
             } finally {UiOpacity.restore(previous);}
         }
-        if(layout.enabled(HudComponent.HOTBAR))hotbar(g,layout.bounds(HudComponent.HOTBAR),settings,demo);
+        if(layout.enabled(HudComponent.HOTBAR))hotbar(g,layout,layout.bounds(HudComponent.HOTBAR),settings,demo);
     }
     private static void inventory(GuiGraphicsExtractor g,HudLayout.Rect rect,InventoryHudConfig c,boolean demo) {
         panel(g,rect,c.inventoryColor,c.inventoryOpacity,3);
@@ -76,7 +78,7 @@ public final class InventoryHudRenderer {
     }
     static int petColumn(InventoryHudConfig c){return c.petProgress?8:4;}
     static int equipmentIndex(int column,InventoryHudConfig c){return column-(c.petProgress?4:5);}
-    private static void hotbar(GuiGraphicsExtractor g,HudLayout.Rect rect,InventoryHudConfig c,boolean demo) {
+    private static void hotbar(GuiGraphicsExtractor g,HudLayout layout,HudLayout.Rect rect,InventoryHudConfig c,boolean demo) {
         panel(g,rect,c.hotbarColor,c.hotbarOpacity,1);
         var mc=Minecraft.getInstance();var player=mc.player;
         int selected=player==null?0:player.getInventory().getSelectedSlot();
@@ -97,7 +99,7 @@ public final class InventoryHudRenderer {
             float strength=player.getAttackStrengthScale(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
             if(strength<1) {
                 double x=mainRight?rect.x()+rect.width()+4*scale:rect.x()-12*scale;
-                var petFrame=layout(OrbHudClient.config,g.guiWidth(),g.guiHeight()).petProgressBounds();
+                var petFrame=layout.petProgressBounds();
                 if(petFrame!=null&&petFrame.intersects(new HudLayout.Rect(x,rect.y()+3*scale,8*scale,16*scale)))x=rect.x()-12*scale;
                 g.pose().pushMatrix();g.pose().translate((float)x,(float)(rect.y()+3*scale));g.pose().scale(scale,scale);
                 NativeUi.rounded(g,0,0,8,16,2,alpha(0xff171923,c.hotbarOpacity),false);
@@ -131,10 +133,18 @@ public final class InventoryHudRenderer {
         if(item.isEmpty())return;
         // Pass actual screen coordinates to providers even while scaling their native 16px geometry.
         int x=(int)Math.round(screenX),y=(int)Math.round(screenY);
+        var font=Minecraft.getInstance().font;
+        if(scale==1f&&Math.abs(screenX-x)<=1e-4&&Math.abs(screenY-y)<=1e-4){
+            RarityBackgroundBridge.draw(g,item,x,y,hotbar);
+            g.item(item,x,y);
+            g.itemDecorations(font,item,x,y);
+            InventorySearch.highlight(g,item,x,y);
+            return;
+        }
         g.pose().pushMatrix();g.pose().translate((float)screenX,(float)screenY);g.pose().scale(scale,scale);g.pose().translate(-x,-y);
         RarityBackgroundBridge.draw(g,item,x,y,hotbar);
         g.item(item,x,y);
-        g.itemDecorations(Minecraft.getInstance().font,item,x,y);
+        g.itemDecorations(font,item,x,y);
         InventorySearch.highlight(g,item,x,y);
         g.pose().popMatrix();
     }
@@ -151,7 +161,7 @@ public final class InventoryHudRenderer {
         if(c==null||mc.player==null||mc.player.isSpectator())return null;
         var layout=layout(c,width,height);
         // Same front-to-back ordering and slot rectangles as render(). Equipment remains read-only.
-        for(var component:new HudComponent[]{HudComponent.HOTBAR,HudComponent.EQUIPMENT,HudComponent.INVENTORY}){
+        for(var component:HOVER_ORDER){
             if(!layout.enabled(component)||component!=HudComponent.HOTBAR&&c.inventoryHud.inventoryOverallOpacity<=0)continue;
             var r=layout.bounds(component);if(!r.contains(mouseX,mouseY))continue;
             double scale=r.width()/WIDTH,x=(mouseX-r.x())/scale-3,y=(mouseY-r.y())/scale-3;

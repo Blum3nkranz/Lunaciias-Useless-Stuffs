@@ -50,4 +50,41 @@ class OptimizationTest {
         if(!BuildEdition.CHEAT)for(var e:entries)assertTrue(Set.of("fishing.title","fishing.enabled","fishing.binding","fishing.status","fishing.hotspots","fishing.hotspot_color").contains(e.key()),e.key());
         for(String query:List.of("大型海怪","Jumper"))assertTrue(SettingsSearch.find(config,query).isEmpty(),query);
     }
+    @Test void stripFormattingFastPathPreservesAndStripsExactCodes(){
+        String plain="Plain Text 123";
+        assertSame(plain,SkyblockContext.stripFormatting(plain));
+        assertEquals("",SkyblockContext.stripFormatting(null));
+        assertEquals("Hyperion §z!",SkyblockContext.stripFormatting("§6§lHyperion §z§r!"));
+        assertEquals("End§",SkyblockContext.stripFormatting("§aEnd§"));
+        assertEquals("x",SkyblockContext.stripFormatting("§X§K§kx"));
+    }
+    @Test void hudCacheTracksDirtyFlagsAndTightOrbBounds(){
+        var cache=new HudFrameCache();
+        assertTrue(cache.update(0,1,true,false,.4,FILLS));
+        assertEquals(HudFrameCache.DIRTY_LAYOUT|HudFrameCache.DIRTY_ORBS|HudFrameCache.DIRTY_EXPERIENCE,cache.lastDirty());
+        int[] left=cache.orbBounds(0),right=cache.orbBounds(1);
+        assertNotNull(left);assertNotNull(right);
+        assertTrue(left[2]>0&&left[2]<=90&&left[3]>0&&left[3]<=90);
+        assertTrue(right[2]>0&&right[2]<=90&&right[3]>0&&right[3]<=90);
+        assertTrue(cache.update(50_000_000L,1,true,false,.4,FILLS));
+        assertEquals(HudFrameCache.DIRTY_ORBS,cache.lastDirty());
+        assertTrue(cache.update(100_000_000L,1,true,false,.8,FILLS));
+        assertEquals(HudFrameCache.DIRTY_ORBS|HudFrameCache.DIRTY_EXPERIENCE,cache.lastDirty());
+        cache.invalidate();assertEquals(0,cache.lastDirty());
+    }
+    @Test void invButtonCustomTextureLookupCachesAndSupportsLegacyIds(){
+        var btn=new dev.sanctuaryorbs.invbuttons.InvButtonData(0,0,"/sbmenu","inventorybuttons:textures/icons/custom/settings.png");
+        var first=btn.getCustomTexture();
+        assertNotNull(first);
+        assertEquals("sanctuary_orbs:textures/invbuttons/custom/settings.png",first.toString());
+        assertSame(first,btn.getCustomTexture());
+        btn.itemId="sanctuary_orbs:textures/invbuttons/custom/search.png";
+        var second=btn.getCustomTexture();
+        assertNotNull(second);
+        assertEquals("sanctuary_orbs:textures/invbuttons/custom/search.png",second.toString());
+        btn.invalidateCache();
+        assertSame(second,btn.getCustomTexture());
+        btn.itemId="minecraft:diamond";
+        assertNull(btn.getCustomTexture());
+    }
 }
