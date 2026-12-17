@@ -22,7 +22,15 @@ public final class ExperimentRewards {
         default->SuperpairsHandler.Turn.UNKNOWN;
     };}
     public static boolean glass(ItemStack stack){return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("stained_glass");}
-    public static boolean powerup(ItemStack stack){String n=name(stack).toLowerCase(Locale.ROOT);return n.contains("instant find")||n.contains("insta-find")||n.matches(".*\\+\\d+\\s*clicks?.*");}
+    public static boolean powerup(ItemStack stack){
+        String n=name(stack).toLowerCase(Locale.ROOT);
+        if(n.contains("instant find")||n.contains("insta-find")||n.contains("powerup")||n.matches(".*\\+\\d+\\s*clicks?.*"))return true;
+        for(String line:lore(stack)){
+            String l=line.toLowerCase(Locale.ROOT);
+            if(l.contains("instant powerup")||l.contains("powerup for next click")||l.contains("found a powerup")||l.matches(".*\\+\\d+\\s*clicks?.*"))return true;
+        }
+        return false;
+    }
     public static SuperpairsHandler.Reward reward(ItemStack stack){
         if(stack.isEmpty()||glass(stack)||powerup(stack))return null;
         var lore=lore(stack);String name=name(stack),id=AdventureFeatures.itemId(stack);var tier=SuperpairsHandler.tier(lore);

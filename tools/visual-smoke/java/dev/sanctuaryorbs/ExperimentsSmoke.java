@@ -45,6 +45,18 @@ public final class ExperimentsSmoke {
             }finally{startFocus.setBoolean(s.mc.getWindow(),initialFocus);}
             menu.getSlot(12).set(named(Items.BLAZE_POWDER,"Unrecognized server effect"));observe.invoke(null,1300L);
             AutoExperiments.reset();s.check(handler.cards().isEmpty(),"exit discards all game memory");
+            var lapisPowerup=named(Items.LAPIS_BLOCK,"+479,095 XP"," +1 Click","Instant powerup!");lapisPowerup.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,true);
+            s.check(ExperimentRewards.powerup(lapisPowerup)&&ExperimentRewards.reward(lapisPowerup)==null,"lore-tagged instant XP powerup is recognized as POWERUP");
+            var powerHandler=new SuperpairsHandler(bound->0);
+            powerHandler.observe(List.of(new SuperpairsHandler.Observation(10,SuperpairsHandler.Kind.POWERUP,null,"+479,095 XP|1|[ +1 Click, Instant powerup!]"),new SuperpairsHandler.Observation(11,SuperpairsHandler.Kind.REWARD,counted,"Enchanted Book|1|[]"),new SuperpairsHandler.Observation(12,SuperpairsHandler.Kind.BACK,null,"Click a second button!")),3,false,SuperpairsHandler.Turn.SECOND,1210L);
+            powerHandler.start();
+            s.check(powerHandler.running()&&powerHandler.cards().stream().anyMatch(c->c.slot()==10&&c.state()==SuperpairsHandler.State.MATCHED)&&powerHandler.next(1500L,200)==12,"instant powerup does not stall flipping the next unknown slot");
+            var rareScreen=new RareRewardScreen(null);s.mc.gui.setScreen(rareScreen);
+            var rareSearch=(net.minecraft.client.gui.components.EditBox)VisualSmoke.field(rareScreen,"search");
+            rareSearch.setValue("Power VI");rareScreen.addCustom();
+            s.check(config.rareRewards.contains("custom:power 6")&&"Power VI".equals(config.rareCatalog.get("custom:power 6")),"manual rare whitelist entry saves normalized custom key");
+            var power6Book=ExperimentRewards.reward(named(Items.ENCHANTED_BOOK,"Enchanted Book","Rare Book!","Power VI"));
+            s.check(power6Book!=null&&power6Book.priority(Set.copyOf(config.rareRewards))==1,"manual custom rare entry elevates matching Superpairs reward to rare priority");
             var focus=s.mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);boolean wasFocused=focus.getBoolean(s.mc.getWindow());
             try{
                 focus.setBoolean(s.mc.getWindow(),true);
