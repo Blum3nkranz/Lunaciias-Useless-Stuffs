@@ -2,6 +2,8 @@ package dev.sanctuaryorbs;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
@@ -31,7 +33,8 @@ throughWalls=type("esp_through_walls",false);
     static RenderType type(String name,boolean depth) {
         var pipeline=RenderPipelines.register(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
             .withLocation(OrbHudClient.id("pipeline/"+name))
-            .withDepthStencilState(depth?Optional.of(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL,false)):Optional.empty()).build());
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(depth?Optional.of(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false)):Optional.empty()).build());
         return RenderType.create(name,RenderSetup.builder(pipeline).createRenderSetup());
     }
     private static void render(LevelRenderContext ctx) {
