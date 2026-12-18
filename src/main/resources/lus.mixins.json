@@ -37,7 +37,8 @@
     "ContainerAccess",
     "AutoClickInputMixin",
     "StorageBackgroundMixin",
-    "NoammStorageMixin"
+    "NoammStorageMixin",
+    "CaxtonChromaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

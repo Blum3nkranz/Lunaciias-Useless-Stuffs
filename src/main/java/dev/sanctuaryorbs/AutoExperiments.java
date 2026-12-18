@@ -79,7 +79,7 @@ public final class AutoExperiments {
                 if(reward!=null&&reward.tier()==SuperpairsHandler.Tier.RARE)discoveredRare.put(reward.identity(),reward.name());
                 observations.add(new SuperpairsHandler.Observation(index,kind,reward,name+"|"+stack.getCount()+"|"+ExperimentRewards.lore(stack)));
             }
-            pairs.whitelist(c.rareRewards);pairs.observe(observations,remaining,instant,
+            pairs.whitelist(c.rareRewards);pairs.minExperience(c.minXp);pairs.observe(observations,remaining,instant,
                 turns.size()==1?turns.iterator().next():SuperpairsHandler.Turn.UNKNOWN,now);
         }else{
             var center=item(49);boolean chrono=type.equals("Chronomatron");
@@ -132,7 +132,7 @@ public final class AutoExperiments {
         if(type.equals("Superpairs")){
             int recommended=pairs.recommendation();
             for(var card:pairs.cards()){if(card.slot()>=menu.slots.size())continue;var slot=menu.getSlot(card.slot());int x=access.lus$left()+slot.x,y=access.lus$top()+slot.y;
-                if(card.reward()!=null&&card.state()!=SuperpairsHandler.State.MATCHED){int p=card.reward().priority(Set.copyOf(OrbHudClient.config.experiments.rareRewards));int color=p==0?0xffee55ff:p==1?0xff55ffff:p==2?0xff55ff55:p==3?0xffffff55:0xff777777;g.fill(x,y,x+16,y+2,color);
+                if(card.reward()!=null&&card.state()!=SuperpairsHandler.State.MATCHED){int p=card.reward().priority(Set.copyOf(OrbHudClient.config.experiments.rareRewards),OrbHudClient.config.experiments.minXp);int color=p==0?0xffee55ff:p==1?0xff55ffff:p==2?0xff55ff55:p==3?0xffffff55:0xff777777;g.fill(x,y,x+16,y+2,color);
                     if(mx>=x&&mx<x+16&&my>=y&&my<y+16)g.setTooltipForNextFrame(net.minecraft.network.chat.Component.literal(card.reward().name()+" · "+card.reward().tier()),mx,my);
                 }
                 if(card.slot()==recommended){g.fill(x,y+15,x+16,y+16,UiTheme.ACCENT);g.fill(x,y,x+1,y+16,UiTheme.ACCENT);g.fill(x+15,y,x+16,y+16,UiTheme.ACCENT);}

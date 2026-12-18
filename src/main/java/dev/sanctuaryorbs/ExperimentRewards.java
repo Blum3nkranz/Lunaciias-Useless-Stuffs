@@ -40,7 +40,8 @@ public final class ExperimentRewards {
         if(bottle)return new SuperpairsHandler.Reward("bottle:"+(id.isBlank()?name.replaceAll("(?i)\\d+x?\\s*|\\s*x\\d+","").toLowerCase(Locale.ROOT):id)+":"+quantity,name,tier,SuperpairsHandler.RewardKind.BOTTLE,quantity);
         var xp=XP.matcher(name);if(xp.find()){
             double value=Double.parseDouble(xp.group(1).replace(",",""));value*=switch(xp.group(2).toLowerCase(Locale.ROOT)){case "k"->1e3;case "m"->1e6;case "b"->1e9;default->1;};
-            return new SuperpairsHandler.Reward("xp:"+(long)value+":"+quantity,name,tier,SuperpairsHandler.RewardKind.EXPERIENCE,(long)value);
+            String itemKey=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return new SuperpairsHandler.Reward("xp:"+itemKey+":"+(long)value+":"+quantity,name,tier,SuperpairsHandler.RewardKind.EXPERIENCE,(long)value);
         }
         var tag=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty("enchantments");
         var enchants=new TreeMap<String,Integer>();for(String key:tag.keySet())enchants.put(key,tag.getIntOr(key,0));

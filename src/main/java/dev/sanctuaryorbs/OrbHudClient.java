@@ -42,6 +42,7 @@ public final class OrbHudClient implements ClientModInitializer {
         EspRenderer.init();GreenhouseProjection.init();
         NvgUiRenderer.init();
         MotionBlur.init();
+        CaxtonChromaCompat.init();
         var category=KeyMapping.Category.register(id("settings"));
         var openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.settings",
             InputConstants.KEY_RSHIFT,category));

@@ -20,7 +20,7 @@ public final class SettingsSearch {
             for(String key:List.of("toggle_mode","gui","min_cps","max_cps","whitelist","whitelist.add","whitelist.clear"))entries.add(new Entry(id,"clicker."+key,null,"连点器 自动点击 持续 按住 AutoClicker"+(key.startsWith("whitelist")?" 物品 白名单 主手 添加 删除 清空 UUID SkyBlock ID item whitelist main hand":"")));
         }
         for(String key:List.of("term","term_cps","disable_rend"))entries.add(new Entry("leftclicker","clicker."+key,null,"Terminator Salvation 自动点击"));
-        for(String key:List.of("title","enabled","binding","chronomatron","ultrasequencer","superpairs","delay","variety","auto_close","serum","max_xp","superpairs_delay","rare_list","foreground"))entries.add(new Entry("experiments","experiments."+key,null,"自动附魔桌 自动实验 自动翻牌 配对 极稀有 稀有 经验瓶 AutoExperiments Superpairs 白名单 添加 自定义 whitelist"));
+        for(String key:List.of("title","enabled","binding","chronomatron","ultrasequencer","superpairs","delay","variety","auto_close","serum","max_xp","superpairs_delay","min_xp","rare_list","foreground"))entries.add(new Entry("experiments","experiments."+key,null,"自动附魔桌 自动实验 自动翻牌 配对 极稀有 稀有 经验瓶 附魔经验 经验阈值 最低经验 AutoExperiments Superpairs 白名单 添加 自定义 whitelist enchanting xp threshold"));
         for(String key:List.of("auto","auto_status","reel_delay","recast_delay","jump","move","rotate","lotus_jump"))entries.add(new Entry("fishing","fishing."+key,null,"自动钓鱼 AutoFish"));
 // #endif
         for(String key:List.of("title","enabled","hide_date","hide_server_id","replace_ip","server_ip","replace_title","custom_title"))entries.add(new Entry("scoreboard","scoreboard."+key,null,"计分板 标题 第一行 日期 服务器 IP scoreboard title SKYBLOCK date server id"));
