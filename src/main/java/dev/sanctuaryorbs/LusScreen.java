@@ -496,6 +496,10 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows.heading("experiments.superpairs");
         toggle("experiments.superpairs",()->c.superpairs,()->c.superpairs=!c.superpairs);
         integerSetting("experiments.superpairs_delay",100,2000,()->c.superpairsDelay,v->c.superpairsDelay=v," ms");
+        var minXp=new Slider(0,500_000,()->c.minXp,v->c.minXp=(int)(Math.round(v/5000.0)*5000),
+            v->{int n=(int)(Math.round(v/5000.0)*5000);return n<=0?UiText.of("experiments.min_xp.all").getString():(n/1000)+"k+ XP";});
+        minXp.keyboardStep=5000;
+        rows.add("experiments.min_xp",UiText.of("experiments.min_xp"),List.of(minXp));
         rows.add("experiments.rare_list",null,List.of(flat("experiments.rare_list",()->minecraft.gui.setScreen(new RareRewardScreen(this)))));
     }
 // #endif

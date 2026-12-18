@@ -8,13 +8,14 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** Observed server reward identities plus manually added custom whitelist entries. */
+/** Built-in Superpairs RARE catalog, observed server rewards, and manually added custom whitelist entries. */
 public final class RareRewardScreen extends Screen {
-    private record Row(UiTheme.FlatButton toggle,UiTheme.FlatButton remove){}
+    private record Row(String key,UiTheme.FlatButton toggle,UiTheme.FlatButton remove){}
     private final Screen parent;
     private EditBox search;
     private UiTheme.FlatButton addButton;
     private final List<Row> rows=new ArrayList<>();
+    private final Map<String,List<String>> legacyKeys=new HashMap<>();
     private double scroll;
     public RareRewardScreen(Screen parent){super(UiText.of("experiments.rare_list"));this.parent=parent;}
     @Override protected void init(){
@@ -28,7 +29,17 @@ public final class RareRewardScreen extends Screen {
         addButton=new UiTheme.FlatButton(UiText.of("experiments.rare_add"),this::addCustom);
         addButton.setRectangle(addW,22,startX+boxW+6,28);
         addRenderableWidget(addButton);
-        var done=new UiTheme.FlatButton(UiText.of("hud.editor.done"),this::onClose);done.setRectangle(80,22,width/2-40,height-28);addRenderableWidget(done);rebuild();
+        int btnW=Math.min(96,Math.max(64,(width-32)/3)),gap=6,bx=Math.max(8,width/2-(btnW*3+gap*2)/2),by=height-28;
+        var selectAll=new UiTheme.FlatButton(UiText.of("experiments.rare_select_all"),this::selectAllVisible);
+        selectAll.setRectangle(btnW,22,bx,by);
+        addRenderableWidget(selectAll);
+        var clearAll=new UiTheme.FlatButton(UiText.of("experiments.rare_clear_all"),this::clearAll);
+        clearAll.setRectangle(btnW,22,bx+btnW+gap,by);
+        addRenderableWidget(clearAll);
+        var done=new UiTheme.FlatButton(UiText.of("hud.editor.done"),this::onClose);
+        done.setRectangle(btnW,22,bx+(btnW+gap)*2,by);
+        addRenderableWidget(done);
+        rebuild();
     }
     void addCustom(){
         String raw=search.getValue().strip();
@@ -43,24 +54,77 @@ public final class RareRewardScreen extends Screen {
         scroll=0;
         rebuild();
     }
+    private void selectAllVisible(){
+        var c=OrbHudClient.config.experiments;
+        for(var row:rows)if(!c.rareRewards.contains(row.key))c.rareRewards.add(row.key);
+        OrbHudClient.config.save();
+        rebuild();
+    }
+    private void clearAll(){
+        OrbHudClient.config.experiments.rareRewards.clear();
+        OrbHudClient.config.save();
+        rebuild();
+    }
+    private boolean isSelected(ExperimentConfig c,String key){
+        if(c.rareRewards.contains(key))return true;
+        var aliases=legacyKeys.get(key);
+        if(aliases!=null)for(String alias:aliases)if(c.rareRewards.contains(alias))return true;
+        return false;
+    }
+    private void toggleKey(ExperimentConfig c,String key){
+        if(isSelected(c,key)){
+            c.rareRewards.remove(key);
+            var aliases=legacyKeys.get(key);
+            if(aliases!=null)c.rareRewards.removeAll(aliases);
+        }else{
+            c.rareRewards.add(key);
+        }
+        OrbHudClient.config.save();
+        rebuild();
+    }
     private void rebuild(){
         for(var row:rows){removeWidget(row.toggle);if(row.remove!=null)removeWidget(row.remove);}
         rows.clear();
+        legacyKeys.clear();
         if(addButton!=null)addButton.active=!SuperpairsHandler.normalizeRareKey(search.getValue()).isEmpty();
-        var c=OrbHudClient.config.experiments;var catalog=new TreeMap<>(c.rareCatalog);catalog.putAll(AutoExperiments.rareRewards());
-        for(String key:c.rareRewards)if(key.startsWith(SuperpairsHandler.CUSTOM_PREFIX))catalog.putIfAbsent(key,key.substring(SuperpairsHandler.CUSTOM_PREFIX.length()));
+        var c=OrbHudClient.config.experiments;
+        var catalog=new LinkedHashMap<String,String>(SuperpairsHandler.BUILT_IN_RARE);
+        var extra=new TreeMap<String,String>(c.rareCatalog);
+        extra.putAll(AutoExperiments.rareRewards());
+        for(var entry:extra.entrySet()){
+            String normKey=SuperpairsHandler.CUSTOM_PREFIX+SuperpairsHandler.normalizeRareKey(displayName(entry.getValue()));
+            if(SuperpairsHandler.BUILT_IN_RARE.containsKey(normKey)){
+                legacyKeys.computeIfAbsent(normKey,k->new ArrayList<>()).add(entry.getKey());
+            }else{
+                catalog.putIfAbsent(entry.getKey(),entry.getValue());
+            }
+        }
+        for(String key:c.rareRewards){
+            if(key.startsWith(SuperpairsHandler.CUSTOM_PREFIX)){
+                String normKey=SuperpairsHandler.CUSTOM_PREFIX+SuperpairsHandler.normalizeRareKey(key.substring(SuperpairsHandler.CUSTOM_PREFIX.length()));
+                if(SuperpairsHandler.BUILT_IN_RARE.containsKey(normKey)){
+                    legacyKeys.computeIfAbsent(normKey,k->new ArrayList<>()).add(key);
+                }else{
+                    catalog.putIfAbsent(key,key.substring(SuperpairsHandler.CUSTOM_PREFIX.length()));
+                }
+            }else if(!catalog.containsKey(key)&&!extra.containsKey(key)){
+                catalog.put(key,key);
+            }
+        }
         String query=search.getValue().toLowerCase(Locale.ROOT);
         for(var entry:catalog.entrySet())if((entry.getValue()+" "+entry.getKey()).toLowerCase(Locale.ROOT).contains(query)){
             String key=entry.getKey();
-            var toggle=new UiTheme.FlatButton(Component.literal(displayName(entry.getValue())),()->{if(!c.rareRewards.remove(key))c.rareRewards.add(key);OrbHudClient.config.save();rebuild();});
-            toggle.selected=c.rareRewards.contains(key);
+            boolean selected=isSelected(c,key);
+            String label=(selected?"✓ ":"☐ ")+displayName(entry.getValue());
+            var toggle=new UiTheme.FlatButton(Component.literal(label),()->toggleKey(c,key));
+            toggle.selected=selected;
             addRenderableWidget(toggle);
             UiTheme.FlatButton remove=null;
-            if(key.startsWith(SuperpairsHandler.CUSTOM_PREFIX)){
+            if(key.startsWith(SuperpairsHandler.CUSTOM_PREFIX)&&!SuperpairsHandler.BUILT_IN_RARE.containsKey(key)){
                 remove=new UiTheme.FlatButton(Component.literal("×"),()->{c.rareRewards.remove(key);c.rareCatalog.remove(key);OrbHudClient.config.save();rebuild();});
                 addRenderableWidget(remove);
             }
-            rows.add(new Row(toggle,remove));
+            rows.add(new Row(key,toggle,remove));
         }
         layout();
     }

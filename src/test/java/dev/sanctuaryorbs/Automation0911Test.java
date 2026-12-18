@@ -184,4 +184,57 @@ class Automation0911Test {
         assertTrue(fish.matchesRare(list));assertEquals(1,fish.priority(list));
     }
     @Test void fishingOwnSignalAndCancellation(){assertTrue(FishingSignals.ownBite(1,2));assertFalse(FishingSignals.ownBite(1,.5));var c=new FishingCycle();UUID hook=UUID.randomUUID(),signal=UUID.randomUUID();c.tick(hook,100,300);assertTrue(c.signal(signal,hook,150,700));assertEquals(FishingCycle.Action.NONE,c.tick(hook,799,300));assertEquals(FishingCycle.Action.REEL,c.tick(hook,800,300));c.pause(hook);assertEquals(FishingCycle.Action.NONE,c.tick(null,1200,300));assertFalse(c.signal(signal,hook,1500,700));}
+    @Test void rejectedNonMatchingPairIsNeverRetried(){
+        var xpRed=new Reward("xp:minecraft:red_dye:133000:1","133k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,133_000);
+        var xpGreen=new Reward("xp:minecraft:green_dye:133000:1","133k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,133_000);
+        assertNotEquals(xpRed.identity(),xpGreen.identity());
+        var collidingA=new Reward("xp:colliding:133000:1","133k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,133_000);
+        var collidingB=new Reward("xp:colliding:133000:1","133k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,133_000);
+        var h=new SuperpairsHandler(bound->0);
+        h.observe(List.of(shown(0,collidingA),shown(1,collidingB)),10,false,Turn.SECOND,0);
+        h.observe(List.of(back(0),back(1)),9,false,Turn.FIRST,100);
+        assertEquals(-1,h.recommendation(),"rejected pair must not loop forever even if identities collide");
+        h.reset();
+        h.observe(List.of(shown(0,collidingA),back(1)),10,false,Turn.SECOND,200);
+        h.observe(List.of(back(0),back(1)),10,false,Turn.FIRST,210);
+        h.observe(List.of(back(0),shown(1,collidingB)),10,false,Turn.SECOND,220);
+        h.observe(List.of(back(0),back(1)),10,false,Turn.FIRST,230);
+        assertEquals(0,h.recommendation(),"reset clears prior rejected pair history");
+    }
+    @Test void minExperienceThresholdFiltersLowXpPairs(){
+        var xp50=new Reward("xp:minecraft:yellow_dye:50000:1","50k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,50_000);
+        var xp100=new Reward("xp:minecraft:red_dye:100000:1","100k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,100_000);
+        var dummy=reward("c",Tier.NORMAL,RewardKind.ITEM);
+        assertEquals(3,xp50.priority(Set.of(),0));
+        assertEquals(Integer.MAX_VALUE,xp50.priority(Set.of(),100_000));
+        assertEquals(3,xp100.priority(Set.of(),100_000));
+        var h=memory(xp50,xp50,dummy);
+        assertEquals(0,h.recommendation());
+        h.minExperience(100_000);
+        assertEquals(-1,h.recommendation());
+        h=memory(xp50,xp50,xp100,xp100);
+        h.minExperience(100_000);
+        assertEquals(2,h.recommendation());
+        h=memory(xp50,xp100);
+        h.observe(covered(2),5,true,Turn.INSTANT,20);
+        h.minExperience(100_000);
+        assertEquals(1,h.recommendation());
+    }
+    @Test void builtInRareCatalogContainsAllDropsAndMatchesAliases(){
+        assertEquals(21,BUILT_IN_RARE.size());
+        assertTrue(BUILT_IN_RARE.containsKey(CUSTOM_PREFIX+normalizeRareKey("Drain IV")));
+        assertTrue(BUILT_IN_RARE.containsKey(CUSTOM_PREFIX+normalizeRareKey("Woodsplitter VI")));
+        assertTrue(BUILT_IN_RARE.containsKey(CUSTOM_PREFIX+normalizeRareKey("Metaphysical Serum")));
+        assertTrue(BUILT_IN_RARE.containsKey(CUSTOM_PREFIX+normalizeRareKey("Guardian Pet")));
+        var drainSet=Set.of(CUSTOM_PREFIX+normalizeRareKey("Drain IV"));
+        var syphonBook=new Reward("book:[syphon iv]:4","syphon iv",Tier.RARE,RewardKind.ITEM,1);
+        var drainBook=new Reward("book:{drain=4}:1","drain 4",Tier.RARE,RewardKind.ITEM,1);
+        assertTrue(syphonBook.matchesRare(drainSet));
+        assertTrue(drainBook.matchesRare(drainSet));
+        var guardianSet=Set.of(CUSTOM_PREFIX+normalizeRareKey("Guardian Pet"));
+        var pet=new Reward("GUARDIAN:1","[Lvl 1] Guardian",Tier.RARE,RewardKind.ITEM,1);
+        assertTrue(pet.matchesRare(guardianSet));
+        var cfg=new ExperimentConfig();cfg.minXp=999_999;cfg.normalize();
+        assertEquals(500_000,cfg.minXp);
+    }
 }
