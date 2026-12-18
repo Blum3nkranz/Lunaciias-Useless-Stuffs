@@ -9,7 +9,6 @@
     "LeapMouseMixin",
     "LeapScreenMixin",
     "ServerCloseScreenMixin",
-    "ClientPacketHandlerMixin",
     "MouseHandlerMixin",
     "PauseScreenMixin",
     "JoinMultiplayerScreenAccessor",
