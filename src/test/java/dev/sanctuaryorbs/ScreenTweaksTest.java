@@ -45,4 +45,14 @@ class ScreenTweaksTest {
         assertEquals(7,SettingsSearch.find(c,"界面优化").size());
         assertEquals(7,SettingsSearch.find(c,"Optimizations").size());
     }
+    @Test void screenProtectionKeepsCloseGuardWithoutRejectingServerOpenScreen() throws Exception {
+        try(var in=ScreenTweaksTest.class.getResourceAsStream("/lus.mixins.json")){
+            assertNotNull(in);
+            String json=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(json.contains("\"ServerCloseScreenMixin\""));
+            assertFalse(json.contains("\"ClientPacketHandlerMixin\""));
+        }
+        assertFalse(ScreenProtection.eligible(null));
+        assertFalse(ScreenProtection.protects(null));
+    }
 }
