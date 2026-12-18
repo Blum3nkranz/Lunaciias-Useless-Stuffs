@@ -548,6 +548,7 @@
   "experiments.serum": "Metaphysical Serum 已使用数量",
   "experiments.max_xp": "Get Max XP",
   "experiments.superpairs_delay": "Superpairs 点击间隔",
+  "experiments.pair_xp": "配对附魔经验",
   "experiments.min_xp": "附魔经验配对阈值",
   "experiments.min_xp.all": "全部配对 (0)",
   "experiments.rare_list": "稀有奖励白名单",
