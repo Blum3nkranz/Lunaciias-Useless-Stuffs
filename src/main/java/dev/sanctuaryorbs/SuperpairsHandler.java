@@ -5,6 +5,7 @@ import java.util.*;
 /** Client-independent memory and decision engine. Only observations can confirm a flip or match. */
 public final class SuperpairsHandler {
     public static final String CUSTOM_PREFIX="custom:";
+    public static final long DISABLE_XP=Long.MAX_VALUE;
     public static final Map<String,String> BUILT_IN_RARE=buildRareCatalog();
     private static Map<String,String> buildRareCatalog(){
         var map=new LinkedHashMap<String,String>();
@@ -28,7 +29,7 @@ public final class SuperpairsHandler {
             if(tier==Tier.ULTRA_RARE)return 0;
             if(matchesRare(rare))return 1;
             if(kind==RewardKind.BOTTLE)return 2;
-            if(kind==RewardKind.EXPERIENCE)return minXp<=0||amount>=minXp?3:Integer.MAX_VALUE;
+            if(kind==RewardKind.EXPERIENCE)return minXp==DISABLE_XP?Integer.MAX_VALUE:(minXp<=0||amount>=minXp?3:Integer.MAX_VALUE);
             return Integer.MAX_VALUE;
         }
         public boolean matchesRare(Set<String> rare){

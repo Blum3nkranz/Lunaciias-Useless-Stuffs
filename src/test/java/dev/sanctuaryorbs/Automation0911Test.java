@@ -219,6 +219,15 @@ class Automation0911Test {
         h.observe(covered(2),5,true,Turn.INSTANT,20);
         h.minExperience(100_000);
         assertEquals(1,h.recommendation());
+        var xpMillion=new Reward("xp:minecraft:purple_dye:1000000:1","1m Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,1_000_000);
+        assertEquals(Integer.MAX_VALUE,xpMillion.priority(Set.of(),DISABLE_XP));
+        h=memory(xpMillion,xpMillion,dummy);
+        h.minExperience(DISABLE_XP);
+        assertEquals(-1,h.recommendation());
+        h=memory(xpMillion,xp100);
+        h.observe(covered(2),5,true,Turn.INSTANT,30);
+        h.minExperience(DISABLE_XP);
+        assertEquals(-1,h.recommendation());
     }
     @Test void builtInRareCatalogContainsAllDropsAndMatchesAliases(){
         assertEquals(21,BUILT_IN_RARE.size());
@@ -234,7 +243,9 @@ class Automation0911Test {
         var guardianSet=Set.of(CUSTOM_PREFIX+normalizeRareKey("Guardian Pet"));
         var pet=new Reward("GUARDIAN:1","[Lvl 1] Guardian",Tier.RARE,RewardKind.ITEM,1);
         assertTrue(pet.matchesRare(guardianSet));
-        var cfg=new ExperimentConfig();cfg.minXp=999_999;cfg.normalize();
-        assertEquals(500_000,cfg.minXp);
+        var cfg=new ExperimentConfig();assertTrue(cfg.pairXp);cfg.minXp=999_999;cfg.normalize();
+        assertEquals(150_000,cfg.minXp);
+        assertEquals(150_000L,cfg.effectiveMinXp());
+        cfg.pairXp=false;assertEquals(DISABLE_XP,cfg.effectiveMinXp());
     }
 }
