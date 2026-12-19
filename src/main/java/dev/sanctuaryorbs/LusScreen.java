@@ -514,6 +514,10 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
             v->{int n=(int)Math.round(v);return n<=0?UiText.of("experiments.max_renewals.unlimited").getString():n+"";});
         maxRenew.keyboardStep=1;
         rows.add("experiments.max_renewals",UiText.of("experiments.max_renewals"),List.of(maxRenew));
+        rows.heading("experiments.sim");
+        toggle("experiments.sim.table_hook",ExperimentSimulator::isTableHookEnabled,()->ExperimentSimulator.setTableHookEnabled(!ExperimentSimulator.isTableHookEnabled()));
+        rows.add("experiments.sim.open",null,List.of(flat("experiments.sim.open",()->{minecraft.gui.setScreen(null);ExperimentSimulator.openFromClient(minecraft);})));
+        rows.add("experiments.sim.reset",null,List.of(flat("experiments.sim.reset",()->ExperimentSimulator.resetFromClient(minecraft))));
     }
 // #endif
     private void scoreboard(){

@@ -405,7 +405,7 @@ public final class ExperimentFullAuto {
     public boolean tick(Minecraft mc, SuperpairsHandler pairs, SequenceExperiment sequence, String activeType, java.util.function.Consumer<Runnable> withSending) {
         var c = OrbHudClient.config.experiments;
         if (!active) return false;
-        if (!c.enabled || !c.fullAuto || mc.player == null || mc.level == null || !mc.player.isAlive() || !OrbHudClient.onSkyblock()) {
+        if (!c.enabled || !c.fullAuto || mc.player == null || mc.level == null || !mc.player.isAlive() || !(OrbHudClient.onSkyblock() || ExperimentSimulator.isActiveClient(mc))) {
             stop("experiments.full_auto.stopped", false);
             return false;
         }

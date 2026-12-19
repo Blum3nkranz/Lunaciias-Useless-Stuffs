@@ -705,5 +705,21 @@
   "invbuttons.editor.status.exported": "已导出到剪贴板！",
   "invbuttons.editor.status.export_failed": "导出失败！",
   "invbuttons.editor.status.imported": "成功导入 %s 个按钮！",
-  "invbuttons.editor.status.import_failed": "剪贴板内容无效！"
+  "invbuttons.editor.status.import_failed": "剪贴板内容无效！",
+  "experiments.sim": "本地附魔桌模拟（单人）",
+  "experiments.sim.table_hook": "右键附魔台打开模拟器",
+  "experiments.sim.open": "打开本地附魔桌模拟",
+  "experiments.sim.reset": "重置模拟状态（当日）",
+  "experiments.sim.singleplayer_only": "[附魔桌模拟] 仅可在单人世界中使用！",
+  "experiments.sim.opened": "[附魔桌模拟] 已打开本地附魔桌模拟（右键附魔台也可打开）。",
+  "experiments.sim.hook_on": "[附魔桌模拟] 已开启：右键原版附魔台打开模拟器。",
+  "experiments.sim.hook_off": "[附魔桌模拟] 已关闭：右键原版附魔台恢复默认行为。",
+  "experiments.sim.reset_done": "[附魔桌模拟] 已重置为默认状态（5000 Bits、0/3 刷新、经验瓶补满）。",
+  "experiments.sim.status": "[附魔桌模拟] 等级: %s | Bits: %s | 刷新: %s/%s | 额外点击: +%s | 瓶子(N/G/T/C): %s/%s/%s/%s",
+  "experiments.sim.xp_set": "[附魔桌模拟] 已设置经验等级为 %s。",
+  "experiments.sim.bits_set": "[附魔桌模拟] 已设置 Bits 为 %s。",
+  "experiments.sim.bottles_set": "[附魔桌模拟] 已设置经验瓶库存 (N/G/T/C): %s/%s/%s/%s。",
+  "experiments.sim.renew_set": "[附魔桌模拟] 已设置今日已刷新次数为 %s/%s。",
+  "experiments.sim.claimed_minigame": "[附魔桌模拟] 已领取 %s 奖励（最佳 %s，Superpairs 额外点击 +%s）。",
+  "experiments.sim.claimed_superpairs": "[附魔桌模拟] 已领取 Superpairs 奖励（共配对 %s 组）。"
 }
