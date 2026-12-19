@@ -503,6 +503,17 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         minXp.active=c.pairXp;
         rows.add("experiments.min_xp",UiText.of("experiments.min_xp"),List.of(minXp));
         rows.add("experiments.rare_list",null,List.of(flat("experiments.rare_list",()->minecraft.gui.setScreen(new RareRewardScreen(this)))));
+        rows.heading("experiments.full_auto");
+        toggle("experiments.full_auto",()->c.fullAuto,()->{c.fullAuto=!c.fullAuto;if(!c.fullAuto)AutoExperiments.stopFullAuto();});
+        rows.add("experiments.tier.chronomatron",UiText.of("experiments.tier.chronomatron"),List.of(flat(c.chronomatronTier.key(),()->{c.chronomatronTier=c.chronomatronTier.next();refresh();})));
+        rows.add("experiments.tier.ultrasequencer",UiText.of("experiments.tier.ultrasequencer"),List.of(flat(c.ultrasequencerTier.key(),()->{c.ultrasequencerTier=c.ultrasequencerTier.next();refresh();})));
+        rows.add("experiments.tier.superpairs",UiText.of("experiments.tier.superpairs"),List.of(flat(c.superpairsTier.key(),()->{c.superpairsTier=c.superpairsTier.next();refresh();})));
+        toggle("experiments.refill_xp",()->c.refillXp,()->c.refillXp=!c.refillXp);
+        integerSetting("experiments.menu_delay",150,2000,()->c.menuDelay,v->c.menuDelay=v," ms");
+        var maxRenew=new Slider(0,3,()->c.maxRenewals,v->c.maxRenewals=(int)Math.round(v),
+            v->{int n=(int)Math.round(v);return n<=0?UiText.of("experiments.max_renewals.unlimited").getString():n+"";});
+        maxRenew.keyboardStep=1;
+        rows.add("experiments.max_renewals",UiText.of("experiments.max_renewals"),List.of(maxRenew));
     }
 // #endif
     private void scoreboard(){

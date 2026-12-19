@@ -16,6 +16,7 @@ import dev.sanctuaryorbs.mixin.ContainerAccess;
 
 public final class AutoExperiments {
     private static final SuperpairsHandler pairs=new SuperpairsHandler();
+    private static final ExperimentFullAuto fullAuto=new ExperimentFullAuto();
     private static SequenceExperiment sequence;
     private static AbstractContainerMenu menu;
     private static ItemStack[] serverItems;
@@ -28,8 +29,12 @@ public final class AutoExperiments {
     private static boolean sending,dirty,manualPause,autoStarted,focusPaused,recordingFailed;
     private static long lastUpdate,recordNumber;
     private static final Pattern NUMBER=Pattern.compile("[\\d,]+");
-    private static HudLayout.Rect button;
+    private static HudLayout.Rect button,fullAutoButton;
     public static boolean recognized(){var mc=Minecraft.getInstance();return mc.gui.screen() instanceof AbstractContainerScreen<?> s&&type(s.getTitle().getString())!=null;}
+    public static boolean fullAutoRunning(){return fullAuto.running();}
+    public static void stopFullAuto(){fullAuto.stop("experiments.manual_pause",false);}
+    public static void fullReset(){fullAuto.reset();reset();}
+    public static void escapePressed(){if(fullAuto.running())fullAuto.stop("experiments.manual_pause",true);}
     private static String type(String title){for(String prefix:List.of("Superpairs","Chronomatron","Ultrasequencer"))if(AdventureFeatures.clean(title).startsWith(prefix+" ("))return prefix;return null;}
     private static boolean selected(String name){var c=OrbHudClient.config.experiments;return c.enabled&&switch(name){case "Superpairs"->c.superpairs;case "Chronomatron"->c.chronomatron;case "Ultrasequencer"->c.ultrasequencer;default->false;};}
     public static Map<String,String> rareRewards(){return Map.copyOf(discoveredRare);}
@@ -92,14 +97,16 @@ public final class AutoExperiments {
         }
         record("update");
     }
-    public static void manual(){if(sending||menu==null)return;manualPause=true;pairs.pause("experiments.manual_pause");if(sequence!=null)sequence.pause("experiments.manual_pause");record("manual_click");}
-    public static void manualSlot(int slot,int button,ContainerInput action){if(sending||menu==null)return;manual();record("manual:"+slot+":"+button+":"+action);}
+    public static void manual(){if(sending||menu==null&&!fullAuto.running())return;if(fullAuto.running())fullAuto.stop("experiments.manual_pause",true);if(menu==null)return;manualPause=true;pairs.pause("experiments.manual_pause");if(sequence!=null)sequence.pause("experiments.manual_pause");record("manual_click");}
+    public static void manualSlot(int slot,int button,ContainerInput action){if(sending||menu==null&&!fullAuto.running())return;manual();record("manual:"+slot+":"+button+":"+action);}
+    private static void withSending(Runnable action){sending=true;try{action.run();}finally{sending=false;}}
     public static void startOrPause(){
         if(menu==null)return;
         if(type.equals("Superpairs")){autoStarted=true;if(pairs.running()){pairs.pause("experiments.manual_pause");manualPause=true;}else{pairs.start();manualPause=false;}}
         else if(sequence!=null){if(!sequence.running())sequence.resume();else sequence.pause("experiments.manual_pause");}
     }
     public static void tick(Minecraft mc){
+        if(fullAuto.running()&&fullAuto.tick(mc,pairs,sequence,type,AutoExperiments::withSending))return;
         if(menu==null){updated();return;}
         if(!recognized()||!selected(type)||mc.player==null||mc.level==null||!mc.player.isAlive()||!(mc.gui.screen() instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu){reset();return;}
         focusPaused=!mc.isWindowActive()||mc.gui.overlay()!=null;
@@ -124,6 +131,20 @@ public final class AutoExperiments {
     }
     public static String status(){if(focusPaused)return UiText.of("experiments.foreground").getString();if(menu==null)return UiText.of("experiments.observing").getString();return UiText.of(type.equals("Superpairs")?(board.isEmpty()?"experiments.board_unknown":pairs.reason()):sequence.reason()).getString();}
     public static void render(AbstractContainerScreen<?> screen,GuiGraphicsExtractor g,int mx,int my){
+        var c=OrbHudClient.config.experiments;
+        var kind=ExperimentFullAuto.classifyTitle(screen.getTitle().getString());
+        if(c.enabled&&c.fullAuto&&kind!=ExperimentFullAuto.MenuKind.OTHER){
+            UiTheme.apply();var mc=Minecraft.getInstance();
+            double by=kind==ExperimentFullAuto.MenuKind.ACTIVE_GAME?Math.max(4,screen.height-72):Math.max(4,screen.height-48);
+            fullAutoButton=new HudLayout.Rect(Math.max(4,screen.width/2d-90),by,180,20);
+            String faKey=fullAuto.running()?"experiments.full_auto.stop":"experiments.full_auto.start";
+            NativeUi.rounded(g,(int)fullAutoButton.x(),(int)fullAutoButton.y(),180,20,5,UiTheme.CARD,false);
+            g.text(mc.font,UiText.of(faKey),(int)fullAutoButton.x()+6,(int)fullAutoButton.y()+6,fullAuto.running()?0xffff7777:UiTheme.ACCENT,false);
+            if(kind!=ExperimentFullAuto.MenuKind.ACTIVE_GAME){
+                String faStatus=mc.font.plainSubstrByWidth(UiText.of(fullAuto.statusKey()).getString(),screen.width-8);
+                g.text(mc.font,faStatus,4,4,UiTheme.TEXT,true);
+            }
+        }else fullAutoButton=null;
         if(menu==null||screen.getMenu()!=menu||!selected(type))return;UiTheme.apply();var mc=Minecraft.getInstance();var access=(ContainerAccess)screen;
         button=new HudLayout.Rect(Math.max(4,screen.width/2d-90),Math.max(4,screen.height-48),180,20);
         String buttonKey=(type.equals("Superpairs")?pairs.running():sequence.running())?"experiments.pause":"experiments.begin";
@@ -139,7 +160,14 @@ public final class AutoExperiments {
             }
         }
     }
-    public static boolean click(AbstractContainerScreen<?> screen,MouseButtonEvent event){if(menu==screen.getMenu()&&button!=null&&button.contains(event.x(),event.y())){startOrPause();return true;}return false;}
+    public static boolean click(AbstractContainerScreen<?> screen,MouseButtonEvent event){
+        if(fullAutoButton!=null&&fullAutoButton.contains(event.x(),event.y())){
+            if(fullAuto.running())fullAuto.stop("experiments.manual_pause",false);
+            else fullAuto.start(Minecraft.getInstance());
+            return true;
+        }
+        if(menu==screen.getMenu()&&button!=null&&button.contains(event.x(),event.y())){startOrPause();return true;}return false;
+    }
     private static void record(String event){
         if(menu==null||recordNumber>=5000||recordingFailed)return;
         try{var json=new JsonObject();json.addProperty("event",event);json.addProperty("sequence",++recordNumber);json.addProperty("time",System.nanoTime()/1_000_000);json.addProperty("experiment",type);json.addProperty("container",menu.containerId);json.addProperty("state",menu.getStateId());json.addProperty("observationSource",serverItems==null?"menu":"server-packets");json.addProperty("status",type.equals("Superpairs")?pairs.reason():sequence.reason());

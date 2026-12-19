@@ -91,6 +91,8 @@ public final class SuperpairsHandler {
     public String reason(){return reason;}
     public boolean running(){return running;}
     public boolean waiting(){return pending>=0;}
+    public int remaining(){return remaining;}
+    public boolean allKnown(){return !cards.isEmpty()&&cards.values().stream().noneMatch(c->c.state==State.UNKNOWN);}
     public void start(){if(remaining<=0||cards.isEmpty()||unknownState)return;running=true;reason="experiments.running";}
     public void pause(String why){running=false;pending=-1;pendingBefore=null;pendingInstant=false;reason=why;}
     public void reset(){cards.clear();explorationOrder.clear();rejectedPairs.clear();previous=Map.of();turn=Turn.UNKNOWN;remaining=-1;pending=-1;lastPairA=-1;lastPairB=-1;pendingBefore=null;running=false;instantFind=unknownState=pendingInstant=false;instantCredits=0;sequence=pendingSequence=submitted=lastClick=resolutionSince=0;reason="experiments.wait_start";}
@@ -152,7 +154,9 @@ public final class SuperpairsHandler {
         if(turn==Turn.RESOLVING)return -1;
         var opened=cards.values().stream().filter(c->c.state==State.REVEALED).toList();
         if(opened.size()>1)return -1; // Wait for the server's match/cover result, never infer success.
-        var priority=Comparator.comparingInt((Card c)->c.reward.priority(rare,minXp)).thenComparingInt(c->explorationOrder.indexOf(c.slot));
+        var priority=Comparator.comparingInt((Card c)->c.reward.priority(rare,minXp))
+            .thenComparing(Comparator.comparingLong((Card c)->c.reward.amount()).reversed())
+            .thenComparingInt(c->explorationOrder.indexOf(c.slot));
         if(instantFind){
             var best=cards.values().stream().filter(c->(c.state==State.HIDDEN_KNOWN||turn==Turn.INSTANT&&c.state==State.REVEALED)
                 &&c.reward!=null&&c.reward.priority(rare,minXp)<Integer.MAX_VALUE).min(priority);
@@ -166,6 +170,25 @@ public final class SuperpairsHandler {
             .sorted(priority).toList();
         if(opened.isEmpty()&&remaining>=2)for(var c:ordered)for(var b:ordered)if(c.slot!=b.slot&&same(c,b))return c.slot;
         for(int slot:explorationOrder)if(cards.get(slot).state==State.UNKNOWN)return slot;
+        // Once every slot has been revealed, spend remaining clicks on the highest-XP pairs
+        // instead of stalling on experiments.no_target (unless XP pairing is completely disabled).
+        if(minXp!=DISABLE_XP){
+            var xpFallback=cards.values().stream()
+                .filter(c->c.state==State.HIDDEN_KNOWN&&c.reward!=null&&c.reward.kind==RewardKind.EXPERIENCE)
+                .sorted(Comparator.comparingLong((Card c)->c.reward.amount()).reversed()
+                    .thenComparingInt(c->explorationOrder.indexOf(c.slot)))
+                .toList();
+            if(instantFind&&!xpFallback.isEmpty())return xpFallback.getFirst().slot;
+            if(opened.size()==1){
+                var first=opened.getFirst();
+                if(first.reward!=null&&first.reward.kind==RewardKind.EXPERIENCE)
+                    for(var c:xpFallback)if(same(first,c))return c.slot;
+            }
+            if(opened.isEmpty()&&remaining>=2)
+                for(var c:xpFallback)for(var b:xpFallback)if(c.slot!=b.slot&&same(c,b))return c.slot;
+            if(opened.size()==1)
+                for(var c:xpFallback)if(!same(c,opened.getFirst()))return c.slot;
+        }
         // An unwanted first card may need a nonmatching allowed card to let the server cover both.
         if(opened.size()==1)for(var c:ordered)if(!same(c,opened.getFirst()))return c.slot;
         return -1;
