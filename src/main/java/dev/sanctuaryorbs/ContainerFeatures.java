@@ -13,10 +13,10 @@ public final class ContainerFeatures {
     private static boolean changed;
     public static boolean key(net.minecraft.client.input.KeyEvent event,int action){
         var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused())return false;
-        for(var e:keys.entrySet())if(e.getValue().matches(event)){if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS)shortcut(e.getKey());return action!=org.lwjgl.glfw.GLFW.GLFW_RELEASE;}return false;
+        for(var e:keys.entrySet())if(e.getValue().matches(event)){if(action==InputConstants.PRESS)shortcut(e.getKey());return action!=InputConstants.RELEASE;}return false;
     }
     public static boolean mouse(net.minecraft.client.input.MouseButtonEvent event,int action){
-        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=org.lwjgl.glfw.GLFW.GLFW_PRESS)return false;
+        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=InputConstants.PRESS)return false;
         for(var e:keys.entrySet())if(e.getValue().matchesMouse(event)){shortcut(e.getKey());return true;}return false;
     }
     private static void shortcut(String id){
@@ -31,7 +31,7 @@ public final class ContainerFeatures {
     public static boolean owns(String id){return Set.of("storage","search","invbuttons","leftclicker","rightclicker","experiments").contains(id);}
     public static void toggle(String id){var c=OrbHudClient.config;switch(id){case "storage"->c.storage.enabled=!c.storage.enabled;case "search"->{c.inventorySearch.enabled=!c.inventorySearch.enabled;InventorySearch.reset();}case "invbuttons"->{var ib=dev.sanctuaryorbs.invbuttons.InvButtonsConfig.get();ib.enabled=!ib.enabled;dev.sanctuaryorbs.invbuttons.InvButtonsConfig.save();NotificationHud.show("invbuttons.title",ib.enabled);return;}
 // #if CHEAT
-        case "leftclicker"->{c.leftClicker.enabled=!c.leftClicker.enabled;AutoClicker.reset(0);}case "rightclicker"->{c.rightClicker.enabled=!c.rightClicker.enabled;AutoClicker.reset(1);}case "experiments"->{c.experiments.enabled=!c.experiments.enabled;AutoExperiments.reset();}
+        case "leftclicker"->{c.leftClicker.enabled=!c.leftClicker.enabled;AutoClicker.reset(0);}case "rightclicker"->{c.rightClicker.enabled=!c.rightClicker.enabled;AutoClicker.reset(1);}case "experiments"->{c.experiments.enabled=!c.experiments.enabled;AutoExperiments.fullReset();}
 // #endif
         default->{return;}}
         c.save();NotificationHud.show(id+".title",enabled(id));
@@ -52,7 +52,7 @@ public final class ContainerFeatures {
     public static void tick(Minecraft mc){
         if(level!=mc.level){level=mc.level;StorageOverlay.worldChanged();
 // #if CHEAT
-            AutoFishing.reset();AutoClicker.reset();AutoExperiments.reset();
+            AutoFishing.reset();AutoClicker.reset();AutoExperiments.fullReset();
 // #endif
         }
         if(screen!=mc.gui.screen()){StorageOverlay.screenClosed();ItemTooltipBridge.resetContext();screen=mc.gui.screen();changed=true;InventorySearch.reset();
@@ -75,7 +75,7 @@ public final class ContainerFeatures {
     }
     public static void reset(){StorageOverlay.reset();InventorySearch.reset();ItemTooltipBridge.resetContext();screen=level=null;changed=false;
 // #if CHEAT
-        AutoFishing.reset();AutoClicker.reset();AutoExperiments.reset();
+        AutoFishing.reset();AutoClicker.reset();AutoExperiments.fullReset();
 // #endif
     }
 }

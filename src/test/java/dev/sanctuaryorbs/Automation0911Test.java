@@ -211,7 +211,12 @@ class Automation0911Test {
         var h=memory(xp50,xp50,dummy);
         assertEquals(0,h.recommendation());
         h.minExperience(100_000);
-        assertEquals(-1,h.recommendation());
+        assertEquals(0,h.recommendation(),"when all slots are already known and XP pairing is enabled, remaining XP is paired");
+        h=new SuperpairsHandler(bound->0);
+        h.minExperience(100_000);
+        h.observe(List.of(shown(0,xp50),shown(1,xp50),shown(2,dummy),back(3)),10,false,0);
+        h.observe(covered(4),10,false,1);
+        assertEquals(3,h.recommendation(),"while unknown slots remain, below-threshold XP is skipped");
         h=memory(xp50,xp50,xp100,xp100);
         h.minExperience(100_000);
         assertEquals(2,h.recommendation());
@@ -247,5 +252,23 @@ class Automation0911Test {
         assertEquals(150_000,cfg.minXp);
         assertEquals(150_000L,cfg.effectiveMinXp());
         cfg.pairXp=false;assertEquals(DISABLE_XP,cfg.effectiveMinXp());
+    }
+    @Test void fullBoardFallsBackToHighestRemainingXpWhenEnabledAndSkipsWhenDisabled(){
+        var xp131=new Reward("xp:minecraft:orange_dye:131000:1","131k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,131_000);
+        var xp149=new Reward("xp:minecraft:cocoa_beans:149000:1","149k Enchanting Exp",Tier.NORMAL,RewardKind.EXPERIENCE,149_000);
+        var h=new SuperpairsHandler(bound->0);
+        h.minExperience(150_000);
+        // While slot 4 is still UNKNOWN, keep exploring instead of wasting clicks on <150k XP pairs.
+        h.observe(List.of(shown(0,xp131),shown(1,xp131),shown(2,xp149),shown(3,xp149),back(4)),10,false,0);
+        h.observe(covered(5),10,false,1);
+        assertEquals(4,h.recommendation(),"unknown slots are explored before below-threshold XP fallback");
+        // Reveal slot 4 as an unmatched item so zero UNKNOWN slots remain.
+        h.observe(List.of(back(0),back(1),back(2),back(3),shown(4,reward("unmatched",Tier.NORMAL,RewardKind.ITEM))),9,false,2);
+        h.observe(covered(5),9,false,3);
+        assertTrue(h.allKnown());
+        assertEquals(2,h.recommendation(),"full board falls back to highest-XP pair (149k before 131k)");
+        // When XP pairing is completely disabled, full board must still skip XP cards.
+        h.minExperience(DISABLE_XP);
+        assertEquals(-1,h.recommendation(),"disabled XP pairing never falls back to XP pairs");
     }
 }

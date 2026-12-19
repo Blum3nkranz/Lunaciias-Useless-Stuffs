@@ -49,9 +49,13 @@ public abstract class ContainerScreenMixin extends Screen {
     @Inject(method="mouseReleased",at=@At("HEAD"),cancellable=true)
     private void lus$release(MouseButtonEvent e,CallbackInfoReturnable<Boolean> cir){if(StorageOverlay.equipmentAt(e.x(),e.y())||InventorySearch.hit(e.x(),e.y())){lus$self().setDragging(false);isQuickCrafting=false;cir.setReturnValue(true);}}
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
-    private void lus$key(KeyEvent e,CallbackInfoReturnable<Boolean> cir){if(InventorySearch.key(e)){cir.setReturnValue(true);return;}if(StorageOverlay.active()){
+    private void lus$key(KeyEvent e,CallbackInfoReturnable<Boolean> cir){
+// #if CHEAT
+        if(e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE)AutoExperiments.escapePressed();
+// #endif
+        if(InventorySearch.key(e)){cir.setReturnValue(true);return;}if(StorageOverlay.active()){
         double x=minecraft.mouseHandler.xpos()*width/minecraft.getWindow().getScreenWidth(),y=minecraft.mouseHandler.ypos()*height/minecraft.getWindow().getScreenHeight();
-        if(StorageOverlay.equipmentAt(x,y)&&e.key()!=256){cir.setReturnValue(true);return;}hoveredSlot=StorageOverlay.hovered(lus$self(),x,y);
+        if(StorageOverlay.equipmentAt(x,y)&&e.key()!=com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){cir.setReturnValue(true);return;}hoveredSlot=StorageOverlay.hovered(lus$self(),x,y);
     }}
     @Override public boolean charTyped(CharacterEvent e){return InventorySearch.character(e)||super.charTyped(e);}
     @Inject(method="mouseScrolled",at=@At("HEAD"),cancellable=true)
