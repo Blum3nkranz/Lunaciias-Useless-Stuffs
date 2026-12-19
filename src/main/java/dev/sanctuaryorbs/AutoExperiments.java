@@ -51,7 +51,7 @@ public final class AutoExperiments {
     }
     private static ItemStack item(int slot){return serverItems==null?menu.getSlot(slot).getItem():serverItems[slot];}
     public static void updated(){
-        var mc=Minecraft.getInstance();if(!OrbHudClient.config.experiments.enabled||!recognized()||!OrbHudClient.onSkyblock())return;
+        var mc=Minecraft.getInstance();if(!OrbHudClient.config.experiments.enabled||!recognized()||!(OrbHudClient.onSkyblock()||ExperimentSimulator.isActiveClient(mc)))return;
         var s=(AbstractContainerScreen<?>)mc.gui.screen();String t=type(s.getTitle().getString());
         if(!selected(t)||!(s.getMenu() instanceof ChestMenu chest)||chest.getRowCount()!=6)return;
         if(menu!=s.getMenu()){reset();menu=s.getMenu();type=t;if(!t.equals("Superpairs"))sequence=new SequenceExperiment(t.equals("Chronomatron")?SequenceExperiment.Type.CHRONOMATRON:SequenceExperiment.Type.ULTRASEQUENCER);}

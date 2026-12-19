@@ -240,4 +240,35 @@ class ExperimentFullAutoTest {
         assertEquals(ExperimentConfig.UltrasequencerTier.METAPHYSICAL, cfg.ultrasequencerTier);
         assertEquals(ExperimentConfig.SuperpairsTier.METAPHYSICAL, cfg.superpairsTier);
     }
+
+    @Test void fullAutoWorksWithSimulatorBottleTooltips() {
+        var state = new ExperimentSimState();
+        int[] slots = {10, 12, 14, 16};
+        var types = ExperimentSimState.BottleType.values();
+        java.util.function.IntFunction<List<SlotInfo>> build = xp -> {
+            var list = new java.util.ArrayList<SlotInfo>();
+            for (int i = 0; i < types.length; i++) {
+                var t = types[i];
+                int stock = state.bottleStock(t);
+                int after = state.levelAfterBottle(xp, t);
+                var lore = stock > 0
+                    ? List.of("Level when applied: " + after, "Owned: " + stock, "", "Click to consume!")
+                    : List.of("Level when applied: " + after, "Owned: 0", "", "✖ Missing some of the cost!", "Click to buy from Bazaar!");
+                list.add(new SlotInfo(slots[i], t.itemName, lore));
+            }
+            return list;
+        };
+
+        // Small gap (310 -> 350): picks Grand (slot 12)
+        assertEquals(12, selectBottle(build.apply(310), 310, 350));
+        // Large gap (50 -> 350): picks Titanic (slot 14)
+        assertEquals(14, selectBottle(build.apply(50), 50, 350));
+        // Out of Titanic -> falls back to Grand (slot 12), never Colossal (slot 16)
+        state.titanicBottles = 0;
+        assertEquals(12, selectBottle(build.apply(50), 50, 350));
+        // Out of Normal/Grand/Titanic -> -1 even with Colossal owned
+        state.normalBottles = 0;
+        state.grandBottles = 0;
+        assertEquals(-1, selectBottle(build.apply(50), 50, 350));
+    }
 }

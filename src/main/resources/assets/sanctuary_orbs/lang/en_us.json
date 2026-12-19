@@ -705,5 +705,21 @@
   "invbuttons.editor.status.exported": "Exported to Clipboard!",
   "invbuttons.editor.status.export_failed": "Export Failed!",
   "invbuttons.editor.status.imported": "Imported %s buttons!",
-  "invbuttons.editor.status.import_failed": "Invalid Clipboard!"
+  "invbuttons.editor.status.import_failed": "Invalid Clipboard!",
+  "experiments.sim": "Local Experimentation Simulator (SP)",
+  "experiments.sim.table_hook": "Right-click enchanting table to simulate",
+  "experiments.sim.open": "Open Local Table Simulator",
+  "experiments.sim.reset": "Reset Simulator Day",
+  "experiments.sim.singleplayer_only": "[ExpSim] Only available in singleplayer worlds!",
+  "experiments.sim.opened": "[ExpSim] Opened local Experimentation Table simulator.",
+  "experiments.sim.hook_on": "[ExpSim] Enabled: right-clicking an Enchanting Table opens the simulator.",
+  "experiments.sim.hook_off": "[ExpSim] Disabled: right-clicking an Enchanting Table uses vanilla behavior.",
+  "experiments.sim.reset_done": "[ExpSim] Reset day state (5000 Bits, 0/3 renewals, refilled bottles).",
+  "experiments.sim.status": "[ExpSim] XP: %s | Bits: %s | Renewals: %s/%s | Bonus: +%s | Bottles(N/G/T/C): %s/%s/%s/%s",
+  "experiments.sim.xp_set": "[ExpSim] Set XP level to %s.",
+  "experiments.sim.bits_set": "[ExpSim] Set Bits to %s.",
+  "experiments.sim.bottles_set": "[ExpSim] Set bottles (N/G/T/C): %s/%s/%s/%s.",
+  "experiments.sim.renew_set": "[ExpSim] Set renewals used today to %s/%s.",
+  "experiments.sim.claimed_minigame": "[ExpSim] Claimed %s rewards (best %s, Superpairs bonus +%s clicks).",
+  "experiments.sim.claimed_superpairs": "[ExpSim] Claimed Superpairs rewards (%s pairs matched)."
 }
