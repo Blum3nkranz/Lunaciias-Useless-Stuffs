@@ -711,5 +711,16 @@
   "experiments.full_auto.no_coins": "Full-Auto stopped: Not enough coins to buy XP bottle",
   "experiments.grand_bottle_max": "Grand-to-Titanic threshold",
   "experiments.grand_bottle_max.titanic": "Always Titanic",
-  "experiments.grand_bottle_max.value": "≤ %s Grand"
+  "experiments.grand_bottle_max.value": "≤ %s Grand",
+  "updates.check": "Check for updates on launch",
+  "updates.check_now": "Check for updates now",
+  "updates.checking": "§d[LUS] §7Checking GitHub for updates...",
+  "updates.up_to_date": "§d[LUS] §aYou are up to date (%s).",
+  "updates.failed": "§d[LUS] §cFailed to check for updates.",
+  "updates.toast": "LUS %s available — check chat to download",
+  "updates.available": "§d§lLUS §fUpdate available! §7(§e%s §7→ §a%s§7)",
+  "updates.open_release": "§b§l[Open Release Page]",
+  "updates.open_release.hover": "Click to open the GitHub Release page",
+  "updates.download_jar": "§a§l[Download Matching JAR]",
+  "updates.download_jar.hover": "Click to download matching JAR: %s"
 }

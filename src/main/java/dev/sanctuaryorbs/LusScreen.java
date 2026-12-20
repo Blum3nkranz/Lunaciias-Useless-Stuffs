@@ -287,6 +287,8 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     private void clickGui(){
         var c=OrbHudClient.config.clickGui;
         languageSetting();
+        toggle("updates.check",()->OrbHudClient.config.checkUpdates,()->OrbHudClient.config.checkUpdates=!OrbHudClient.config.checkUpdates);
+        rows.add("updates.check_now",null,List.of(flat("updates.check_now",()->{minecraft.gui.setScreen(null);UpdateChecker.checkNow(minecraft);})));
         var limit=new Slider(1,7,()->OrbHudClient.config.notifications.maxVisible,v->OrbHudClient.config.notifications.maxVisible=(int)Math.round(v),v->""+Math.round(v));limit.keyboardStep=1;
         limit.setTooltip(Tooltip.create(UiText.of("notifications.limit_hint")));
         rows.add("notifications.limit",UiText.of("notifications.limit"),List.of(limit));

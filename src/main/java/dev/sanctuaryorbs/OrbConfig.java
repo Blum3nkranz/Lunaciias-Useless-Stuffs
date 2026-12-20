@@ -27,6 +27,7 @@ public final class OrbConfig {
     public int orbBorderColor=0; // Zero follows ClickGUI; custom colors are opaque ARGB.
     public HudStyle style = HudStyle.GOTHIC;
     public UiLanguage language = UiLanguage.AUTO;
+    public boolean checkUpdates = true;
     public EspConfig esp = new EspConfig();
     public AdventureConfig.Fishing fishing=new AdventureConfig.Fishing();
 // #if CHEAT
