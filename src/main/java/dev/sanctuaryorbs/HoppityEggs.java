@@ -12,6 +12,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.LoggerFactory;
@@ -24,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * - Legit edition: unobstructed line-of-sight live egg highlights only (no presets, no tracers).
  */
 public final class HoppityEggs {
-    private static final double PRESET_MATCH_RADIUS = 2.5;
+    private static final double PRESET_MATCH_RADIUS = 1.1;
     private static final double FOUND_CLEAR_RADIUS = 8.0;
     private static final int SKULL_CHUNK_RADIUS = 3;
 
@@ -120,24 +121,25 @@ public final class HoppityEggs {
         var islandPresets = presets().getOrDefault(island, List.of());
         var next = new LinkedHashMap<String, ObservedEgg>();
 
-        // Channel 1: ArmorStand wearing PLAYER_HEAD
+        // Channel 1: ArmorStand wearing textured PLAYER_HEAD
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof ArmorStand stand)) continue;
             ItemStack head = stand.getItemBySlot(EquipmentSlot.HEAD);
             if (!head.is(Items.PLAYER_HEAD)) continue;
             String hash = extractProfileHash(head.get(DataComponents.PROFILE));
+            if (hash.isEmpty()) continue;
             Vec3 pos = stand.position();
             boolean hashMatch = HoppityEggIdentity.isEggHash(hash, cfg.customHashes);
             var near = HoppityEggIdentity.nearestPreset(islandPresets, pos.x, pos.y, pos.z, PRESET_MATCH_RADIUS);
             if (!hashMatch && (near == null || foundPresets.contains(island + ":" + near.id()))) continue;
             boolean vis = BuildEdition.CHEAT || TargetVisibility.visible(mc, stand);
             if (!vis) continue;
-            String key = "as:" + stand.getUUID();
+            String key = near != null ? "preset:" + island + ":" + near.id() : "as:" + stand.getUUID();
             String label = near != null ? HoppityEggIdentity.prettyPresetName(near.id()) : UiText.of("hoppity.egg").getString();
-            next.put(key, new ObservedEgg(key, label, pos, true));
+            putCloser(next, key, label, pos, near);
         }
 
-        // Channel 2: SkullBlockEntity in nearby loaded chunks
+        // Channel 2: Textured PLAYER_HEAD / PLAYER_WALL_HEAD SkullBlockEntity only (ignores skeleton/zombie/wither skulls)
         int pcx = mc.player.blockPosition().getX() >> 4;
         int pcz = mc.player.blockPosition().getZ() >> 4;
         for (int dx = -SKULL_CHUNK_RADIUS; dx <= SKULL_CHUNK_RADIUS; dx++) {
@@ -146,7 +148,10 @@ public final class HoppityEggs {
                 var chunk = mc.level.getChunk(pcx + dx, pcz + dz);
                 for (var be : chunk.getBlockEntities().values()) {
                     if (!(be instanceof SkullBlockEntity skull)) continue;
+                    var state = skull.getBlockState();
+                    if (!state.is(Blocks.PLAYER_HEAD) && !state.is(Blocks.PLAYER_WALL_HEAD)) continue;
                     String hash = extractProfileHash(skull.getOwnerProfile());
+                    if (hash.isEmpty()) continue;
                     BlockPos bp = skull.getBlockPos();
                     Vec3 pos = new Vec3(bp.getX() + 0.5, bp.getY(), bp.getZ() + 0.5);
                     boolean hashMatch = HoppityEggIdentity.isEggHash(hash, cfg.customHashes);
@@ -154,15 +159,25 @@ public final class HoppityEggs {
                     if (!hashMatch && (near == null || foundPresets.contains(island + ":" + near.id()))) continue;
                     boolean vis = BuildEdition.CHEAT || TargetVisibility.visiblePos(mc, pos.add(0, 0.35, 0));
                     if (!vis) continue;
-                    String key = "sk:" + bp.getX() + ":" + bp.getY() + ":" + bp.getZ();
+                    String key = near != null ? "preset:" + island + ":" + near.id() : "sk:" + bp.getX() + ":" + bp.getY() + ":" + bp.getZ();
                     String label = near != null ? HoppityEggIdentity.prettyPresetName(near.id()) : UiText.of("hoppity.egg").getString();
-                    next.put(key, new ObservedEgg(key, label, pos, true));
+                    putCloser(next, key, label, pos, near);
                 }
             }
         }
 
         observed.clear();
         observed.putAll(next);
+    }
+
+    private static void putCloser(Map<String, ObservedEgg> next, String key, String label, Vec3 pos, HoppityEggIdentity.Preset near) {
+        if (near != null) {
+            var existing = next.get(key);
+            if (existing != null && near.distanceTo(existing.pos().x, existing.pos().y, existing.pos().z) <= near.distanceTo(pos.x, pos.y, pos.z)) {
+                return;
+            }
+        }
+        next.put(key, new ObservedEgg(key, label, pos, true));
     }
 
     public static List<LocalWaypoint> waypoints() {
@@ -239,6 +254,8 @@ public final class HoppityEggs {
                 var chunk = mc.level.getChunk(pcx + dx, pcz + dz);
                 for (var be : chunk.getBlockEntities().values()) {
                     if (!(be instanceof SkullBlockEntity skull)) continue;
+                    var blockState = skull.getBlockState();
+                    if (!blockState.is(Blocks.PLAYER_HEAD) && !blockState.is(Blocks.PLAYER_WALL_HEAD)) continue;
                     BlockPos bp = skull.getBlockPos();
                     Vec3 pos = new Vec3(bp.getX() + 0.5, bp.getY(), bp.getZ() + 0.5);
                     if (pos.distanceTo(playerPos) > 16.0) continue;
