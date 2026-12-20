@@ -45,8 +45,9 @@ class HoppityEggsTest {
             HoppityEggIdentity.parseChat("You claimed the Chronomatron rewards!"));
 
         var list = List.of(new HoppityEggIdentity.Preset("hub_bank", 10, 70, 20));
-        assertNotNull(HoppityEggIdentity.nearestPreset(list, 11.2, 70.5, 20.8, 2.5));
-        assertNull(HoppityEggIdentity.nearestPreset(list, 20.0, 70.0, 20.0, 2.5));
+        assertNotNull(HoppityEggIdentity.nearestPreset(list, 10.5, 70.5, 20.5, 1.1));
+        assertNull(HoppityEggIdentity.nearestPreset(list, 12.2, 70.5, 20.5, 1.1));
+        assertNull(HoppityEggIdentity.nearestPreset(list, 20.0, 70.0, 20.0, 1.1));
     }
 
     @Test void configDefaultsAndNormalize() {
