@@ -32,6 +32,7 @@ public final class OrbHudClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         config = OrbConfig.load();
+        UpdateChecker.startAsyncCheck();
         dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load();
         ChatHistory.init();
         dev.sanctuaryorbs.itemlist.ItemListFeature.init(OrbHudClient::onSkyblock);
@@ -72,7 +73,7 @@ public final class OrbHudClient implements ClientModInitializer {
         });
         // DISCONNECT can originate on Netty (observed in the user's log). State and GL texture
         // cleanup must both run on the client/render thread, including during quick reconnects.
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(()->reset(false)));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(()->{reset(false);UpdateChecker.onJoin();}));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(()->reset(true)));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             dev.sanctuaryorbs.itemlist.ItemListFeature.tick();
@@ -85,6 +86,7 @@ public final class OrbHudClient implements ClientModInitializer {
             if(config.enabled&&(config.inventoryHud.equipment||config.inventoryHud.petProgress&&config.inventoryHud.enabled))EquipmentPetCache.tick(client);
             EquipmentPetCache.savePending();
             DiscoveryChat.tick(client);
+            UpdateChecker.tick(client);
             if (client.level == null || !onSkyblock()) STATE.clear();
             while(openKey.consumeClick())if(client.gui.screen()==null)openPage="settings";
             while(greenhouseKey.consumeClick())if(client.gui.screen()==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
@@ -136,6 +138,7 @@ public final class OrbHudClient implements ClientModInitializer {
                 .then(literal("edit").executes(ctx->{openPage="invbuttons_edit";return 1;}))
                 .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                     .suggests(profileSuggest).executes(loadProfileCmd))))
+            .then(literal("update").executes(ctx -> { UpdateChecker.checkNow(Minecraft.getInstance()); return 1; }))
             .then(literal("reload").executes(ctx -> { 
 // #if CHEAT
 ManualLeap.cancel();

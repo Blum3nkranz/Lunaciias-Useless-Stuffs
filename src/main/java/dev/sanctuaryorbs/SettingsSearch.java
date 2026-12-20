@@ -57,6 +57,8 @@ public final class SettingsSearch {
 // #endif
         for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));
         entries.add(new Entry("clickgui","lus.language",null,"language 中文 English 通用设置 General settings"));
+        entries.add(new Entry("clickgui","updates.check",null,"更新 检查 更新推送 新版本 GitHub Release update check version"));
+        entries.add(new Entry("clickgui","updates.check_now",null,"立即检查更新 手动更新 check update now github release"));
         for(String key:List.of("clickgui.title","clickgui.binding","clickgui.style","clickgui.accent","clickgui.background","clickgui.panel","clickgui.text","clickgui.opacity","clickgui.rounding","clickgui.reset"))
             entries.add(new Entry("clickgui",key,null,"ClickGUI 下拉 侧栏 dropdown sidebar 颜色 color 样式 style"+(key.equals("clickgui.binding")?" 快捷键 按键 hotkey keybind":"")));
         for(var rule:config.esp.rules) {

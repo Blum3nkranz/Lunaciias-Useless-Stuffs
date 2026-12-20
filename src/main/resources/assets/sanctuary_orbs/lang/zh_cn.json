@@ -711,5 +711,16 @@
   "experiments.full_auto.no_coins": "全自动已停止：金币不足，无法购买经验瓶",
   "experiments.grand_bottle_max": "Grand 瓶切换泰坦阈值",
   "experiments.grand_bottle_max.titanic": "始终优先泰坦",
-  "experiments.grand_bottle_max.value": "≤ %s 瓶用 Grand"
+  "experiments.grand_bottle_max.value": "≤ %s 瓶用 Grand",
+  "updates.check": "启动时检查更新",
+  "updates.check_now": "立即检查更新",
+  "updates.checking": "§d[LUS] §7正在检查 GitHub 最新版本...",
+  "updates.up_to_date": "§d[LUS] §a当前已是最新版本 (%s)。",
+  "updates.failed": "§d[LUS] §c检查更新失败，请稍后重试或检查网络。",
+  "updates.toast": "LUS 发现新版本 %s，查看聊天栏下载",
+  "updates.available": "§d§lLUS §f发现新版本！ §7(当前 §e%s §7→ 最新 §a%s§7)",
+  "updates.open_release": "§b§l[打开 Release 页面]",
+  "updates.open_release.hover": "点击在浏览器打开 GitHub Release 页面",
+  "updates.download_jar": "§a§l[直接下载对应 JAR]",
+  "updates.download_jar.hover": "点击直接下载适配当前版本与分支的 JAR：%s"
 }
