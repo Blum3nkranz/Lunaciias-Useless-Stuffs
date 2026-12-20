@@ -708,5 +708,8 @@
   "invbuttons.editor.status.import_failed": "剪贴板内容无效！",
   "experiments.buy_bazaar": "允许从 Bazaar 购买经验瓶",
   "experiments.full_auto.buying_xp": "全自动：从 Bazaar 购买经验瓶",
-  "experiments.full_auto.no_coins": "全自动已停止：金币不足，无法购买经验瓶"
+  "experiments.full_auto.no_coins": "全自动已停止：金币不足，无法购买经验瓶",
+  "experiments.grand_bottle_max": "Grand 瓶切换泰坦阈值",
+  "experiments.grand_bottle_max.titanic": "始终优先泰坦",
+  "experiments.grand_bottle_max.value": "≤ %s 瓶用 Grand"
 }

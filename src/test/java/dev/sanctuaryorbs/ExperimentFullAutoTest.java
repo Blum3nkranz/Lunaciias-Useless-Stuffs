@@ -396,4 +396,26 @@ class ExperimentFullAutoTest {
         assertEquals(Action.STOP, d.action());
         assertEquals("experiments.full_auto.unexpected_menu", d.reason());
     }
+
+    @Test void grandBottleMaxThresholdIsConfigurableAndNormalized() {
+        var cfg = new ExperimentConfig();
+        assertEquals(2, cfg.grandBottleMax);
+        cfg.grandBottleMax = -5;
+        cfg.normalize();
+        assertEquals(0, cfg.grandBottleMax);
+        cfg.grandBottleMax = 99;
+        cfg.normalize();
+        assertEquals(20, cfg.grandBottleMax);
+
+        // Gap = 120 (230 -> 350), 1 Grand gains +30 (4 Grands needed)
+        var grand230 = slot(12, "Grand Experience Bottle", "Level When Applied: 260", "Grand Experience Bottle ✔");
+        var titanic230 = slot(14, "Titanic Experience Bottle", "Level When Applied: 430", "Titanic Experience Bottle ✔");
+        assertEquals(14, selectBottle(List.of(grand230, titanic230), 230, 350, false, 2));
+        assertEquals(12, selectBottle(List.of(grand230, titanic230), 230, 350, false, 5));
+
+        // maxGrandBottles = 0 -> always Titanic even for small gap (20 levels)
+        var grand330 = slot(12, "Grand Experience Bottle", "Level When Applied: 360", "Grand Experience Bottle ✔");
+        var titanic330 = slot(14, "Titanic Experience Bottle", "Level When Applied: 530", "Titanic Experience Bottle ✔");
+        assertEquals(14, selectBottle(List.of(grand330, titanic330), 330, 350, false, 0));
+    }
 }

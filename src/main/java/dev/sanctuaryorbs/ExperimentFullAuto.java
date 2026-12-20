@@ -376,7 +376,7 @@ public final class ExperimentFullAuto {
         if (nonEmpty < 3 && now - screenEnteredAt < 1500) {
             return new Decision(Action.WAIT, -1, "experiments.observing");
         }
-        int bottleSlot = selectBottle(slots, playerXpLevel, targetXpLevel, cfg.buyFromBazaar);
+        int bottleSlot = selectBottle(slots, playerXpLevel, targetXpLevel, cfg.buyFromBazaar, cfg.grandBottleMax);
         if (bottleSlot < 0) return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
         SlotInfo chosen = null;
         for (var s : slots) if (s.slot == bottleSlot) { chosen = s; break; }
@@ -412,18 +412,23 @@ public final class ExperimentFullAuto {
      * Picks the best owned experience bottle from Bottles of Enchanting (never buys from Bazaar).
      */
     public static int selectBottle(List<SlotInfo> slots, int currentXp, int neededXp) {
-        return selectBottle(slots, currentXp, neededXp, false);
+        return selectBottle(slots, currentXp, neededXp, false, 2);
+    }
+
+    public static int selectBottle(List<SlotInfo> slots, int currentXp, int neededXp, boolean allowBazaar) {
+        return selectBottle(slots, currentXp, neededXp, allowBazaar, 2);
     }
 
     /**
      * Picks the best experience bottle from Bottles of Enchanting.
-     * - Small gap -> Grand (or owned Normal if Normal alone reaches the target).
-     * - Large gap -> Titanic (falls back to Grand if no Titanic available).
+     * - Small gap (<= maxGrandBottles Grands, or fallback <= maxGrandBottles * 30 levels) -> Grand
+     *   (or owned Normal if Normal alone reaches the target).
+     * - Large gap (or maxGrandBottles == 0) -> Titanic (falls back to Grand if no Titanic available).
      * - Owned bottles are preferred over Bazaar purchases at each tier.
      * - NEVER selects Colossal Experience Bottle.
      * - Skips unaffordable/unavailable Bazaar entries.
      */
-    public static int selectBottle(List<SlotInfo> slots, int currentXp, int neededXp, boolean allowBazaar) {
+    public static int selectBottle(List<SlotInfo> slots, int currentXp, int neededXp, boolean allowBazaar, int maxGrandBottles) {
         SlotInfo ownedNormal = null, ownedGrand = null, ownedTitanic = null;
         SlotInfo bzNormal = null, bzGrand = null, bzTitanic = null;
         for (var s : slots) {
@@ -449,15 +454,18 @@ public final class ExperimentFullAuto {
         int normalAfter = ownedNormal != null ? parseLevelAfter(ownedNormal.lore) : -1;
         if (ownedNormal != null && normalAfter >= neededXp) return ownedNormal.slot;
 
+        int limit = Math.clamp(maxGrandBottles, 0, 20);
         int gap = Math.max(0, neededXp - currentXp);
         SlotInfo refGrand = ownedGrand != null ? ownedGrand : (allowBazaar ? bzGrand : null);
         int grandAfter = refGrand != null ? parseLevelAfter(refGrand.lore) : -1;
         boolean smallGap;
-        if (refGrand != null && grandAfter > currentXp) {
+        if (limit == 0) {
+            smallGap = false;
+        } else if (refGrand != null && grandAfter > currentXp) {
             int grandGain = grandAfter - currentXp;
-            smallGap = grandAfter >= neededXp || gap <= grandGain * 2;
+            smallGap = grandAfter >= neededXp || gap <= (long) grandGain * limit;
         } else {
-            smallGap = gap <= 60;
+            smallGap = gap <= limit * 30;
         }
 
         if (smallGap) {
