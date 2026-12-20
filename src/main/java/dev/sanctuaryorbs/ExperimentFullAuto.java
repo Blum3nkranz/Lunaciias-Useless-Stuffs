@@ -25,6 +25,7 @@ public final class ExperimentFullAuto {
         EXPERIMENT_OVER,
         SUPERPAIRS_REWARDS,
         BOTTLES_OF_ENCHANTING,
+        BAZAAR_CONFIRM,
         ACTIVE_GAME,
         OTHER
     }
@@ -41,11 +42,13 @@ public final class ExperimentFullAuto {
     private boolean active;
     private boolean waitingForReopen;
     private boolean waitingForClaim;
+    private boolean waitingForTransition;
     private boolean pendingClick;
     private boolean pendingBottle;
     private int targetXpLevel;
     private int renewalsUsed;
     private int reopenAttempts;
+    private int bazaarAttempts;
     private int lastMenuId = -1;
     private int lastStateId = -1;
     private int lastSnapshotHash;
@@ -53,6 +56,7 @@ public final class ExperimentFullAuto {
     private long lastClickAt;
     private long screenEnteredAt;
     private long reopenReadyAt;
+    private long transitionUntil;
     private long superpairsZeroSince;
     private MenuKind lastMenuKind = MenuKind.OTHER;
     private Vec3 anchorPos;
@@ -74,9 +78,15 @@ public final class ExperimentFullAuto {
         if (lower.contains("chronomatron") && lower.contains("stakes")) return MenuKind.CHRONOMATRON_STAKES;
         if (lower.contains("ultrasequencer") && lower.contains("stakes")) return MenuKind.ULTRASEQUENCER_STAKES;
         if (lower.contains("superpairs") && lower.contains("stakes")) return MenuKind.SUPERPAIRS_STAKES;
-        if (lower.equals("experiment over")) return MenuKind.EXPERIMENT_OVER;
-        if (lower.equals("superpairs rewards")) return MenuKind.SUPERPAIRS_REWARDS;
+        if (lower.equals("experiment over") || lower.startsWith("experiment over")
+            || (lower.endsWith(" over") && (lower.contains("chronomatron") || lower.contains("ultrasequencer") || lower.contains("superpairs")))) {
+            return MenuKind.EXPERIMENT_OVER;
+        }
+        if (lower.equals("superpairs rewards") || lower.startsWith("superpairs rewards")) return MenuKind.SUPERPAIRS_REWARDS;
         if (lower.equals("bottles of enchanting")) return MenuKind.BOTTLES_OF_ENCHANTING;
+        if (lower.contains("instant buy") || lower.contains("buy missing") || lower.equals("confirm") || lower.startsWith("confirm ")) {
+            return MenuKind.BAZAAR_CONFIRM;
+        }
         if (lower.startsWith("chronomatron (") || lower.startsWith("ultrasequencer (") || lower.startsWith("superpairs (")) {
             return MenuKind.ACTIVE_GAME;
         }
@@ -97,10 +107,13 @@ public final class ExperimentFullAuto {
         active = false;
         waitingForReopen = false;
         waitingForClaim = false;
+        waitingForTransition = false;
         pendingClick = false;
         pendingBottle = false;
         targetXpLevel = 0;
         reopenAttempts = 0;
+        bazaarAttempts = 0;
+        transitionUntil = 0;
         superpairsZeroSince = 0;
         lastMenuId = -1;
         lastStateId = -1;
@@ -117,11 +130,13 @@ public final class ExperimentFullAuto {
         active = false;
         waitingForReopen = false;
         waitingForClaim = false;
+        waitingForTransition = false;
         pendingClick = false;
         pendingBottle = false;
         targetXpLevel = 0;
         renewalsUsed = 0;
         reopenAttempts = 0;
+        bazaarAttempts = 0;
         lastMenuId = -1;
         lastStateId = -1;
         lastSnapshotHash = 0;
@@ -129,6 +144,7 @@ public final class ExperimentFullAuto {
         lastClickAt = 0;
         screenEnteredAt = 0;
         reopenReadyAt = 0;
+        transitionUntil = 0;
         superpairsZeroSince = 0;
         lastMenuKind = MenuKind.OTHER;
         anchorPos = null;
@@ -139,11 +155,51 @@ public final class ExperimentFullAuto {
         if (!active) return;
         waitingForClaim = true;
         waitingForReopen = false;
+        waitingForTransition = false;
         pendingClick = false;
         pendingBottle = false;
+        transitionUntil = 0;
         superpairsZeroSince = 0;
-        reopenReadyAt = now + Math.max(1500, menuDelay);
+        reopenReadyAt = now + Math.max(2500, menuDelay);
         statusKey = "experiments.full_auto.claiming";
+    }
+
+    void setLastMenuForTest(MenuKind kind, int menuId, long now) {
+        lastMenuKind = kind;
+        lastMenuId = menuId;
+        screenEnteredAt = now;
+    }
+
+    boolean handleNoScreen(long now, int menuDelay) {
+        if (lastMenuKind == MenuKind.ACTIVE_GAME && !waitingForClaim && !waitingForReopen) {
+            expectClaimScreen(now, menuDelay);
+        } else if (pendingClick && !waitingForClaim && !waitingForReopen) {
+            waitingForTransition = true;
+            transitionUntil = now + 2000;
+        }
+        lastMenuKind = MenuKind.OTHER;
+        lastMenuId = -1;
+        pendingClick = false;
+        pendingBottle = false;
+        if (waitingForTransition) {
+            if (now >= transitionUntil) {
+                stop("experiments.full_auto.timeout", true);
+            }
+            return false;
+        }
+        if (waitingForClaim && !waitingForReopen) {
+            if (now >= reopenReadyAt) {
+                waitingForClaim = false;
+                waitingForReopen = true;
+                reopenReadyAt = now;
+            }
+            return false;
+        }
+        if (!waitingForReopen) {
+            stop("experiments.manual_pause", true);
+            return false;
+        }
+        return true;
     }
 
     void resetForTest(long now) {
@@ -163,6 +219,7 @@ public final class ExperimentFullAuto {
             case SUPERPAIRS_STAKES -> decideStakes(slots, cfg.superpairsTier.itemName, cfg.superpairsTier.xpCost, playerXpLevel, cfg, now, true);
             case EXPERIMENT_OVER, SUPERPAIRS_REWARDS -> decideClaim(slots, now);
             case BOTTLES_OF_ENCHANTING -> decideBottles(slots, playerXpLevel, cfg, now);
+            case BAZAAR_CONFIRM -> decideBazaarConfirm(slots, cfg, now);
             case ACTIVE_GAME -> new Decision(Action.WAIT, -1, "experiments.full_auto.playing");
             case OTHER -> new Decision(Action.STOP, -1, "experiments.full_auto.unexpected_menu");
         };
@@ -269,11 +326,37 @@ public final class ExperimentFullAuto {
         return new Decision(Action.STOP, -1, "experiments.full_auto.tier_locked");
     }
 
+    private static boolean isExcludedClaimSlot(SlotInfo s) {
+        if (s.name.isEmpty()) return true;
+        String lower = s.name.toLowerCase(Locale.ROOT);
+        return lower.equals("decline") || lower.startsWith("decline")
+            || lower.equals("cancel") || lower.startsWith("cancel")
+            || lower.equals("close") || lower.startsWith("close")
+            || lower.equals("go back") || lower.startsWith("go back");
+    }
+
     private Decision decideClaim(List<SlotInfo> slots, long now) {
         for (var s : slots) {
-            if (s.name.equalsIgnoreCase("Decline")) continue;
-            if (loreContains(s.lore, "click to claim")) {
+            if (isExcludedClaimSlot(s)) continue;
+            if (loreContains(s.lore, "click to claim") || loreContains(s.lore, "click to collect")) {
                 return new Decision(Action.CLICK, s.slot, "experiments.full_auto.claiming");
+            }
+        }
+        for (var s : slots) {
+            if (isExcludedClaimSlot(s)) continue;
+            if (s.name.toLowerCase(Locale.ROOT).contains("claim") && loreContains(s.lore, "click")) {
+                return new Decision(Action.CLICK, s.slot, "experiments.full_auto.claiming");
+            }
+        }
+        if (now - screenEnteredAt >= 300) {
+            for (var s : slots) {
+                if (isExcludedClaimSlot(s)) continue;
+                boolean rewardLore = loreContains(s.lore, "rewards:")
+                    || loreContains(s.lore, "enchanting exp")
+                    || loreContains(s.lore, "superpairs clicks");
+                if (rewardLore && loreContains(s.lore, "click")) {
+                    return new Decision(Action.CLICK, s.slot, "experiments.full_auto.claiming");
+                }
             }
         }
         if (now - screenEnteredAt < 1500) return new Decision(Action.WAIT, -1, "experiments.observing");
@@ -293,38 +376,84 @@ public final class ExperimentFullAuto {
         if (nonEmpty < 3 && now - screenEnteredAt < 1500) {
             return new Decision(Action.WAIT, -1, "experiments.observing");
         }
-        int bottleSlot = selectBottle(slots, playerXpLevel, targetXpLevel);
+        int bottleSlot = selectBottle(slots, playerXpLevel, targetXpLevel, cfg.buyFromBazaar);
         if (bottleSlot < 0) return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
-        return new Decision(Action.CLICK, bottleSlot, "experiments.full_auto.consuming_xp");
+        SlotInfo chosen = null;
+        for (var s : slots) if (s.slot == bottleSlot) { chosen = s; break; }
+        boolean buying = chosen != null && !isBottleOwned(chosen);
+        if (buying && bazaarAttempts >= 10) return new Decision(Action.STOP, -1, "experiments.full_auto.no_coins");
+        return new Decision(Action.CLICK, bottleSlot, buying ? "experiments.full_auto.buying_xp" : "experiments.full_auto.consuming_xp");
+    }
+
+    private Decision decideBazaarConfirm(List<SlotInfo> slots, ExperimentConfig cfg, long now) {
+        if (!cfg.refillXp || !cfg.buyFromBazaar || targetXpLevel <= 0) {
+            return new Decision(Action.STOP, -1, "experiments.full_auto.unexpected_menu");
+        }
+        if (bazaarAttempts >= 10) return new Decision(Action.STOP, -1, "experiments.full_auto.no_coins");
+        for (var s : slots) {
+            if (isExcludedClaimSlot(s)) continue;
+            if (isBottleUnaffordable(s)) {
+                return new Decision(Action.STOP, -1, "experiments.full_auto.no_coins");
+            }
+        }
+        for (var s : slots) {
+            if (isExcludedClaimSlot(s)) continue;
+            String lower = s.name.toLowerCase(Locale.ROOT);
+            if (lower.contains("colossal")) continue;
+            if ((lower.contains("confirm") || lower.contains("buy") || lower.contains("instant buy")) && loreContains(s.lore, "click")) {
+                return new Decision(Action.CLICK, s.slot, "experiments.full_auto.buying_xp");
+            }
+        }
+        if (now - screenEnteredAt < 1500) return new Decision(Action.WAIT, -1, "experiments.observing");
+        return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
     }
 
     /**
-     * Picks the best owned experience bottle from Bottles of Enchanting.
-     * - Small gap -> Grand (or Normal if Normal alone reaches the target).
-     * - Large gap -> Titanic (falls back to Grand if no Titanic owned).
-     * - NEVER selects Colossal Experience Bottle.
-     * - NEVER selects Bazaar-buy ("missing some of the cost" / "✖" / "Click to buy").
+     * Picks the best owned experience bottle from Bottles of Enchanting (never buys from Bazaar).
      */
     public static int selectBottle(List<SlotInfo> slots, int currentXp, int neededXp) {
-        SlotInfo normal = null, grand = null, titanic = null;
+        return selectBottle(slots, currentXp, neededXp, false);
+    }
+
+    /**
+     * Picks the best experience bottle from Bottles of Enchanting.
+     * - Small gap -> Grand (or owned Normal if Normal alone reaches the target).
+     * - Large gap -> Titanic (falls back to Grand if no Titanic available).
+     * - Owned bottles are preferred over Bazaar purchases at each tier.
+     * - NEVER selects Colossal Experience Bottle.
+     * - Skips unaffordable/unavailable Bazaar entries.
+     */
+    public static int selectBottle(List<SlotInfo> slots, int currentXp, int neededXp, boolean allowBazaar) {
+        SlotInfo ownedNormal = null, ownedGrand = null, ownedTitanic = null;
+        SlotInfo bzNormal = null, bzGrand = null, bzTitanic = null;
         for (var s : slots) {
             String lower = s.name.toLowerCase(Locale.ROOT);
             if (!lower.contains("experience bottle")) continue;
             if (lower.contains("colossal")) continue;
-            if (!isBottleOwned(s)) continue;
-            if (lower.contains("titanic")) titanic = s;
-            else if (lower.contains("grand")) grand = s;
-            else if (lower.equals("experience bottle")) normal = s;
+            if (isBottleUnaffordable(s)) continue;
+            boolean owned = isBottleOwned(s);
+            if (!owned && !allowBazaar) continue;
+            if (lower.contains("titanic")) {
+                if (owned) ownedTitanic = s; else bzTitanic = s;
+            } else if (lower.contains("grand")) {
+                if (owned) ownedGrand = s; else bzGrand = s;
+            } else if (lower.equals("experience bottle")) {
+                if (owned) ownedNormal = s; else bzNormal = s;
+            }
         }
-        if (normal == null && grand == null && titanic == null) return -1;
+        if (ownedNormal == null && ownedGrand == null && ownedTitanic == null
+            && bzNormal == null && bzGrand == null && bzTitanic == null) {
+            return -1;
+        }
 
-        int normalAfter = normal != null ? parseLevelAfter(normal.lore) : -1;
-        if (normal != null && normalAfter >= neededXp) return normal.slot;
+        int normalAfter = ownedNormal != null ? parseLevelAfter(ownedNormal.lore) : -1;
+        if (ownedNormal != null && normalAfter >= neededXp) return ownedNormal.slot;
 
         int gap = Math.max(0, neededXp - currentXp);
-        int grandAfter = grand != null ? parseLevelAfter(grand.lore) : -1;
+        SlotInfo refGrand = ownedGrand != null ? ownedGrand : (allowBazaar ? bzGrand : null);
+        int grandAfter = refGrand != null ? parseLevelAfter(refGrand.lore) : -1;
         boolean smallGap;
-        if (grand != null && grandAfter > currentXp) {
+        if (refGrand != null && grandAfter > currentXp) {
             int grandGain = grandAfter - currentXp;
             smallGap = grandAfter >= neededXp || gap <= grandGain * 2;
         } else {
@@ -332,14 +461,34 @@ public final class ExperimentFullAuto {
         }
 
         if (smallGap) {
-            if (grand != null) return grand.slot;
-            if (titanic != null) return titanic.slot;
-            return normal.slot;
+            if (ownedGrand != null) return ownedGrand.slot;
+            if (allowBazaar && bzGrand != null) return bzGrand.slot;
+            if (ownedTitanic != null) return ownedTitanic.slot;
+            if (allowBazaar && bzTitanic != null) return bzTitanic.slot;
+            if (ownedNormal != null) return ownedNormal.slot;
+            if (allowBazaar && bzNormal != null) return bzNormal.slot;
         } else {
-            if (titanic != null) return titanic.slot;
-            if (grand != null) return grand.slot;
-            return normal.slot;
+            if (ownedTitanic != null) return ownedTitanic.slot;
+            if (allowBazaar && bzTitanic != null) return bzTitanic.slot;
+            if (ownedGrand != null) return ownedGrand.slot;
+            if (allowBazaar && bzGrand != null) return bzGrand.slot;
+            if (ownedNormal != null) return ownedNormal.slot;
+            if (allowBazaar && bzNormal != null) return bzNormal.slot;
         }
+        return -1;
+    }
+
+    static boolean isBottleUnaffordable(SlotInfo s) {
+        for (String line : s.lore) {
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (lower.contains("not enough coins") || lower.contains("cannot afford")
+                || lower.contains("don't have enough coins") || lower.contains("ironman")
+                || lower.contains("bazaar is currently disabled") || lower.contains("no offers")
+                || lower.contains("no sellers")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean isBottleOwned(SlotInfo s) {
@@ -405,7 +554,7 @@ public final class ExperimentFullAuto {
     public boolean tick(Minecraft mc, SuperpairsHandler pairs, SequenceExperiment sequence, String activeType, java.util.function.Consumer<Runnable> withSending) {
         var c = OrbHudClient.config.experiments;
         if (!active) return false;
-        if (!c.enabled || !c.fullAuto || mc.player == null || mc.level == null || !mc.player.isAlive() || !(OrbHudClient.onSkyblock() || ExperimentSimulator.isActiveClient(mc))) {
+        if (!c.enabled || !c.fullAuto || mc.player == null || mc.level == null || !mc.player.isAlive() || !OrbHudClient.onSkyblock()) {
             stop("experiments.full_auto.stopped", false);
             return false;
         }
@@ -413,22 +562,7 @@ public final class ExperimentFullAuto {
         boolean focused = mc.isWindowActive() && mc.gui.overlay() == null;
 
         if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)) {
-            lastMenuKind = MenuKind.OTHER;
-            lastMenuId = -1;
-            pendingClick = false;
-            pendingBottle = false;
-            if (waitingForClaim && !waitingForReopen) {
-                if (now >= reopenReadyAt) {
-                    waitingForClaim = false;
-                    waitingForReopen = true;
-                    reopenReadyAt = now;
-                }
-                return false;
-            }
-            if (!waitingForReopen) {
-                stop("experiments.manual_pause", true);
-                return false;
-            }
+            if (!handleNoScreen(now, c.menuDelay)) return false;
             if (anchorPos != null && mc.player.position().distanceTo(anchorPos) > 2.5) {
                 stop("experiments.full_auto.moved", true);
                 return false;
@@ -464,6 +598,8 @@ public final class ExperimentFullAuto {
             lastMenuKind = kind;
             lastMenuId = menu.containerId;
             screenEnteredAt = now;
+            waitingForTransition = false;
+            transitionUntil = 0;
             pendingClick = false;
             pendingBottle = false;
             lastStateId = menu.getStateId();
@@ -472,6 +608,7 @@ public final class ExperimentFullAuto {
                 waitingForReopen = false;
                 waitingForClaim = false;
                 reopenAttempts = 0;
+                bazaarAttempts = 0;
             } else if (kind == MenuKind.EXPERIMENT_OVER || kind == MenuKind.SUPERPAIRS_REWARDS) {
                 waitingForClaim = false;
                 waitingForReopen = false;
@@ -516,6 +653,7 @@ public final class ExperimentFullAuto {
         var slots = snapshot(menu);
         int snapshotHash = slots.hashCode();
         int xpLevel = mc.player.experienceLevel;
+        if (lastXpLevel >= 0 && xpLevel > lastXpLevel) bazaarAttempts = 0;
 
         if (pendingClick) {
             boolean changed = menu.getStateId() != lastStateId || snapshotHash != lastSnapshotHash || xpLevel != lastXpLevel;
@@ -552,12 +690,14 @@ public final class ExperimentFullAuto {
             case CLICK -> {
                 if (mc.gameMode == null || decision.slot < 0 || decision.slot >= menu.getRowCount() * 9) return true;
                 if (decision.reason.equals("experiments.full_auto.renewing")) renewalsUsed++;
+                boolean buyingXp = decision.reason.equals("experiments.full_auto.buying_xp");
+                if (buyingXp) bazaarAttempts++;
                 if (decision.reason.equals("experiments.full_auto.claiming")) {
                     waitingForReopen = true;
                     reopenReadyAt = now + c.menuDelay;
                 }
                 pendingClick = true;
-                pendingBottle = kind == MenuKind.BOTTLES_OF_ENCHANTING && decision.reason.equals("experiments.full_auto.consuming_xp");
+                pendingBottle = buyingXp || (kind == MenuKind.BOTTLES_OF_ENCHANTING && decision.reason.equals("experiments.full_auto.consuming_xp"));
                 lastClickAt = now;
                 lastStateId = menu.getStateId();
                 lastSnapshotHash = snapshotHash;

@@ -48,7 +48,7 @@ public final class OrbHudClient implements ClientModInitializer {
             GLFW.GLFW_KEY_RIGHT_SHIFT,category));
         var greenhouseKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.greenhouse",com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),category));
         EspShortcut.init(category);
-        AdventureFeatures.init(category);ContainerFeatures.init(category);ExperimentSimulator.init();
+        AdventureFeatures.init(category);ContainerFeatures.init(category);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{EquipmentPetCache.flush();StorageOverlay.screenClosed();ChatHistory.shutdown();LocalWrites.await();});
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
             ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->{if(!(s instanceof HudEditorScreen))NotificationHud.render(graphics);}));
@@ -136,27 +136,6 @@ public final class OrbHudClient implements ClientModInitializer {
                 .then(literal("edit").executes(ctx->{openPage="invbuttons_edit";return 1;}))
                 .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                     .suggests(profileSuggest).executes(loadProfileCmd))))
-            .then(literal("expsim").executes(ctx->{ExperimentSimulator.openFromClient(Minecraft.getInstance());return 1;})
-                .then(literal("on").executes(ctx->{ExperimentSimulator.setHookFromClient(Minecraft.getInstance(),true);return 1;}))
-                .then(literal("off").executes(ctx->{ExperimentSimulator.setHookFromClient(Minecraft.getInstance(),false);return 1;}))
-                .then(literal("reset").executes(ctx->{ExperimentSimulator.resetFromClient(Minecraft.getInstance());return 1;}))
-                .then(literal("status").executes(ctx->{ExperimentSimulator.statusFromClient(Minecraft.getInstance());return 1;}))
-                .then(literal("xp").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("level",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .executes(ctx->{ExperimentSimulator.setXpFromClient(Minecraft.getInstance(),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"level"));return 1;})))
-                .then(literal("bits").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("amount",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,1000000))
-                    .executes(ctx->{ExperimentSimulator.setBitsFromClient(Minecraft.getInstance(),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"amount"));return 1;})))
-                .then(literal("renew").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("used",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,3))
-                    .executes(ctx->{ExperimentSimulator.setRenewalsFromClient(Minecraft.getInstance(),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"used"));return 1;})))
-                .then(literal("bottles")
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("normal",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("grand",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("titanic",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("colossal",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                        .executes(ctx->{ExperimentSimulator.setBottlesFromClient(Minecraft.getInstance(),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"normal"),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"grand"),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"titanic"),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"colossal"));return 1;})))))))
             .then(literal("reload").executes(ctx -> { 
 // #if CHEAT
 ManualLeap.cancel();
@@ -169,27 +148,6 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
                 return 1;
             })));
             dispatcher.register(literal("orbhud").executes(ctx->{openPage="settings";return 1;}).redirect(command));
-            dispatcher.register(literal("expsim").executes(ctx->{ExperimentSimulator.openFromClient(Minecraft.getInstance());return 1;})
-                .then(literal("on").executes(ctx->{ExperimentSimulator.setHookFromClient(Minecraft.getInstance(),true);return 1;}))
-                .then(literal("off").executes(ctx->{ExperimentSimulator.setHookFromClient(Minecraft.getInstance(),false);return 1;}))
-                .then(literal("reset").executes(ctx->{ExperimentSimulator.resetFromClient(Minecraft.getInstance());return 1;}))
-                .then(literal("status").executes(ctx->{ExperimentSimulator.statusFromClient(Minecraft.getInstance());return 1;}))
-                .then(literal("xp").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("level",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .executes(ctx->{ExperimentSimulator.setXpFromClient(Minecraft.getInstance(),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"level"));return 1;})))
-                .then(literal("bits").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("amount",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,1000000))
-                    .executes(ctx->{ExperimentSimulator.setBitsFromClient(Minecraft.getInstance(),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"amount"));return 1;})))
-                .then(literal("renew").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("used",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,3))
-                    .executes(ctx->{ExperimentSimulator.setRenewalsFromClient(Minecraft.getInstance(),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"used"));return 1;})))
-                .then(literal("bottles")
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("normal",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("grand",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("titanic",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                    .then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("colossal",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,10000))
-                        .executes(ctx->{ExperimentSimulator.setBottlesFromClient(Minecraft.getInstance(),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"normal"),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"grand"),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"titanic"),
-                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"colossal"));return 1;})))))));
             if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("inventorybuttons")) {
                 for (String alias : new String[]{"invbuttons", "inventorybuttons"}) {
                     String prefix = "/" + alias;
@@ -213,7 +171,7 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
 // #if CHEAT
 ManualLeap.reset();
 // #endif
-if(disconnected){EquipmentPetCache.disconnected();ExperimentSimulator.onClientDisconnect();}else EquipmentPetCache.joined(Minecraft.getInstance());
+if(disconnected)EquipmentPetCache.disconnected();else EquipmentPetCache.joined(Minecraft.getInstance());
 NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; OrbRenderer.reset(); CustomEsp.reset(); }
     public static boolean active() {
         var mc = Minecraft.getInstance();

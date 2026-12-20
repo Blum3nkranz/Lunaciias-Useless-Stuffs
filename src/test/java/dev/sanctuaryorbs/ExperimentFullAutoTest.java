@@ -196,15 +196,22 @@ class ExperimentFullAutoTest {
         assertEquals(41, d.slot());
         assertEquals(350, fa.targetXpLevel());
 
-        // Inside Bottles menu with no owned bottles -> STOP
+        // Inside Bottles menu with no owned bottles: buys from Bazaar when allowed, stops when disabled
         var emptyBottles = List.of(
             slot(12, "Grand Experience Bottle", "Cost", "Grand Experience Bottle ✖", "Click to buy now!"),
             slot(15, "Colossal Experience Bottle", "Cost", "Colossal Experience Bottle ✔"),
             slot(30, "Go Back")
         );
         d = fa.decide(MenuKind.BOTTLES_OF_ENCHANTING, emptyBottles, 100, cfg, 400);
+        assertEquals(Action.CLICK, d.action());
+        assertEquals(12, d.slot());
+        assertEquals("experiments.full_auto.buying_xp", d.reason());
+
+        cfg.buyFromBazaar = false;
+        d = fa.decide(MenuKind.BOTTLES_OF_ENCHANTING, emptyBottles, 100, cfg, 450);
         assertEquals(Action.STOP, d.action());
         assertEquals("experiments.full_auto.no_bottles", d.reason());
+        cfg.buyFromBazaar = true;
 
         // Once XP reaches target -> Go Back
         d = fa.decide(MenuKind.BOTTLES_OF_ENCHANTING, emptyBottles, 355, cfg, 600);
@@ -241,34 +248,152 @@ class ExperimentFullAutoTest {
         assertEquals(ExperimentConfig.SuperpairsTier.METAPHYSICAL, cfg.superpairsTier);
     }
 
-    @Test void fullAutoWorksWithSimulatorBottleTooltips() {
-        var state = new ExperimentSimState();
-        int[] slots = {10, 12, 14, 16};
-        var types = ExperimentSimState.BottleType.values();
-        java.util.function.IntFunction<List<SlotInfo>> build = xp -> {
-            var list = new java.util.ArrayList<SlotInfo>();
-            for (int i = 0; i < types.length; i++) {
-                var t = types[i];
-                int stock = state.bottleStock(t);
-                int after = state.levelAfterBottle(xp, t);
-                var lore = stock > 0
-                    ? List.of("Level when applied: " + after, "Owned: " + stock, "", "Click to consume!")
-                    : List.of("Level when applied: " + after, "Owned: 0", "", "✖ Missing some of the cost!", "Click to buy from Bazaar!");
-                list.add(new SlotInfo(slots[i], t.itemName, lore));
-            }
-            return list;
-        };
+    @Test void classifyTitleAcceptsExperimentOverAndRewardsVariants() {
+        assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("Experiment Over"));
+        assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("§cExperiment Over!"));
+        assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("Chronomatron Over"));
+        assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("Ultrasequencer Over"));
+        assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("Superpairs Over"));
+        assertEquals(MenuKind.SUPERPAIRS_REWARDS, classifyTitle("Superpairs Rewards"));
+        assertEquals(MenuKind.SUPERPAIRS_REWARDS, classifyTitle("Superpairs Rewards!"));
+    }
 
-        // Small gap (310 -> 350): picks Grand (slot 12)
-        assertEquals(12, selectBottle(build.apply(310), 310, 350));
-        // Large gap (50 -> 350): picks Titanic (slot 14)
-        assertEquals(14, selectBottle(build.apply(50), 50, 350));
-        // Out of Titanic -> falls back to Grand (slot 12), never Colossal (slot 16)
-        state.titanicBottles = 0;
-        assertEquals(12, selectBottle(build.apply(50), 50, 350));
-        // Out of Normal/Grand/Titanic -> -1 even with Colossal owned
-        state.normalBottles = 0;
-        state.grandBottles = 0;
-        assertEquals(-1, selectBottle(build.apply(50), 50, 350));
+    @Test void decideClaimMatchesClaimCollectAndSummarySlotsWhileExcludingDeclineCloseBack() {
+        var cfg = new ExperimentConfig();
+        cfg.fullAuto = true;
+        var fa = new ExperimentFullAuto();
+        fa.resetForTest(0);
+
+        // Pass 1: "Click to collect!"
+        var collectSlots = List.of(
+            slot(11, "Decline", "Click to claim!"),
+            slot(12, "Close", "Click to collect!"),
+            slot(13, "Go Back", "Click to claim!"),
+            slot(14, "Reward Chest", "Click to collect!")
+        );
+        var d = fa.decide(MenuKind.EXPERIMENT_OVER, collectSlots, 200, cfg, 100);
+        assertEquals(Action.CLICK, d.action());
+        assertEquals(14, d.slot());
+
+        // Pass 2: name contains "claim" + lore contains "click"
+        var claimNameSlots = List.of(
+            slot(11, "Decline", "Click to decline"),
+            slot(13, "Claim Rewards", "Click to receive your rewards")
+        );
+        d = fa.decide(MenuKind.EXPERIMENT_OVER, claimNameSlots, 200, cfg, 100);
+        assertEquals(Action.CLICK, d.action());
+        assertEquals(13, d.slot());
+
+        // Pass 3: Hypixel reward summary slot after 300ms
+        var summarySlots = List.of(
+            slot(13, "Chronomatron", "Rewards:", "+54,000 Enchanting Exp", "+3 Superpairs clicks", "Click to close!"),
+            slot(15, "Close", "Click to close!")
+        );
+        d = fa.decide(MenuKind.EXPERIMENT_OVER, summarySlots, 200, cfg, 100);
+        assertEquals(Action.WAIT, d.action());
+        d = fa.decide(MenuKind.EXPERIMENT_OVER, summarySlots, 200, cfg, 350);
+        assertEquals(Action.CLICK, d.action());
+        assertEquals(13, d.slot());
+    }
+
+    @Test void closingActiveGameWaitsForClaimScreenInsteadOfManualPause() {
+        var cfg = new ExperimentConfig();
+        cfg.fullAuto = true;
+        var fa = new ExperimentFullAuto();
+        fa.resetForTest(0);
+
+        // Case A: Server closes ACTIVE_GAME directly to null screen
+        fa.setLastMenuForTest(MenuKind.ACTIVE_GAME, 7, 100);
+        assertFalse(fa.handleNoScreen(200, 350));
+        assertTrue(fa.running());
+        assertEquals("experiments.full_auto.claiming", fa.statusKey());
+
+        // Claim screen arrives within 2.5s window and clicks Claim
+        var overSlots = List.of(
+            slot(13, "Claim Rewards", "Click to claim!"),
+            slot(15, "Decline", "Click to decline!")
+        );
+        var d = fa.decide(MenuKind.EXPERIMENT_OVER, overSlots, 200, cfg, 800);
+        assertEquals(Action.CLICK, d.action());
+        assertEquals(13, d.slot());
+
+        // Case B: expectClaimScreen waits up to 2500ms before transitioning to reopen
+        fa.resetForTest(0);
+        fa.expectClaimScreen(100, 350);
+        assertFalse(fa.handleNoScreen(2000, 350));
+        assertTrue(fa.running());
+        assertFalse(fa.handleNoScreen(2600, 350));
+        assertTrue(fa.running());
+        assertTrue(fa.handleNoScreen(2650, 350));
+    }
+
+    @Test void bazaarPurchasesRespectGapRuleAndNeverBuyColossalOrUnaffordable() {
+        var cfg = new ExperimentConfig();
+        assertTrue(cfg.buyFromBazaar);
+
+        var ownedGrand310 = slot(12, "Grand Experience Bottle", "Your Exp Level: 310", "Level When Applied: 340", "Cost", "Grand Experience Bottle ✔");
+        var ownedTitanic310 = slot(14, "Titanic Experience Bottle", "Your Exp Level: 310", "Level When Applied: 500", "Cost", "Titanic Experience Bottle ✔");
+        var bzGrand310 = slot(12, "Grand Experience Bottle", "Your Exp Level: 310", "Level When Applied: 340", "Grand Experience Bottle ✖", "You are missing some of the cost,", "Click to buy now!");
+        var bzTitanic50 = slot(14, "Titanic Experience Bottle", "Your Exp Level: 50", "Level When Applied: 250", "Titanic Experience Bottle ✖", "You are missing some of the cost,", "Click to buy now!");
+        var ownedGrand50 = slot(12, "Grand Experience Bottle", "Your Exp Level: 50", "Level When Applied: 80", "Grand Experience Bottle ✔");
+        var ownedColossal = slot(15, "Colossal Experience Bottle", "Your Exp Level: 0", "Level When Applied: 600", "Colossal Experience Bottle ✔");
+        var bzColossal = slot(15, "Colossal Experience Bottle", "Your Exp Level: 0", "Level When Applied: 600", "Colossal Experience Bottle ✖", "Click to buy now!");
+
+        // Small gap with no owned Grand -> buys Bazaar Grand (not Titanic or Colossal)
+        assertEquals(12, selectBottle(List.of(bzGrand310, ownedTitanic310, bzColossal), 310, 350, true));
+        // Still prefers owned Grand for small gap
+        assertEquals(12, selectBottle(List.of(ownedGrand310, ownedTitanic310, bzColossal), 310, 350, true));
+        // Large gap with no owned Titanic -> buys Bazaar Titanic even if Grand is owned
+        assertEquals(14, selectBottle(List.of(ownedGrand50, bzTitanic50, bzColossal), 50, 350, true));
+        // Still prefers owned Titanic for large gap
+        assertEquals(14, selectBottle(List.of(ownedGrand50, slot(14, "Titanic Experience Bottle", "Level When Applied: 250", "Titanic Experience Bottle ✔"), bzColossal), 50, 350, true));
+        // NEVER buys Colossal even when allowBazaar = true
+        assertEquals(-1, selectBottle(List.of(ownedColossal, bzColossal), 50, 350, true));
+        // Skips Bazaar bottles marked "Not enough coins!"
+        var noCoinsGrand = slot(12, "Grand Experience Bottle", "Grand Experience Bottle ✖", "Not enough coins!", "Click to buy now!");
+        var noCoinsTitanic = slot(14, "Titanic Experience Bottle", "Titanic Experience Bottle ✖", "Not enough coins!", "Click to buy now!");
+        assertEquals(-1, selectBottle(List.of(noCoinsGrand, noCoinsTitanic, bzColossal), 50, 350, true));
+
+        // BAZAAR_CONFIRM handling
+        assertEquals(MenuKind.BAZAAR_CONFIRM, classifyTitle("Confirm Instant Buy"));
+        var fa = new ExperimentFullAuto();
+        fa.resetForTest(0);
+        cfg.fullAuto = true;
+        cfg.refillXp = true;
+        cfg.buyFromBazaar = true;
+        var tableSp = List.of(
+            slot(22, "Superpairs", "Click to play!"),
+            slot(41, "Experience Bottles", "Click to view!")
+        );
+        // Without targetXpLevel -> unexpected_menu
+        var confirmOk = List.of(
+            slot(13, "Confirm", "Click to confirm purchase!"),
+            slot(15, "Cancel", "Click to cancel!")
+        );
+        var d = fa.decide(MenuKind.BAZAAR_CONFIRM, confirmOk, 50, cfg, 100);
+        assertEquals(Action.STOP, d.action());
+        assertEquals("experiments.full_auto.unexpected_menu", d.reason());
+
+        // Set targetXpLevel via low XP on table
+        fa.decide(MenuKind.TABLE_MAIN, tableSp, 50, cfg, 150);
+        assertEquals(350, fa.targetXpLevel());
+
+        // Confirm buy succeeds
+        d = fa.decide(MenuKind.BAZAAR_CONFIRM, confirmOk, 50, cfg, 200);
+        assertEquals(Action.CLICK, d.action());
+        assertEquals(13, d.slot());
+        assertEquals("experiments.full_auto.buying_xp", d.reason());
+
+        // Not enough coins -> stops with no_coins
+        var confirmNoCoins = List.of(slot(13, "Confirm", "Not enough coins!", "Click to confirm!"));
+        d = fa.decide(MenuKind.BAZAAR_CONFIRM, confirmNoCoins, 50, cfg, 250);
+        assertEquals(Action.STOP, d.action());
+        assertEquals("experiments.full_auto.no_coins", d.reason());
+
+        // buyFromBazaar = false -> unexpected_menu
+        cfg.buyFromBazaar = false;
+        d = fa.decide(MenuKind.BAZAAR_CONFIRM, confirmOk, 50, cfg, 300);
+        assertEquals(Action.STOP, d.action());
+        assertEquals("experiments.full_auto.unexpected_menu", d.reason());
     }
 }
