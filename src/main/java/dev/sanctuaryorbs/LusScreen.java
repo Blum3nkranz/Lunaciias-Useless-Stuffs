@@ -509,15 +509,12 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows.add("experiments.tier.ultrasequencer",UiText.of("experiments.tier.ultrasequencer"),List.of(flat(c.ultrasequencerTier.key(),()->{c.ultrasequencerTier=c.ultrasequencerTier.next();refresh();})));
         rows.add("experiments.tier.superpairs",UiText.of("experiments.tier.superpairs"),List.of(flat(c.superpairsTier.key(),()->{c.superpairsTier=c.superpairsTier.next();refresh();})));
         toggle("experiments.refill_xp",()->c.refillXp,()->c.refillXp=!c.refillXp);
+        toggle("experiments.buy_bazaar",()->c.buyFromBazaar,()->c.buyFromBazaar=!c.buyFromBazaar);
         integerSetting("experiments.menu_delay",150,2000,()->c.menuDelay,v->c.menuDelay=v," ms");
         var maxRenew=new Slider(0,3,()->c.maxRenewals,v->c.maxRenewals=(int)Math.round(v),
             v->{int n=(int)Math.round(v);return n<=0?UiText.of("experiments.max_renewals.unlimited").getString():n+"";});
         maxRenew.keyboardStep=1;
         rows.add("experiments.max_renewals",UiText.of("experiments.max_renewals"),List.of(maxRenew));
-        rows.heading("experiments.sim");
-        toggle("experiments.sim.table_hook",ExperimentSimulator::isTableHookEnabled,()->ExperimentSimulator.setTableHookEnabled(!ExperimentSimulator.isTableHookEnabled()));
-        rows.add("experiments.sim.open",null,List.of(flat("experiments.sim.open",()->{minecraft.gui.setScreen(null);ExperimentSimulator.openFromClient(minecraft);})));
-        rows.add("experiments.sim.reset",null,List.of(flat("experiments.sim.reset",()->ExperimentSimulator.resetFromClient(minecraft))));
     }
 // #endif
     private void scoreboard(){

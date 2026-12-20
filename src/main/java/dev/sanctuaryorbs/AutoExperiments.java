@@ -51,7 +51,7 @@ public final class AutoExperiments {
     }
     private static ItemStack item(int slot){return serverItems==null?menu.getSlot(slot).getItem():serverItems[slot];}
     public static void updated(){
-        var mc=Minecraft.getInstance();if(!OrbHudClient.config.experiments.enabled||!recognized()||!(OrbHudClient.onSkyblock()||ExperimentSimulator.isActiveClient(mc)))return;
+        var mc=Minecraft.getInstance();if(!OrbHudClient.config.experiments.enabled||!recognized()||!OrbHudClient.onSkyblock())return;
         var s=(AbstractContainerScreen<?>)mc.gui.screen();String t=type(s.getTitle().getString());
         if(!selected(t)||!(s.getMenu() instanceof ChestMenu chest)||chest.getRowCount()!=6)return;
         if(menu!=s.getMenu()){reset();menu=s.getMenu();type=t;if(!t.equals("Superpairs"))sequence=new SequenceExperiment(t.equals("Chronomatron")?SequenceExperiment.Type.CHRONOMATRON:SequenceExperiment.Type.ULTRASEQUENCER);}
@@ -119,7 +119,7 @@ public final class AutoExperiments {
             if(!autoStarted&&!manualPause&&!board.isEmpty()){pairs.start();autoStarted=pairs.running();}
             slot=pairs.next(now,c.superpairsDelay);
         }
-        else if(sequence!=null){if(c.autoClose&&sequence.readyToClose(c.serumCount,c.maxXp)){mc.player.closeContainer();reset();return;}slot=sequence.next(now);}
+        else if(sequence!=null){if(c.autoClose&&sequence.readyToClose(c.serumCount,c.maxXp)){if(fullAuto.running())fullAuto.expectClaimScreen(now,c.menuDelay);mc.player.closeContainer();reset();return;}slot=sequence.next(now);}
         if(slot<0||dirty||mc.gameMode==null)return;
         sending=true;
         try{

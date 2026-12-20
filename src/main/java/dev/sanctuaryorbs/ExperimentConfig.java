@@ -31,7 +31,7 @@ public final class ExperimentConfig {
     }
 
     public boolean enabled,chronomatron=true,ultrasequencer=true,superpairs=true,autoClose=true,maxXp,pairXp=true;
-    public boolean fullAuto=false,refillXp=true;
+    public boolean fullAuto=false,refillXp=true,buyFromBazaar=true;
     public int clickDelay=200,delayVariety=50,serumCount,superpairsDelay=200,minXp=0,menuDelay=350,maxRenewals=0;
     public ChronomatronTier chronomatronTier=ChronomatronTier.METAPHYSICAL;
     public UltrasequencerTier ultrasequencerTier=UltrasequencerTier.METAPHYSICAL;
