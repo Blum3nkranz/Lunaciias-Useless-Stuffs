@@ -1,6 +1,8 @@
 package dev.sanctuaryorbs;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Additive configuration: old LUS files retain their settings and all new masters are off. */
@@ -59,6 +61,19 @@ public final class AdventureConfig {
                 if(types.get(t.name())==null)types.put(t.name(),new Mark(t.color));
                 var mark=types.get(t.name());if(mark.discovery==null)mark.discovery=new DiscoveryConfig();mark.discovery.normalize();
             }
+        }
+    }
+    public static final class Hoppity {
+        public boolean enabled,tracers,distance=true,alerts=true;
+// #if CHEAT
+        public boolean showPresets;
+// #endif
+        public int color=0xffffaa33;
+        public List<String> customHashes=new ArrayList<>();
+        public Hoppity(){normalize();}
+        public void normalize(){
+            if(customHashes==null)customHashes=new ArrayList<>();
+            customHashes.removeIf(s->s==null||s.isBlank());
         }
     }
 }

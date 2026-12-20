@@ -34,6 +34,7 @@ public final class OrbConfig {
     public AdventureConfig.Hollows hollows=new AdventureConfig.Hollows();
 // #endif
     public AdventureConfig.Corpses corpses=new AdventureConfig.Corpses();
+    public AdventureConfig.Hoppity hoppity=new AdventureConfig.Hoppity();
     public ScreenTweaksConfig screens=new ScreenTweaksConfig();
 // #if CHEAT
     public LeapConfig leap=new LeapConfig();
@@ -75,6 +76,7 @@ public final class OrbConfig {
                     if(config.hollows==null)config.hollows=new AdventureConfig.Hollows();config.hollows.normalize();
 // #endif
                     if(config.corpses==null)config.corpses=new AdventureConfig.Corpses();config.corpses.normalize();
+                    if(config.hoppity==null)config.hoppity=new AdventureConfig.Hoppity();config.hoppity.normalize();
                     if(config.screens==null)config.screens=new ScreenTweaksConfig();
                     config.screens.normalize();
 // #if CHEAT

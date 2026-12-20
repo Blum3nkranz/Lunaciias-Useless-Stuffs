@@ -58,6 +58,7 @@ public final class OrbHudClient implements ClientModInitializer {
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
             if(!overlay)ContainerFeatures.message(message.getString());
+            if(!overlay)HoppityEggs.onMessage(message.getString());
             if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(message.getString());
 // #if CHEAT
             if (!overlay) ManualLeap.chat(message.getString());
@@ -139,6 +140,11 @@ public final class OrbHudClient implements ClientModInitializer {
                 .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                     .suggests(profileSuggest).executes(loadProfileCmd))))
             .then(literal("update").executes(ctx -> { UpdateChecker.checkNow(Minecraft.getInstance()); return 1; }))
+            .then(literal("hoppity")
+                .then(literal("scan").executes(ctx -> { HoppityEggs.scanNearby(Minecraft.getInstance()); return 1; }))
+                .then(literal("clear").executes(ctx -> { HoppityEggs.clearFound(Minecraft.getInstance()); return 1; }))
+                .then(literal("addhash").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("hash", com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .executes(ctx -> { HoppityEggs.addCustomHash(Minecraft.getInstance(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "hash")); return 1; }))))
             .then(literal("reload").executes(ctx -> { 
 // #if CHEAT
 ManualLeap.cancel();

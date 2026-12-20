@@ -25,5 +25,13 @@ final class TargetVisibility {
         }
         return false;
     }
+    static boolean visiblePos(Minecraft mc,Vec3 sample){
+        if(mc.level==null||mc.player==null||mc.gui.screen()!=null||mc.gui.overlay()!=null)return false;
+        var camera=mc.gameRenderer.mainCamera();
+        if(!camera.isInitialized()||camera.entity()==null||camera.entity().level()!=mc.level)return false;
+        var frustum=camera.getCullFrustum();
+        if(frustum==null||!frustum.pointInFrustum(sample.x,sample.y,sample.z))return false;
+        return mc.level.clip(new ClipContext(camera.position(),sample,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,mc.player)).getType()==HitResult.Type.MISS;
+    }
     private TargetVisibility(){}
 }

@@ -19,7 +19,7 @@ public final class WaypointRenderer {
 // #if CHEAT
 marks.addAll(HollowsScanner.waypoints());
 // #endif
-marks.addAll(MineshaftCorpses.waypoints());marks.addAll(FishingHelper.waypoints());
+marks.addAll(MineshaftCorpses.waypoints());marks.addAll(FishingHelper.waypoints());marks.addAll(HoppityEggs.waypoints());
         if(marks.isEmpty())return;
         var start=Vec3.directionFromRotation(camera.xRot,camera.yRot);
         var cameraPos=camera.pos;
