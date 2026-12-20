@@ -21,7 +21,7 @@ public class LusScreen extends Screen {
     private int left,top,panelWidth,panelHeight,side,contentX,contentWidth,navHeight=22;
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.dungeon","dropdown.skyblock","dropdown.visual","dropdown.client");
-    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
+    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","hoppity","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
     private final List<SidebarGroup> sidebarGroups=new ArrayList<>();
     private final Set<GuiEventListener> sidebarButtons=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<String> foldedSidebar=new HashSet<>();
@@ -194,12 +194,13 @@ public class LusScreen extends Screen {
         }
         buildSection(section);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","hoppity","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
 // #endif
 case "corpses"->corpses();
+case "hoppity"->hoppity();
 // #if CHEAT
 case "leap"->leap();
 // #endif
@@ -283,6 +284,21 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
             discoveryOverride(type.key(),()->target.discoveryOverride,()->target.discoveryOverride=!target.discoveryOverride);
             if(target.discoveryOverride)discoverySettings(type.key(),target.discovery);
         }
+    }
+    private void hoppity(){
+        var c=OrbHudClient.config.hoppity;
+        toggle("hoppity.enabled",()->c.enabled,()->{c.enabled=!c.enabled;HoppityEggs.reset();});
+        bindingSetting("hoppity.binding","key.sanctuary_orbs.hoppity");
+        liveStatus("hoppity.status",HoppityEggs::status);
+        colorSetting("hoppity.color",c.color,v->c.color=v);
+        toggle("hoppity.distance",()->c.distance,()->c.distance=!c.distance);
+        toggle("hoppity.alerts",()->c.alerts,()->c.alerts=!c.alerts);
+// #if CHEAT
+        toggle("hoppity.tracers",()->c.tracers,()->c.tracers=!c.tracers);
+        toggle("hoppity.presets",()->c.showPresets,()->c.showPresets=!c.showPresets);
+// #endif
+        rows.add("hoppity.clear",null,List.of(flat("hoppity.clear",()->HoppityEggs.clearFound(minecraft))));
+        rows.add("hoppity.scan",null,List.of(flat("hoppity.scan",()->{minecraft.gui.setScreen(null);HoppityEggs.scanNearby(minecraft);})));
     }
     private void clickGui(){
         var c=OrbHudClient.config.clickGui;
@@ -859,7 +875,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
-    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist").contains(id);}
+    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","hoppity","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist").contains(id);}
     private static int featureReserve(String id){return toggleable(id)?49:27;}
     private String fitLabel(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
     private void clampCategory(CategoryPanel c){c.x=Math.clamp(c.x,4,Math.max(4,width-c.w-4));c.y=Math.clamp(c.y,4,Math.max(4,height-64-c.features.size()*categoryRowHeight()));}
@@ -899,7 +915,7 @@ case "leap"->OrbHudClient.config.leap.enabled;
 default->AdventureFeatures.enabled(id);};}
     private void featureClick(String id){
         if(ContainerFeatures.owns(id)){ContainerFeatures.toggle(id);return;}
-        if(Set.of("fishing","hollows","corpses").contains(id)){AdventureFeatures.toggle(id);return;}
+        if(Set.of("fishing","hollows","corpses","hoppity").contains(id)){AdventureFeatures.toggle(id);return;}
         switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled);case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
 // #if CHEAT
 case "leap"->{OrbHudClient.config.leap.enabled=!OrbHudClient.config.leap.enabled;ManualLeap.cancel();}

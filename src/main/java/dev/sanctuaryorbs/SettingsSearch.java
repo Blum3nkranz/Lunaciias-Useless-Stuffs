@@ -37,6 +37,10 @@ public final class SettingsSearch {
 
 // #endif
         for(String key:List.of("title","enabled","binding","status","tracers","distance","send_coords","coords_channel","local_coords"))entries.add(new Entry("corpses","corpses."+key,null,"矿井 尸体 Mineshaft Frozen Corpse"));
+        for(String key:List.of("title","enabled","binding","status","color","distance","alerts","clear","scan"))entries.add(new Entry("hoppity","hoppity."+key,null,"Hoppity Egg 彩蛋 巧克力蛋 复活节 头颅 skull esp"));
+// #if CHEAT
+        for(String key:List.of("tracers","presets"))entries.add(new Entry("hoppity","hoppity."+key,null,"Hoppity Egg 彩蛋 巧克力蛋 射线 预设 坐标 tracer waypoint"));
+// #endif
         for(var type:CorpseIdentity.values()){
             for(String suffix:List.of("",".enabled",".color",".discovery_override"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()+(suffix.equals(".discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
             if(config.corpses.types.get(type.name()).discoveryOverride)for(String suffix:List.of(".send_coords",".coords_channel",".local_coords"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()));

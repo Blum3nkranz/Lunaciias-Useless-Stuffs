@@ -21,24 +21,25 @@ public final class AdventureFeatures {
 HollowsScanner.init();
 // #endif
 
-        for(String id:new String[]{"fishing","hollows","corpses"})if(BuildEdition.feature(id))keys.put(id,KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs."+id,InputConstants.UNKNOWN.getValue(),category)));
+        for(String id:new String[]{"fishing","hollows","corpses","hoppity"})if(BuildEdition.feature(id))keys.put(id,KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs."+id,InputConstants.UNKNOWN.getValue(),category)));
     }
     public static boolean enabled(String id){return switch(id){case "fishing"->OrbHudClient.config.fishing.enabled;
 // #if CHEAT
 case "hollows"->OrbHudClient.config.hollows.enabled;
 // #endif
-case "corpses"->OrbHudClient.config.corpses.enabled;default->false;};}
+case "corpses"->OrbHudClient.config.corpses.enabled;case "hoppity"->OrbHudClient.config.hoppity.enabled;default->false;};}
     public static void toggle(String id){
         switch(id){case "fishing"->OrbHudClient.config.fishing.enabled=!OrbHudClient.config.fishing.enabled;
 // #if CHEAT
 case "hollows"->OrbHudClient.config.hollows.enabled=!OrbHudClient.config.hollows.enabled;
 // #endif
-case "corpses"->OrbHudClient.config.corpses.enabled=!OrbHudClient.config.corpses.enabled;default->{return;}}
+case "corpses"->OrbHudClient.config.corpses.enabled=!OrbHudClient.config.corpses.enabled;case "hoppity"->OrbHudClient.config.hoppity.enabled=!OrbHudClient.config.hoppity.enabled;default->{return;}}
         if(id.equals("fishing"))FishingHelper.reset();
 // #if CHEAT
         if(id.equals("hollows"))HollowsScanner.reset();
 // #endif
         if(id.equals("corpses"))MineshaftCorpses.reset();
+        if(id.equals("hoppity"))HoppityEggs.reset();
         OrbHudClient.config.save();NotificationHud.show(id+".title",enabled(id));
     }
     public static void tick(Minecraft mc){
@@ -54,12 +55,14 @@ case "corpses"->OrbHudClient.config.corpses.enabled=!OrbHudClient.config.corpses
 HollowsScanner.tick(mc);
 // #endif
 MineshaftCorpses.tick(mc);
+HoppityEggs.tick(mc);
     }
     public static void cancel(){FishingHelper.reset();
 // #if CHEAT
 HollowsScanner.reset();
 // #endif
-MineshaftCorpses.reset();}
+MineshaftCorpses.reset();
+HoppityEggs.reset();}
     public static void disconnect(){cancel();AdventureLocation.clear();level=null;generation=-1;}
     public static String itemId(ItemStack item){return item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getStringOr("id","");}
     public static String clean(String text){return SkyblockContext.stripFormatting(text);}
