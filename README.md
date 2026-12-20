@@ -1,5 +1,6 @@
 # Lunaciia's Useless Stuffs
 
+注意此项目是纯正的AI SLOP，谨慎使用！
 | 功能 | Cheat | Legit |
 |---|---|---|
 | 更好的血条 / Better Health Bar | 支持 | 支持 |
