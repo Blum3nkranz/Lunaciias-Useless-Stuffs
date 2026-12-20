@@ -508,8 +508,13 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows.add("experiments.tier.chronomatron",UiText.of("experiments.tier.chronomatron"),List.of(flat(c.chronomatronTier.key(),()->{c.chronomatronTier=c.chronomatronTier.next();refresh();})));
         rows.add("experiments.tier.ultrasequencer",UiText.of("experiments.tier.ultrasequencer"),List.of(flat(c.ultrasequencerTier.key(),()->{c.ultrasequencerTier=c.ultrasequencerTier.next();refresh();})));
         rows.add("experiments.tier.superpairs",UiText.of("experiments.tier.superpairs"),List.of(flat(c.superpairsTier.key(),()->{c.superpairsTier=c.superpairsTier.next();refresh();})));
-        toggle("experiments.refill_xp",()->c.refillXp,()->c.refillXp=!c.refillXp);
+        toggle("experiments.refill_xp",()->c.refillXp,()->{c.refillXp=!c.refillXp;refresh();});
         toggle("experiments.buy_bazaar",()->c.buyFromBazaar,()->c.buyFromBazaar=!c.buyFromBazaar);
+        var grandMax=new Slider(0,20,()->c.grandBottleMax,v->c.grandBottleMax=(int)Math.round(v),
+            v->{int n=(int)Math.round(v);return n<=0?UiText.of("experiments.grand_bottle_max.titanic").getString():UiText.of("experiments.grand_bottle_max.value",n).getString();});
+        grandMax.keyboardStep=1;
+        grandMax.active=c.refillXp;
+        rows.add("experiments.grand_bottle_max",UiText.of("experiments.grand_bottle_max"),List.of(grandMax));
         integerSetting("experiments.menu_delay",150,2000,()->c.menuDelay,v->c.menuDelay=v," ms");
         var maxRenew=new Slider(0,3,()->c.maxRenewals,v->c.maxRenewals=(int)Math.round(v),
             v->{int n=(int)Math.round(v);return n<=0?UiText.of("experiments.max_renewals.unlimited").getString():n+"";});

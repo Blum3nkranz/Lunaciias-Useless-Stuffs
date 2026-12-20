@@ -32,7 +32,7 @@ public final class ExperimentConfig {
 
     public boolean enabled,chronomatron=true,ultrasequencer=true,superpairs=true,autoClose=true,maxXp,pairXp=true;
     public boolean fullAuto=false,refillXp=true,buyFromBazaar=true;
-    public int clickDelay=200,delayVariety=50,serumCount,superpairsDelay=200,minXp=0,menuDelay=350,maxRenewals=0;
+    public int clickDelay=200,delayVariety=50,serumCount,superpairsDelay=200,minXp=0,menuDelay=350,maxRenewals=0,grandBottleMax=2;
     public ChronomatronTier chronomatronTier=ChronomatronTier.METAPHYSICAL;
     public UltrasequencerTier ultrasequencerTier=UltrasequencerTier.METAPHYSICAL;
     public SuperpairsTier superpairsTier=SuperpairsTier.METAPHYSICAL;
@@ -47,6 +47,7 @@ public final class ExperimentConfig {
         minXp=Math.clamp(minXp,0,150_000);
         menuDelay=Math.clamp(menuDelay,150,2000);
         maxRenewals=Math.clamp(maxRenewals,0,3);
+        grandBottleMax=Math.clamp(grandBottleMax,0,20);
         if(chronomatronTier==null)chronomatronTier=ChronomatronTier.METAPHYSICAL;
         if(ultrasequencerTier==null)ultrasequencerTier=UltrasequencerTier.METAPHYSICAL;
         if(superpairsTier==null)superpairsTier=SuperpairsTier.METAPHYSICAL;

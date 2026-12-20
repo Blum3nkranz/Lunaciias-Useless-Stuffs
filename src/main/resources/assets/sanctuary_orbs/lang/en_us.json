@@ -708,5 +708,8 @@
   "invbuttons.editor.status.import_failed": "Invalid Clipboard!",
   "experiments.buy_bazaar": "Allow Bazaar bottle purchases",
   "experiments.full_auto.buying_xp": "Full-Auto: Buying XP bottle from Bazaar",
-  "experiments.full_auto.no_coins": "Full-Auto stopped: Not enough coins to buy XP bottle"
+  "experiments.full_auto.no_coins": "Full-Auto stopped: Not enough coins to buy XP bottle",
+  "experiments.grand_bottle_max": "Grand-to-Titanic threshold",
+  "experiments.grand_bottle_max.titanic": "Always Titanic",
+  "experiments.grand_bottle_max.value": "≤ %s Grand"
 }
