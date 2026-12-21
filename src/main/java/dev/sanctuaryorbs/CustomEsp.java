@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -30,6 +31,10 @@ public final class CustomEsp {
     private static final ArrayList<String> scratchSummary=new ArrayList<>();
     private static long scan;
     static long nameBuilds,labelQueries;
+    private static final Pattern PLAYER_PET=Pattern.compile("^\\s*\\[lvl?\\s*\\d+]\\s+[a-z0-9_]{1,16}(?:['’]s|s['’])\\s+\\S.*");
+    static boolean isPlayerPetLabel(String normalizedName){
+        return normalizedName!=null&&PLAYER_PET.matcher(normalizedName).matches();
+    }
     private static final class NameEntry {
         String raw="",normalized="";long seen;
         AABB box;Vec3 position;
@@ -67,6 +72,7 @@ public final class CustomEsp {
             var cached=namesCache.get(entity);
             if(cached==null){cached=new NameEntry();namesCache.put(entity,cached);}
             cached.seen=scan;
+            if(entity instanceof ArmorStand stand&&stand.hasCustomName()&&isPlayerPetLabel(cached.name(stand)))continue;
             double distSq=entity.distanceToSqr(mc.player);
             cached.distSq=distSq;
             if(entity instanceof LivingEntity&&!(entity instanceof ArmorStand)){

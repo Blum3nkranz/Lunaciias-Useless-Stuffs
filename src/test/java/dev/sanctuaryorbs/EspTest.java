@@ -54,6 +54,20 @@ class EspTest {
         var subject=new EspCondition.Subject(List.of("zombie","[lv50] crypt ghoul"),15);
         assertTrue(name("Crypt Ghoul").compile().test(subject));assertTrue(name("Zombie").compile().test(subject));
     }
+    @Test void playerPetLabelsAreIgnored(){
+        for(String pet:List.of(
+            "§8[§7Lv100§8] §6Lunaciia's Golden Dragon",
+            "§8[§7Lv200§8] §6CatGirlMageVII's Black Cat ✦",
+            "[Lvl 100] Alex’s Griffin",
+            "[Lv100] Chris' Enderman"
+        ))assertTrue(CustomEsp.isPlayerPetLabel(EspCondition.normalizeName(pet)),pet);
+        for(String mob:List.of(
+            "§8[§7Lv12§8] §cZombie §a100§f/§a100§c❤",
+            "§c§lLord Jawbus §a600M❤",
+            "[Lv50] Crypt Ghoul",
+            "Spawned by: Lunaciia"
+        ))assertFalse(CustomEsp.isPlayerPetLabel(EspCondition.normalizeName(mob)),mob);
+    }
     @Test void firstMatchingRuleWinsWithIndependentStyle(){
         var config=new EspConfig();var a=new EspConfig.Rule();a.simpleMode=false;a.condition=name("Zombie");a.color="#FF0000";a.width=4;a.tracer=true;
         var b=new EspConfig.Rule();b.simpleMode=false;b.condition=distance(DISTANCE_LT,100);b.color="#00FF00";b.width=1;
