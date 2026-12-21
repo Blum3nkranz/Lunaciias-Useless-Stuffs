@@ -741,5 +741,12 @@
   "hoppity.cleared": "§e[Hoppity] 已重置本轮已拾取标记。",
   "hoppity.hash_added": "§a[Hoppity] 已添加自定义头颅 Hash：%s",
   "hoppity.scan_done": "§e[Hoppity] 附近 16 格共扫描到 %s 个头颅（岛屿：%s）。",
-  "notifications.duration.hoppity": "消息通知持续时间"
+  "notifications.duration.hoppity": "消息通知持续时间",
+  "experiments.full_auto.summary.title": "§d§lLUS 全自动附魔桌简报 §7(%s)",
+  "experiments.full_auto.summary.time_bits": "§7耗时: §f%s  §7|  刷新: §f%s 次  §7|  消耗 Bits: §b%s",
+  "experiments.full_auto.summary.bottles": "§7消耗经验瓶: §fNormal ×%s  Grand ×%s  Titanic ×%s%s",
+  "experiments.full_auto.summary.bought": " §8(含购买 %s 瓶)",
+  "experiments.full_auto.summary.xp": "§7获得附魔经验: §3+%s XP",
+  "experiments.full_auto.summary.items": "§7物品奖励: §f%s",
+  "experiments.full_auto.summary.none": "无"
 }

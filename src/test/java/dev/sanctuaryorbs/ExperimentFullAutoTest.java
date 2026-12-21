@@ -418,4 +418,40 @@ class ExperimentFullAutoTest {
         var titanic330 = slot(14, "Titanic Experience Bottle", "Level When Applied: 530", "Titanic Experience Bottle ✔");
         assertEquals(14, selectBottle(List.of(grand330, titanic330), 330, 350, false, 0));
     }
+
+    @Test void fullAutoSummaryTracksDurationBottlesBitsXpAndItems() {
+        assertEquals("5s", ExperimentFullAuto.formatDuration(5_000));
+        assertEquals("2m 15s", ExperimentFullAuto.formatDuration(135_000));
+        assertEquals("1h 05m 12s", ExperimentFullAuto.formatDuration(3_912_000));
+        assertEquals(300, ExperimentFullAuto.parseBits(List.of("100 XP Levels", "300 Bits")));
+        assertEquals(54_000, ExperimentFullAuto.parseChatXp(" +54,000 Enchanting Exp"));
+        assertEquals(1_250_000, ExperimentFullAuto.parseChatXp("§3+1.25m Enchanting XP"));
+
+        var fa = new ExperimentFullAuto();
+        fa.resetForTest(1_000);
+        fa.recordRenewBitsForTest(List.of("Costs", "100 XP Levels", "150 Bits"));
+        fa.recordRenewBitsForTest(List.of("Costs", "100 XP Levels", "300 Bits"));
+        fa.recordBottleUseForTest("grand", false);
+        fa.recordBottleUseForTest("titanic", true);
+        fa.onMessage(" +54,000 Enchanting Exp");
+        fa.onMessage(" +49,000 Enchanting Exp");
+        var sharp6 = new SuperpairsHandler.Reward("book:sharp6", "Sharpness VI", SuperpairsHandler.Tier.RARE, SuperpairsHandler.RewardKind.ITEM, 1);
+        var xpPair = new SuperpairsHandler.Reward("xp:yellow:148000:1", "148k Enchanting Exp", SuperpairsHandler.Tier.NORMAL, SuperpairsHandler.RewardKind.EXPERIENCE, 148_000);
+        fa.observeMatchedRewards(List.of(
+            new SuperpairsHandler.Card(10, SuperpairsHandler.State.MATCHED, sharp6),
+            new SuperpairsHandler.Card(11, SuperpairsHandler.State.MATCHED, sharp6),
+            new SuperpairsHandler.Card(12, SuperpairsHandler.State.MATCHED, xpPair),
+            new SuperpairsHandler.Card(13, SuperpairsHandler.State.MATCHED, xpPair)
+        ));
+
+        var lines = fa.summaryLines("experiments.full_auto.renew_limit", 136_000,
+            (key, args) -> UiStrings.text(UiLanguage.ZH_CN, "zh_cn", key, args));
+        String joined = String.join("\n", lines);
+        assertTrue(joined.contains("2m 15s"), joined);
+        assertTrue(joined.contains("450"), joined);
+        assertTrue(joined.contains("Grand ×1"), joined);
+        assertTrue(joined.contains("Titanic ×1"), joined);
+        assertTrue(joined.contains("251,000"), joined); // 54k + 49k + 148k
+        assertTrue(joined.contains("Sharpness VI"), joined);
+    }
 }

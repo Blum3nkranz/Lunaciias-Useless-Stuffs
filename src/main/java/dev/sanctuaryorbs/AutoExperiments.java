@@ -35,10 +35,11 @@ public final class AutoExperiments {
     public static void stopFullAuto(){fullAuto.stop("experiments.manual_pause",false);}
     public static void fullReset(){fullAuto.reset();reset();}
     public static void escapePressed(){if(fullAuto.running())fullAuto.stop("experiments.manual_pause",true);}
+    public static void onMessage(String raw){fullAuto.onMessage(raw);}
     private static String type(String title){for(String prefix:List.of("Superpairs","Chronomatron","Ultrasequencer"))if(AdventureFeatures.clean(title).startsWith(prefix+" ("))return prefix;return null;}
     private static boolean selected(String name){var c=OrbHudClient.config.experiments;return c.enabled&&switch(name){case "Superpairs"->c.superpairs;case "Chronomatron"->c.chronomatron;case "Ultrasequencer"->c.ultrasequencer;default->false;};}
     public static Map<String,String> rareRewards(){return Map.copyOf(discoveredRare);}
-    public static void reset(){if(!discoveredRare.isEmpty()&&OrbHudClient.config!=null){OrbHudClient.config.experiments.rareCatalog.putAll(discoveredRare);OrbHudClient.config.save();}pairs.reset();sequence=null;menu=null;serverItems=null;type="";board.clear();button=null;manualPause=false;autoStarted=false;focusPaused=false;dirty=false;recordNumber=0;discoveredRare.clear();}
+    public static void reset(){if(!discoveredRare.isEmpty()&&OrbHudClient.config!=null){OrbHudClient.config.experiments.rareCatalog.putAll(discoveredRare);OrbHudClient.config.save();}pairs.reset();fullAuto.newBoard();sequence=null;menu=null;serverItems=null;type="";board.clear();button=null;manualPause=false;autoStarted=false;focusPaused=false;dirty=false;recordNumber=0;discoveredRare.clear();}
     public static void screenChanged(){var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?> s)||s.getMenu()!=menu)reset();updated();}
     /** Called on the client thread before other mods can cancel or rewrite menu updates. */
     public static void receivedSlot(int container,int slot,ItemStack item){
@@ -86,6 +87,7 @@ public final class AutoExperiments {
             }
             pairs.whitelist(c.rareRewards);pairs.minExperience(c.effectiveMinXp());pairs.observe(observations,remaining,instant,
                 turns.size()==1?turns.iterator().next():SuperpairsHandler.Turn.UNKNOWN,now);
+            if(fullAuto.running())fullAuto.observeMatchedRewards(pairs.cards());
         }else{
             var center=item(49);boolean chrono=type.equals("Chronomatron");
             var phase=center.is(Items.CLOCK)?SequenceExperiment.Phase.INPUT

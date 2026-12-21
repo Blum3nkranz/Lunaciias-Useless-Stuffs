@@ -38,6 +38,8 @@ public final class ExperimentFullAuto {
     private static final Pattern XP_LEVELS = Pattern.compile("(?i)(\\d[\\d,]*)\\s*xp\\s*levels?");
     private static final Pattern RENEWED = Pattern.compile("(?i)renewed\\s+(\\d+)\\s*/\\s*(\\d+)");
     private static final Pattern LEVEL_AFTER = Pattern.compile("(?i)level\\s+when\\s+applied\\s*:\\s*(\\d[\\d,]*)");
+    private static final Pattern BITS_COST = Pattern.compile("(?i)(\\d[\\d,]*)\\s*bits?");
+    private static final Pattern CHAT_XP = Pattern.compile("(?i)\\+\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*([kmb]?)\\s*enchanting\\s*(?:exp|xp)\\b");
 
     private boolean active;
     private boolean waitingForReopen;
@@ -49,6 +51,20 @@ public final class ExperimentFullAuto {
     private int renewalsUsed;
     private int reopenAttempts;
     private int bazaarAttempts;
+    private long startedAtMs;
+    private long stoppedAtMs;
+    private int normalBottlesUsed;
+    private int grandBottlesUsed;
+    private int titanicBottlesUsed;
+    private int bottlesBought;
+    private long bitsSpent;
+    private long chatXpGained;
+    private long superpairsXpGained;
+    private boolean sawSuperpairsChatXp;
+    private String pendingBottleKind = "";
+    private boolean pendingBottleBought;
+    private final Set<Integer> countedMatchedSlots = new HashSet<>();
+    private final Map<String, Long> itemRewards = new LinkedHashMap<>();
     private int lastMenuId = -1;
     private int lastStateId = -1;
     private int lastSnapshotHash;
@@ -97,13 +113,16 @@ public final class ExperimentFullAuto {
         reset();
         if (mc.player == null || mc.level == null) return;
         active = true;
+        startedAtMs = nowMs();
         anchorPos = mc.player.position();
-        screenEnteredAt = nowMs();
+        screenEnteredAt = startedAtMs;
         statusKey = "experiments.full_auto.running";
     }
 
     public void stop(String reasonKey, boolean notify) {
         boolean wasActive = active;
+        long now = nowMs();
+        long savedStartedAt = startedAtMs;
         active = false;
         waitingForReopen = false;
         waitingForClaim = false;
@@ -121,8 +140,14 @@ public final class ExperimentFullAuto {
         lastMenuKind = MenuKind.OTHER;
         anchorPos = null;
         statusKey = reasonKey;
-        if (wasActive && notify) {
-            NotificationHud.message("clickgui", UiText.of(reasonKey).getString());
+        if (wasActive) {
+            stoppedAtMs = now;
+            if (notify) {
+                NotificationHud.message("clickgui", UiText.of(reasonKey).getString());
+            }
+            if (savedStartedAt > 0) {
+                sendSummary(Minecraft.getInstance(), reasonKey, now);
+            }
         }
     }
 
@@ -137,6 +162,20 @@ public final class ExperimentFullAuto {
         renewalsUsed = 0;
         reopenAttempts = 0;
         bazaarAttempts = 0;
+        startedAtMs = 0;
+        stoppedAtMs = 0;
+        normalBottlesUsed = 0;
+        grandBottlesUsed = 0;
+        titanicBottlesUsed = 0;
+        bottlesBought = 0;
+        bitsSpent = 0;
+        chatXpGained = 0;
+        superpairsXpGained = 0;
+        sawSuperpairsChatXp = false;
+        pendingBottleKind = "";
+        pendingBottleBought = false;
+        countedMatchedSlots.clear();
+        itemRewards.clear();
         lastMenuId = -1;
         lastStateId = -1;
         lastSnapshotHash = 0;
@@ -149,6 +188,154 @@ public final class ExperimentFullAuto {
         lastMenuKind = MenuKind.OTHER;
         anchorPos = null;
         statusKey = "experiments.full_auto.idle";
+    }
+
+    public void newBoard() {
+        countedMatchedSlots.clear();
+    }
+
+    public void onMessage(String raw) {
+        if (!active && (stoppedAtMs <= 0 || nowMs() - stoppedAtMs > 2000)) return;
+        long xp = parseChatXp(raw);
+        if (xp > 0) {
+            chatXpGained += xp;
+            if (lastMenuKind == MenuKind.SUPERPAIRS_REWARDS || lastMenuKind == MenuKind.ACTIVE_GAME) {
+                sawSuperpairsChatXp = true;
+            }
+        }
+    }
+
+    public void observeMatchedRewards(Collection<SuperpairsHandler.Card> cards) {
+        if (!active || cards == null || cards.isEmpty()) return;
+        // Pair rewards appear on 2 slots; count each pair once by dividing matching rewards or grouping per scan.
+        var newlyMatched = new ArrayList<SuperpairsHandler.Card>();
+        for (var card : cards) {
+            if (card.state() == SuperpairsHandler.State.MATCHED && card.reward() != null && countedMatchedSlots.add(card.slot())) {
+                newlyMatched.add(card);
+            }
+        }
+        var seenPairs = new HashMap<String, Integer>();
+        for (var card : newlyMatched) {
+            seenPairs.merge(card.reward().identity(), 1, Integer::sum);
+        }
+        var seenObjects = new HashMap<String, SuperpairsHandler.Reward>();
+        for (var card : newlyMatched) seenObjects.putIfAbsent(card.reward().identity(), card.reward());
+        for (var e : seenPairs.entrySet()) {
+            var reward = seenObjects.get(e.getKey());
+            int pairCount = Math.max(1, (e.getValue() + 1) / 2);
+            if (reward.kind() == SuperpairsHandler.RewardKind.EXPERIENCE) {
+                superpairsXpGained += reward.amount() * pairCount;
+            } else {
+                String label = reward.name();
+                itemRewards.merge(label, (long) pairCount, Long::sum);
+            }
+        }
+    }
+
+    void recordBottleUseForTest(String kind, boolean bought) {
+        commitBottle(kind, bought);
+    }
+
+    void recordRenewBitsForTest(List<String> lore) {
+        renewalsUsed++;
+        bitsSpent += parseBits(lore);
+    }
+
+    private void commitBottle(String kind, boolean bought) {
+        if (kind == null || kind.isEmpty()) return;
+        switch (kind) {
+            case "normal" -> normalBottlesUsed++;
+            case "grand" -> grandBottlesUsed++;
+            case "titanic" -> titanicBottlesUsed++;
+        }
+        if (bought) bottlesBought++;
+    }
+
+    static long parseBits(List<String> lore) {
+        if (lore == null) return 0;
+        for (String line : lore) {
+            Matcher m = BITS_COST.matcher(clean(line));
+            if (m.find()) {
+                try { return Long.parseLong(m.group(1).replace(",", "")); }
+                catch (NumberFormatException ignored) {}
+            }
+        }
+        return 0;
+    }
+
+    static long parseChatXp(String raw) {
+        if (raw == null || raw.isBlank()) return 0;
+        Matcher m = CHAT_XP.matcher(clean(raw));
+        if (!m.find()) return 0;
+        try {
+            double val = Double.parseDouble(m.group(1).replace(",", ""));
+            val *= switch (m.group(2).toLowerCase(Locale.ROOT)) {
+                case "k" -> 1e3;
+                case "m" -> 1e6;
+                case "b" -> 1e9;
+                default -> 1;
+            };
+            return (long) val;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    static String formatDuration(long ms) {
+        long totalSec = Math.max(0, ms / 1000L);
+        long h = totalSec / 3600L;
+        long m = (totalSec % 3600L) / 60L;
+        long s = totalSec % 60L;
+        if (h > 0) return String.format(Locale.ROOT, "%dh %02dm %02ds", h, m, s);
+        if (m > 0) return String.format(Locale.ROOT, "%dm %02ds", m, s);
+        return s + "s";
+    }
+
+    static String formatNumber(long value) {
+        return String.format(Locale.US, "%,d", value);
+    }
+
+    long totalXpForSummary() {
+        return sawSuperpairsChatXp ? chatXpGained : (chatXpGained + superpairsXpGained);
+    }
+
+    List<String> summaryLines(String reasonKey, long now) {
+        return summaryLines(reasonKey, now, (key, args) -> UiText.of(key, args).getString());
+    }
+
+    List<String> summaryLines(String reasonKey, long now, java.util.function.BiFunction<String, Object[], String> tr) {
+        long elapsed = startedAtMs > 0 ? Math.max(0, now - startedAtMs) : 0;
+        var lines = new ArrayList<String>();
+        String divider = "§8§m----------------------------------------";
+        lines.add(divider);
+        lines.add(tr.apply("experiments.full_auto.summary.title", new Object[]{tr.apply(reasonKey, new Object[0])}));
+        lines.add(tr.apply("experiments.full_auto.summary.time_bits", new Object[]{formatDuration(elapsed), renewalsUsed, formatNumber(bitsSpent)}));
+        String boughtSuffix = bottlesBought > 0
+            ? tr.apply("experiments.full_auto.summary.bought", new Object[]{bottlesBought}) : "";
+        lines.add(tr.apply("experiments.full_auto.summary.bottles", new Object[]{normalBottlesUsed, grandBottlesUsed, titanicBottlesUsed, boughtSuffix}));
+        lines.add(tr.apply("experiments.full_auto.summary.xp", new Object[]{formatNumber(totalXpForSummary())}));
+        String itemsText;
+        if (itemRewards.isEmpty()) {
+            itemsText = tr.apply("experiments.full_auto.summary.none", new Object[0]);
+        } else {
+            var sb = new StringBuilder();
+            for (var e : itemRewards.entrySet()) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(e.getKey());
+                if (e.getValue() > 1) sb.append(" ×").append(e.getValue());
+            }
+            itemsText = sb.toString();
+        }
+        lines.add(tr.apply("experiments.full_auto.summary.items", new Object[]{itemsText}));
+        lines.add(divider);
+        return lines;
+    }
+
+    private void sendSummary(Minecraft mc, String reasonKey, long now) {
+        if (mc == null || mc.player == null) return;
+        for (String line : summaryLines(reasonKey, now)) {
+            mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line));
+        }
     }
 
     public void expectClaimScreen(long now, int menuDelay) {
@@ -205,6 +392,7 @@ public final class ExperimentFullAuto {
     void resetForTest(long now) {
         reset();
         active = true;
+        startedAtMs = now;
         screenEnteredAt = now;
         statusKey = "experiments.full_auto.running";
     }
@@ -661,7 +849,14 @@ public final class ExperimentFullAuto {
         var slots = snapshot(menu);
         int snapshotHash = slots.hashCode();
         int xpLevel = mc.player.experienceLevel;
-        if (lastXpLevel >= 0 && xpLevel > lastXpLevel) bazaarAttempts = 0;
+        if (lastXpLevel >= 0 && xpLevel > lastXpLevel) {
+            bazaarAttempts = 0;
+            if (!pendingBottleKind.isEmpty()) {
+                commitBottle(pendingBottleKind, pendingBottleBought);
+                pendingBottleKind = "";
+                pendingBottleBought = false;
+            }
+        }
 
         if (pendingClick) {
             boolean changed = menu.getStateId() != lastStateId || snapshotHash != lastSnapshotHash || xpLevel != lastXpLevel;
@@ -697,9 +892,29 @@ public final class ExperimentFullAuto {
             }
             case CLICK -> {
                 if (mc.gameMode == null || decision.slot < 0 || decision.slot >= menu.getRowCount() * 9) return true;
-                if (decision.reason.equals("experiments.full_auto.renewing")) renewalsUsed++;
+                if (decision.reason.equals("experiments.full_auto.renewing")) {
+                    renewalsUsed++;
+                    for (var s : slots) {
+                        if (s.slot == decision.slot) { bitsSpent += parseBits(s.lore); break; }
+                    }
+                }
                 boolean buyingXp = decision.reason.equals("experiments.full_auto.buying_xp");
-                if (buyingXp) bazaarAttempts++;
+                if (buyingXp) {
+                    bazaarAttempts++;
+                    pendingBottleBought = true;
+                }
+                if (kind == MenuKind.BOTTLES_OF_ENCHANTING && (buyingXp || decision.reason.equals("experiments.full_auto.consuming_xp"))) {
+                    for (var s : slots) {
+                        if (s.slot == decision.slot) {
+                            String lower = s.name.toLowerCase(Locale.ROOT);
+                            if (lower.contains("titanic")) pendingBottleKind = "titanic";
+                            else if (lower.contains("grand")) pendingBottleKind = "grand";
+                            else if (lower.equals("experience bottle")) pendingBottleKind = "normal";
+                            if (!buyingXp) pendingBottleBought = false;
+                            break;
+                        }
+                    }
+                }
                 if (decision.reason.equals("experiments.full_auto.claiming")) {
                     waitingForReopen = true;
                     reopenReadyAt = now + c.menuDelay;

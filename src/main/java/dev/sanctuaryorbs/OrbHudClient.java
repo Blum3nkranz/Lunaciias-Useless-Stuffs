@@ -59,6 +59,9 @@ public final class OrbHudClient implements ClientModInitializer {
         ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
             if(!overlay)ContainerFeatures.message(message.getString());
             if(!overlay)HoppityEggs.onMessage(message.getString());
+// #if CHEAT
+            if(!overlay)AutoExperiments.onMessage(message.getString());
+// #endif
             if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(message.getString());
 // #if CHEAT
             if (!overlay) ManualLeap.chat(message.getString());

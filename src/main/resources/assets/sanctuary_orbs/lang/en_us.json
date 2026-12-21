@@ -741,5 +741,12 @@
   "hoppity.cleared": "§e[Hoppity] Reset found preset marks.",
   "hoppity.hash_added": "§a[Hoppity] Added custom skull hash: %s",
   "hoppity.scan_done": "§e[Hoppity] Scanned %s skulls within 16 blocks (island: %s).",
-  "notifications.duration.hoppity": "Message notification duration"
+  "notifications.duration.hoppity": "Message notification duration",
+  "experiments.full_auto.summary.title": "§d§lLUS Full-Auto Summary §7(%s)",
+  "experiments.full_auto.summary.time_bits": "§7Duration: §f%s  §7|  Renewals: §f%s  §7|  Bits spent: §b%s",
+  "experiments.full_auto.summary.bottles": "§7Bottles used: §fNormal ×%s  Grand ×%s  Titanic ×%s%s",
+  "experiments.full_auto.summary.bought": " §8(%s bought)",
+  "experiments.full_auto.summary.xp": "§7Enchanting XP gained: §3+%s XP",
+  "experiments.full_auto.summary.items": "§7Item rewards: §f%s",
+  "experiments.full_auto.summary.none": "None"
 }
