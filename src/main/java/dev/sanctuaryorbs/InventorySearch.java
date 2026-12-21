@@ -42,14 +42,20 @@ public final class InventorySearch {
         var snapshot=lore.lines().isEmpty()?ItemLore.EMPTY:new ItemLore(lore.lines().stream().map(line->(net.minecraft.network.chat.Component)line.copy()).toList());
         cache.put(item,new Match(name.copy(),snapshot,found));matchBuilds++;return found;
     }
-    public static void highlight(GuiGraphicsExtractor g,ItemStack item,int x,int y){if(matches(item)){
-        int color=OrbHudClient.config.inventorySearch.color|0xff000000;
-        g.fill(x-2,y-2,x+18,y-1,0xd0000000);g.fill(x-2,y+17,x+18,y+18,0xd0000000);
-        g.fill(x-2,y-1,x-1,y+17,0xd0000000);g.fill(x+17,y-1,x+18,y+17,0xd0000000);
-        g.fill(x,y,x+16,y+16,(color&0xffffff)|0x66000000);
-        g.fill(x-1,y-1,x+17,y+1,color);g.fill(x-1,y+15,x+17,y+17,color);
-        g.fill(x-1,y+1,x+1,y+15,color);g.fill(x+15,y+1,x+17,y+15,color);
-    }}
+    public static boolean hasQuery(){return OrbHudClient.config!=null&&OrbHudClient.config.inventorySearch.enabled&&!query.isBlank();}
+    public static void highlight(GuiGraphicsExtractor g,ItemStack item,int x,int y){
+        if(!hasQuery())return;
+        if(matches(item)){
+            int color=OrbHudClient.config.inventorySearch.color|0xff000000;
+            g.fill(x-2,y-2,x+18,y-1,0xd0000000);g.fill(x-2,y+17,x+18,y+18,0xd0000000);
+            g.fill(x-2,y-1,x-1,y+17,0xd0000000);g.fill(x+17,y-1,x+18,y+17,0xd0000000);
+            g.fill(x,y,x+16,y+16,(color&0xffffff)|0x66000000);
+            g.fill(x-1,y-1,x+17,y+1,color);g.fill(x-1,y+15,x+17,y+17,color);
+            g.fill(x-1,y+1,x+1,y+15,color);g.fill(x+15,y+1,x+17,y+15,color);
+        }else{
+            g.fill(x,y,x+16,y+16,0xa8000000);
+        }
+    }
     public static boolean active(){return OrbHudClient.config!=null&&OrbHudClient.config.inventorySearch.enabled&&Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>;}
     private static EditBox field(){
         var mc=Minecraft.getInstance();if(field==null||owner!=mc.gui.screen()){owner=mc.gui.screen();placementWidth=-1;field=new UiTheme.RoundedEditBox(mc.font,200,22,UiText.of("search.title"));field.setMaxLength(512);field.setValue(query);field.setResponder(InventorySearch::setQuery);}

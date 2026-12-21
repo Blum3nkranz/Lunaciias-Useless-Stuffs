@@ -93,7 +93,7 @@ class DiscoveryTest {
     @Test void localOnlyNeverQueuesNetworkAndOutputsAreIndependentlyDeduplicated(){
         var state=new DiscoveryMessages();var config=new DiscoveryConfig();config.localCoordinates=true;
         var key=new DiscoveryMessages.Key("filter",UUID.randomUUID());var local=new ArrayList<String>();var sent=new ArrayList<String>();
-        String text=DiscoveryMessages.text("Zombie",-17,99,17);assertEquals("Zombie · x: -17, y: 99, z: 17",text);
+        String text=DiscoveryMessages.text("Zombie",-17,99,17);assertEquals("x: -17, y: 99, z: 17 | (Zombie)",text);
         for(int i=0;i<100;i++)state.observe(key,config,text,()->true,local::add);
         state.tick(0,sent::add);assertEquals(List.of(text),local);assertTrue(sent.isEmpty());
         config.sendCoordinates=true;state.observe(key,config,text,()->true,local::add);state.tick(0,sent::add);

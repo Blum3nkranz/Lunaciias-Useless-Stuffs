@@ -16,7 +16,7 @@ class DiscoveryGroupingTest {
         config.localCoordinates=config.sendCoordinates=true;
         add("A",1,10,0);add("A",1,9,100);add("A",2,2,100);
         tick(1_999_999_999L);assertTrue(local.isEmpty());assertTrue(sent.isEmpty());
-        tick(2_000_000_000L);assertEquals(List.of("A found 2 · x: 2, y: 99, z: 17"),local);
+        tick(2_000_000_000L);assertEquals(List.of("x: 2, y: 99, z: 17 | (A found 2)"),local);
         assertEquals("pc "+local.getFirst(),DiscoveryTest.bare(sent.getFirst()));
         add("A",1,8,3_000_000_000L);tick(4_000_000_000L);assertEquals(1,sent.size());assertEquals(1,local.size());
     }
@@ -38,7 +38,7 @@ class DiscoveryGroupingTest {
         config.sendCoordinates=true;var alive=new boolean[]{true};add("A",1,2,0,()->alive[0]);add("A",2,9,0);
         state.observe(new DiscoveryMessages.Key("structure",1),config,"City",()->true,local::add);tick(1_000_000_000L);tick(2_000_000_000L);
         add("A",3,4,2_500_000_000L);alive[0]=false;tick(3_000_000_000L);
-        assertEquals(2,sent.size());assertEquals("pc A found 2 · x: 4, y: 99, z: 17",DiscoveryTest.bare(sent.getLast()));
+        assertEquals(2,sent.size());assertEquals("pc x: 4, y: 99, z: 17 | (A found 2)",DiscoveryTest.bare(sent.getLast()));
     }
     @Test void independentOutputsRespectCurrentSettingsAndResetClearsPendingGroups(){
         config.localCoordinates=true;add("A",1,2,0);tick(2_000_000_000L);assertEquals(1,local.size());assertTrue(sent.isEmpty());
@@ -51,7 +51,7 @@ class DiscoveryGroupingTest {
         var other=new DiscoveryConfig();other.sendCoordinates=true;
         state.observe(new DiscoveryMessages.Key("structure",1),other,"City",()->true,local::add);tick(1_000_000_000L);tick(2_000_000_000L);
         assertEquals(1,local.size());add("A",3,1,2_500_000_000L);tick(3_000_000_000L);
-        assertEquals(2,sent.size());assertTrue(DiscoveryTest.bare(sent.getLast()).contains("A found 2 · x: 2"));
+        assertEquals(2,sent.size());assertTrue(DiscoveryTest.bare(sent.getLast()).contains("x: 2, y: 99, z: 17 | (A found 2)"));
         tick(20_000_000_000L);add("A",3,1,20_000_000_000L);tick(22_000_000_000L);
         assertEquals(2,sent.size());assertEquals(1,local.size());
     }

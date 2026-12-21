@@ -30,7 +30,7 @@ public final class DiscoveryMessages {
     public static String text(String name,int x,int y,int z){
         String clean=name.replaceAll("(?i)§[0-9A-FK-ORX]","").replaceAll("[\\p{Cntrl}\\u2028\\u2029]"," ").strip();
         int end=Math.min(160,clean.length());if(end>0&&Character.isHighSurrogate(clean.charAt(end-1)))end--;
-        return clean.substring(0,end)+" · x: "+x+", y: "+y+", z: "+z;
+        return "x: "+x+", y: "+y+", z: "+z+" | ("+clean.substring(0,end)+")";
     }
     private static String suffix(){var letters=new char[5];for(int i=0;i<letters.length;i++)letters[i]=(char)('a'+ThreadLocalRandom.current().nextInt(26));return " ["+new String(letters)+"]";}
     public void observe(Key key,DiscoveryConfig config,String text,BooleanSupplier valid,Consumer<String> local){observe(key,()->config,text,valid,local);}
