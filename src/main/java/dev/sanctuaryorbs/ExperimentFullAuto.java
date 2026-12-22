@@ -450,6 +450,7 @@ public final class ExperimentFullAuto {
                 if (!cfg.refillXp) return new Decision(Action.STOP, -1, "experiments.full_auto.low_xp");
                 targetXpLevel = needed;
                 if (bottles != null) return new Decision(Action.CLICK, bottles.slot, "experiments.full_auto.opening_bottles");
+                if (now - screenEnteredAt < 1500) return new Decision(Action.WAIT, -1, "experiments.observing");
                 return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
             }
             return new Decision(Action.CLICK, superpairs.slot, "experiments.full_auto.open_superpairs");
@@ -474,6 +475,7 @@ public final class ExperimentFullAuto {
                 if (!cfg.refillXp) return new Decision(Action.STOP, -1, "experiments.full_auto.low_xp");
                 targetXpLevel = Math.max(xpCost, 1);
                 if (bottles != null) return new Decision(Action.CLICK, bottles.slot, "experiments.full_auto.opening_bottles");
+                if (now - screenEnteredAt < 1500) return new Decision(Action.WAIT, -1, "experiments.observing");
                 return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
             }
             if (loreContains(renew.lore, "click to purchase")) {
@@ -565,7 +567,10 @@ public final class ExperimentFullAuto {
             return new Decision(Action.WAIT, -1, "experiments.observing");
         }
         int bottleSlot = selectBottle(slots, playerXpLevel, targetXpLevel, cfg.buyFromBazaar, cfg.grandBottleMax);
-        if (bottleSlot < 0) return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
+        if (bottleSlot < 0) {
+            if (now - screenEnteredAt < 1500) return new Decision(Action.WAIT, -1, "experiments.observing");
+            return new Decision(Action.STOP, -1, "experiments.full_auto.no_bottles");
+        }
         SlotInfo chosen = null;
         for (var s : slots) if (s.slot == bottleSlot) { chosen = s; break; }
         boolean buying = chosen != null && !isBottleOwned(chosen);

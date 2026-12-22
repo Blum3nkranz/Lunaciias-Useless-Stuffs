@@ -593,7 +593,7 @@
   "experiments.full_auto.back_to_table": "XP ready; returning to table",
   "experiments.full_auto.refill_xp": "Low XP; returning to table to refill",
   "experiments.full_auto.low_xp": "Not enough XP levels; stopped",
-  "experiments.full_auto.no_bottles": "No usable XP bottles (no Colossal / no Bazaar); stopped",
+  "experiments.full_auto.no_bottles": "No usable XP bottles available (Colossal excluded); stopped",
   "experiments.full_auto.no_bits": "Not enough Bits to renew; stopped",
   "experiments.full_auto.renew_limit": "Daily renewal limit reached; stopped",
   "experiments.full_auto.max_renewals": "Reached configured max renewals; stopped",

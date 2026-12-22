@@ -593,7 +593,7 @@
   "experiments.full_auto.back_to_table": "经验已补足，返回附魔桌",
   "experiments.full_auto.refill_xp": "经验不足，返回主界面补瓶",
   "experiments.full_auto.low_xp": "经验等级不足，已停止",
-  "experiments.full_auto.no_bottles": "没有可用的经验瓶（不使用 Colossal / 不购买 Bazaar），已停止",
+  "experiments.full_auto.no_bottles": "没有可用的经验瓶（不使用 Colossal），已停止",
   "experiments.full_auto.no_bits": "Bits 不足，无法继续刷新，已停止",
   "experiments.full_auto.renew_limit": "已达今日刷新上限，已停止",
   "experiments.full_auto.max_renewals": "已达到设置的最大刷新次数，已停止",

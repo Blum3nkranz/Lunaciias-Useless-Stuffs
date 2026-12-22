@@ -209,6 +209,8 @@ class ExperimentFullAutoTest {
 
         cfg.buyFromBazaar = false;
         d = fa.decide(MenuKind.BOTTLES_OF_ENCHANTING, emptyBottles, 100, cfg, 450);
+        assertEquals(Action.WAIT, d.action());
+        d = fa.decide(MenuKind.BOTTLES_OF_ENCHANTING, emptyBottles, 100, cfg, 2000);
         assertEquals(Action.STOP, d.action());
         assertEquals("experiments.full_auto.no_bottles", d.reason());
         cfg.buyFromBazaar = true;
