@@ -94,7 +94,7 @@ public final class LocationPickerScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        if (e.button() == 0 && e.y() >= listTop && e.y() < listBottom) {
+        if (e.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && e.y() >= listTop && e.y() < listBottom) {
             for (var hit : hits) {
                 if (e.x() >= hit.x && e.x() < hit.x + hit.w && e.y() >= hit.y && e.y() < hit.y + hit.h) {
                     onPick.accept(hit.id);

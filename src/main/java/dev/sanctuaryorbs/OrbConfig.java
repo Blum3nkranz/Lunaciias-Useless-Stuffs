@@ -13,6 +13,7 @@ public final class OrbConfig {
     private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve(BuildEdition.CHEAT?"sanctuary-orbs.json":"lus-legit.json"); }
     public boolean enabled = true;
     public boolean hideVanillaBars = true;
+    public boolean hideActionbar = false;
     public boolean showNumbers = true;
     public boolean animate = true;
     public boolean lifeOrb = true, manaOrb = true, showOverflow = true, showVitality = true;

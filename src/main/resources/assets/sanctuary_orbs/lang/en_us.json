@@ -74,6 +74,7 @@
   "orbhud.numbers": "Show values",
   "orbhud.animate": "Animate liquid",
   "orbhud.vanilla": "Hide vanilla bars",
+  "orbhud.hide_actionbar": "Hide action bar",
   "orbhud.preview": "Demo preview",
   "orbhud.preview_label": "DEMO DATA - /lus preview to exit",
   "key.sanctuary_orbs.settings": "Open settings",

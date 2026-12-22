@@ -348,6 +348,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         toggle("orbhud.numbers",()->c.showNumbers,()->c.showNumbers=!c.showNumbers);
         toggle("orbhud.animate",()->c.animate,()->c.animate=!c.animate);
         toggle("orbhud.vanilla",()->c.hideVanillaBars,()->c.hideVanillaBars=!c.hideVanillaBars);
+        toggle("orbhud.hide_actionbar",()->c.hideActionbar,()->c.hideActionbar=!c.hideActionbar);
         rows.add("lus.size",UiText.of("lus.size"),List.of(new Slider(.65,1.25,()->c.orbScale,v->c.orbScale=Math.round(v*100)/100d,v->Math.round(v*100)+"%")));
         percentSetting("hud.opacity",0,1,()->c.orbOpacity,v->c.orbOpacity=v);
         pixelSetting("hud.border_width",8,()->c.orbBorderWidth,v->c.orbBorderWidth=v);

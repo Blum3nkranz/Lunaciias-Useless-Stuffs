@@ -103,6 +103,9 @@ public final class OrbHudClient implements ClientModInitializer {
                 if (!active() || !config.hideVanillaBars) original.extractRenderState(graphics, delta);
             });
         }
+        HudElementRegistry.replaceElement(VanillaHudElements.OVERLAY_MESSAGE, original -> (graphics, delta) -> {
+            if (!active() || !config.hideActionbar) original.extractRenderState(graphics, delta);
+        });
         HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, delta) -> {
             if(!active()||!config.inventoryHud.replaceHotbar)original.extractRenderState(graphics,delta);
         });

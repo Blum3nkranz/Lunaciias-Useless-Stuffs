@@ -74,6 +74,7 @@
   "orbhud.numbers": "显示数值",
   "orbhud.animate": "液面动画",
   "orbhud.vanilla": "隐藏原版状态条",
+  "orbhud.hide_actionbar": "隐藏动作栏（Actionbar）",
   "orbhud.preview": "演示数据预览",
   "orbhud.preview_label": "演示数据 - /lus preview 退出",
   "key.sanctuary_orbs.settings": "打开设置",
