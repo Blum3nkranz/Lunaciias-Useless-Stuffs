@@ -32,8 +32,15 @@ public final class CustomEsp {
     private static long scan;
     static long nameBuilds,labelQueries;
     private static final Pattern PLAYER_PET=Pattern.compile("^\\s*\\[lvl?\\s*\\d+]\\s+[a-z0-9_]{1,16}(?:['’]s|s['’])\\s+\\S.*");
+    private static final Pattern LEVEL_LABEL=Pattern.compile("^\\s*\\[lvl?\\s*\\d+]\\s+\\S.*");
+    private static final Pattern HEALTH_RATIO=Pattern.compile("\\d+(?:\\.\\d+)?[kmb]?\\s*/\\s*\\d+");
     static boolean isPlayerPetLabel(String normalizedName){
         return normalizedName!=null&&PLAYER_PET.matcher(normalizedName).matches();
+    }
+    static boolean isPetLikeLevelLabel(String normalizedName){
+        return normalizedName!=null&&LEVEL_LABEL.matcher(normalizedName).matches()
+            &&normalizedName.indexOf('❤')<0&&normalizedName.indexOf('♥')<0
+            &&!HEALTH_RATIO.matcher(normalizedName).find();
     }
     private static final class NameEntry {
         String raw="",normalized="";long seen;
@@ -131,6 +138,8 @@ public final class CustomEsp {
         var discoveries=new java.util.HashSet<DiscoveryMessages.Key>();
         for(var entity:scratchEntities) {
             if(scratchLinked.contains(entity))continue;
+            if(entity instanceof ArmorStand stand&&stand.isInvisible()&&stand.hasCustomName()
+                &&isPetLikeLevelLabel(namesCache.get(stand).name(stand)))continue;
             var entityNames=scratchNames.get(entity);
             if(entityNames==null)continue;
             double distSq=namesCache.get(entity).distSq;

@@ -67,6 +67,16 @@ class EspTest {
             "[Lv50] Crypt Ghoul",
             "Spawned by: Lunaciia"
         ))assertFalse(CustomEsp.isPlayerPetLabel(EspCondition.normalizeName(mob)),mob);
+        for(String pet:List.of(
+            "§8[§7Lv94§8] §6Glacite Golem",
+            "§8[§7Lv200§8] §6Golden Dragon",
+            "[Lv100] Black Cat ✦"
+        ))assertTrue(CustomEsp.isPetLikeLevelLabel(EspCondition.normalizeName(pet)),pet);
+        for(String mob:List.of(
+            "§8[§7Lv45§8] §cGlacite Walker §a5000§f/§a5000§c❤",
+            "§8[§7Lv12§8] §cZombie §a100/100",
+            "Lapis Corpse"
+        ))assertFalse(CustomEsp.isPetLikeLevelLabel(EspCondition.normalizeName(mob)),mob);
     }
     @Test void firstMatchingRuleWinsWithIndependentStyle(){
         var config=new EspConfig();var a=new EspConfig.Rule();a.simpleMode=false;a.condition=name("Zombie");a.color="#FF0000";a.width=4;a.tracer=true;
