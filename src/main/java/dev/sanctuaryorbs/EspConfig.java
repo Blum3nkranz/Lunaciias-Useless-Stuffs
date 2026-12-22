@@ -18,6 +18,7 @@ public final class EspConfig {
         public boolean tracer=false;
         public EspCondition condition;
         public String nameContains="";
+        public String location="";
         public double maxDistance=40;
         public DiscoveryConfig discovery=new DiscoveryConfig();
         public boolean discoveryOverride=false;
@@ -43,6 +44,7 @@ public final class EspConfig {
         for(var rule:rules) {
             if(rule.name==null)rule.name="";
             if(rule.nameContains==null)rule.nameContains="";
+            rule.location=EspLocation.normalize(rule.location);
             if(!validColor(rule.color))rule.color="#55FFFF";
             if(!Float.isFinite(rule.width))rule.width=2;
             rule.width=Math.clamp(rule.width,1,10);

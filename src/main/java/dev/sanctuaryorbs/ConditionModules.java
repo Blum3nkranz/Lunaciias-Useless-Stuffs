@@ -21,7 +21,11 @@ public final class ConditionModules {
         }
         return insert(rule.condition,node,oldParent,target);
     }
-    public static EspCondition create(EspCondition.Type type) {var node=new EspCondition();node.type=type;return node;}
+    public static EspCondition create(EspCondition.Type type) {
+        var node=new EspCondition();node.type=type;
+        if(type==EspCondition.Type.IN_LOCATION)node.location="hub";
+        return node;
+    }
     public static EspCondition toggleNot(EspCondition node) {
         if(node.type==EspCondition.Type.NOT&&node.children!=null&&node.children.size()==1)return node.children.getFirst();
         var not=create(EspCondition.Type.NOT);not.children.add(node);return not;

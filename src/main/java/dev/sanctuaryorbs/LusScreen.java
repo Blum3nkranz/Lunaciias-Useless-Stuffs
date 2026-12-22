@@ -625,6 +625,8 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
             rows.add("esp.name_contains",UiText.of("esp.name_contains"),List.of(input(rule.nameContains,128,s->true,s->rule.nameContains=s,"esp.name_contains")));
             var range=new Slider(1,256,()->rule.maxDistance,v->rule.maxDistance=Math.round(v),v->Math.round(v)+" m");range.keyboardStep=1;range.onChange=this::changed;
             rows.add("esp.max_distance",UiText.of("esp.max_distance"),List.of(range));
+            var locBtn=new UiTheme.FlatButton(Component.literal(EspLocation.label(rule.location)),()->navigate(new LocationPickerScreen(this,true,rule.location,id->{rule.location=EspLocation.normalize(id);changed();OrbHudClient.config.save();})));
+            rows.add("esp.location",UiText.of("esp.location"),List.of(locBtn));
         }
         var editBlocks=flat("ui.open_blocks",()->navigate(new LusScreen("esp",rule,true,"")));
         editBlocks.active=!rule.simpleMode;
@@ -695,6 +697,9 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
             }
         }else if(node.type==EspCondition.Type.NAME_CONTAINS){
             var box=input(node.text,128,s->true,s->node.text=s,"esp.name_contains");box.setHint(UiText.of("ui.mob_name"));widgets.add(box);
+        }else if(node.type==EspCondition.Type.IN_LOCATION){
+            var locBtn=new UiTheme.FlatButton(Component.literal(EspLocation.label(node.location)),()->navigate(new LocationPickerScreen(this,false,node.location,id->{node.location=id;changed();OrbHudClient.config.save();})));
+            widgets.add(locBtn);
         }else {
             widgets.add(input(Double.toString(node.distance),12,LusScreen::validDistance,s->node.distance=Double.parseDouble(s),"esp.distance"));
         }
@@ -717,7 +722,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     }
     private static boolean validDistance(String s){try{double n=Double.parseDouble(s);return Double.isFinite(n)&&n>=0;}catch(NumberFormatException e){return false;}}
     private static Component typeLabel(EspCondition.Type type){return UiText.of("esp.type."+(type==null?EspCondition.Type.NAME_CONTAINS:type).name().toLowerCase(Locale.ROOT));}
-    private static int blockColor(EspCondition.Type type){return switch(type){case NAME_CONTAINS->0xff283e50;case DISTANCE_GT,DISTANCE_LT->0xff26474a;case AND->0xff51432f;case OR->0xff443953;case NOT->0xff54333f;};}
+    private static int blockColor(EspCondition.Type type){return switch(type){case NAME_CONTAINS->0xff283e50;case DISTANCE_GT,DISTANCE_LT->0xff26474a;case IN_LOCATION->0xff2e4d3b;case AND->0xff51432f;case OR->0xff443953;case NOT->0xff54333f;};}
     private boolean hit(double mx,double my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick){
         if(!motion.interactive(System.nanoTime()))return true;
@@ -792,9 +797,9 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         if(rule!=null)heading+=" / "+rule.name;
         g.text(font,font.plainSubstrByWidth(heading,contentWidth),contentX,top+14,UiTheme.TEXT,false);
         if(blocks&&search.getValue().isBlank()){
-            int cell=(contentWidth-8)/3;var types=EspCondition.Type.values();
+            int cols=4;int cell=(contentWidth-(cols-1)*4)/cols;var types=EspCondition.Type.values();
             for(int i=0;i<types.length;i++){
-                int x=contentX+(i%3)*(cell+4),y=top+59+FontSizing.extraHeight()*2+(i/3)*24;
+                int x=contentX+(i%cols)*(cell+4),y=top+59+FontSizing.extraHeight()*2+(i/cols)*24;
                 var type=types[i];NvgUi.rect(g,x,y,x+cell,y+20,blockColor(type));
                 String label=typeLabel(type).getString();if(font.width(label)>cell-6)label=font.plainSubstrByWidth(label,cell-10)+"…";
                 g.centeredText(font,label,x+cell/2,y+6,UiTheme.TEXT);paletteHits.add(new PaletteHit(x,y,cell,20,type));

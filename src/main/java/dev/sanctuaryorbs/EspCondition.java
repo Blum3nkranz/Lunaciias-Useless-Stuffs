@@ -8,12 +8,15 @@ import java.util.regex.Pattern;
 
 /** Persisted expression tree. Invalid/incomplete trees never match, even under NOT. */
 public final class EspCondition {
-    public enum Type { NAME_CONTAINS, DISTANCE_GT, DISTANCE_LT, AND, OR, NOT }
+    public enum Type { NAME_CONTAINS, DISTANCE_GT, DISTANCE_LT, IN_LOCATION, AND, OR, NOT }
     public Type type=Type.NAME_CONTAINS;
     public String text="";
+    public String location="";
     public double distance=30;
     public List<EspCondition> children=new ArrayList<>();
-    public record Subject(List<String> names,double distance) {}
+    public record Subject(List<String> names,double distance,boolean skyblock,String location,String dungeonPhase) {
+        public Subject(List<String> names,double distance){this(names,distance,true,"","");}
+    }
     private static final Pattern FORMAT=Pattern.compile("(?i)§[0-9a-fk-orx]");
     public static String normalizeName(String text) { return FORMAT.matcher(text==null?"":text).replaceAll("").toLowerCase(Locale.ROOT); }
     public boolean valid() { return valid(0); }
@@ -22,6 +25,7 @@ public final class EspCondition {
         return switch(type) {
             case NAME_CONTAINS -> text!=null&&!normalizeName(text).isBlank();
             case DISTANCE_GT,DISTANCE_LT -> Double.isFinite(distance)&&distance>=0;
+            case IN_LOCATION -> EspLocation.isValid(location);
             case AND,OR -> children!=null&&!children.isEmpty()&&children.stream().allMatch(c->c!=null&&c.valid(depth+1));
             case NOT -> children!=null&&children.size()==1&&children.getFirst()!=null&&children.getFirst().valid(depth+1);
         };
@@ -42,6 +46,7 @@ public final class EspCondition {
             case NAME_CONTAINS -> {String term=normalizeName(text);yield s->s.names.stream().anyMatch(n->n.contains(term));}
             case DISTANCE_GT -> {double threshold=distance;yield s->s.distance>threshold;}
             case DISTANCE_LT -> {double threshold=distance;yield s->s.distance<threshold;}
+            case IN_LOCATION -> {String target=location;yield s->EspLocation.matches(target,s.skyblock,s.location,s.dungeonPhase);}
             case AND -> {var tests=children.stream().map(EspCondition::compileValid).toList();yield s->tests.stream().allMatch(p->p.test(s));}
             case OR -> {var tests=children.stream().map(EspCondition::compileValid).toList();yield s->tests.stream().anyMatch(p->p.test(s));}
             case NOT -> compileChild().negate();

@@ -78,6 +78,49 @@ class EspTest {
             "Lapis Corpse"
         ))assertFalse(CustomEsp.isPetLikeLevelLabel(EspCondition.normalizeName(mob)),mob);
     }
+    @Test void locationAndDungeonPhaseMatchingWorks(){
+        assertTrue(EspLocation.matches("any",false,"","dungeon:clear"));
+        assertTrue(EspLocation.matches("",true,"hub","dungeon:clear"));
+        assertTrue(EspLocation.matches("mineshaft",true,"mineshaft","dungeon:clear"));
+        assertFalse(EspLocation.matches("mineshaft",true,"mining_3","dungeon:clear"));
+        assertTrue(EspLocation.matches("unknown",false,"","dungeon:clear"));
+        assertTrue(EspLocation.matches("unknown",true,"some_future_island","dungeon:clear"));
+        assertFalse(EspLocation.matches("unknown",true,"hub","dungeon:clear"));
+        assertTrue(EspLocation.matches("dungeon",true,"dungeon","dungeon:f7_storm"));
+        assertTrue(EspLocation.matches("dungeon:f7_storm",true,"dungeon","dungeon:f7_storm"));
+        assertFalse(EspLocation.matches("dungeon:f7_storm",true,"dungeon","dungeon:f7_necron"));
+        assertFalse(EspLocation.matches("dungeon:f7_storm",true,"dungeon_hub","dungeon:f7_storm"));
+
+        assertEquals(6,EspLocation.parseFloor("§7⏣ §cThe Catacombs (F6)"));
+        assertEquals(7,EspLocation.parseFloor("The Catacombs (M7)"));
+        assertEquals(0,EspLocation.parseFloor("Glacite Tunnels"));
+
+        assertEquals("dungeon:f1_boss",EspLocation.transitionPhase(1,"dungeon:clear","[BOSS] Bonzo: Gratz for making it this far"));
+        assertEquals("dungeon:f5_boss",EspLocation.transitionPhase(5,"dungeon:clear","[BOSS] Livid: Welcome, you've arrived right on time."));
+        assertEquals("dungeon:f6_terracottas",EspLocation.transitionPhase(6,"dungeon:clear","[BOSS] Sadan: So you made it all the way here..."));
+        assertEquals("dungeon:f6_giants",EspLocation.transitionPhase(6,"dungeon:f6_terracottas","[BOSS] Sadan: ENOUGH!"));
+        assertEquals("dungeon:f6_cleared",EspLocation.transitionPhase(6,"dungeon:f6_giants","> EXTRA STATS <"));
+        assertEquals("dungeon:f7_maxor",EspLocation.transitionPhase(7,"dungeon:clear","[BOSS] Maxor: WELL! WELL! WELL!"));
+        assertEquals("dungeon:f7_storm",EspLocation.transitionPhase(7,"dungeon:f7_maxor","[BOSS] Storm: Pathetic Maxor"));
+        assertEquals("dungeon:f7_terminals",EspLocation.transitionPhase(7,"dungeon:f7_storm","[BOSS] Goldor: Who dares trespass"));
+        assertEquals("dungeon:f7_goldor",EspLocation.transitionPhase(7,"dungeon:f7_terminals","The Core entrance is opening!"));
+        assertEquals("dungeon:f7_necron",EspLocation.transitionPhase(7,"dungeon:f7_goldor","[BOSS] Necron: You went further than any human before"));
+        assertEquals("dungeon:f7_cleared",EspLocation.transitionPhase(7,"dungeon:f7_necron","Defeated Necron in 04:12"));
+
+        var locCond=new EspCondition();locCond.type=IN_LOCATION;locCond.location="dungeon:f7_terminals";
+        assertTrue(locCond.valid());
+        var expr=group(AND,name("Goldor"),locCond).compile();
+        assertTrue(expr.test(new EspCondition.Subject(List.of("goldor"),10,true,"dungeon","dungeon:f7_terminals")));
+        assertFalse(expr.test(new EspCondition.Subject(List.of("goldor"),10,true,"dungeon","dungeon:f7_storm")));
+
+        var invalid=new EspCondition();invalid.type=IN_LOCATION;invalid.location="invalid_zone";
+        assertFalse(invalid.valid());
+
+        var cfg=new EspConfig();var r=new EspConfig.Rule();r.simpleMode=true;r.nameContains="corpse";r.location="mineshaft";r.maxDistance=50;
+        cfg.rules.add(r);var matcher=new EspMatcher(cfg);
+        assertNotNull(matcher.match(new EspCondition.Subject(List.of("lapis corpse"),10,true,"mineshaft","dungeon:clear")));
+        assertNull(matcher.match(new EspCondition.Subject(List.of("lapis corpse"),10,true,"hub","dungeon:clear")));
+    }
     @Test void firstMatchingRuleWinsWithIndependentStyle(){
         var config=new EspConfig();var a=new EspConfig.Rule();a.simpleMode=false;a.condition=name("Zombie");a.color="#FF0000";a.width=4;a.tracer=true;
         var b=new EspConfig.Rule();b.simpleMode=false;b.condition=distance(DISTANCE_LT,100);b.color="#00FF00";b.width=1;

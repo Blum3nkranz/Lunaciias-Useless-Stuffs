@@ -58,6 +58,7 @@ public final class OrbHudClient implements ClientModInitializer {
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
             if(!overlay)ContainerFeatures.message(message.getString());
+            if(!overlay)EspLocation.onMessage(message.getString());
             if(!overlay)HoppityEggs.onMessage(message.getString());
 // #if CHEAT
             if(!overlay)AutoExperiments.onMessage(message.getString());
@@ -184,7 +185,7 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
 ManualLeap.reset();
 // #endif
 if(disconnected)EquipmentPetCache.disconnected();else EquipmentPetCache.joined(Minecraft.getInstance());
-NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; OrbRenderer.reset(); CustomEsp.reset(); }
+NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; EspLocation.reset(); OrbRenderer.reset(); CustomEsp.reset(); }
     public static boolean active() {
         var mc = Minecraft.getInstance();
         refreshSidebarCache(mc);

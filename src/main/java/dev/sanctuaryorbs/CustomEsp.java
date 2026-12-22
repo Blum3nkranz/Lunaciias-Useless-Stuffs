@@ -69,6 +69,7 @@ public final class CustomEsp {
         if(mc.level==null||mc.player==null||!OrbHudClient.config.esp.enabled) { targets=List.of();observed=java.util.Set.of();ticks=0;namesCache.clear();links.clear();cellRevisions.clear();NotificationHud.esp("",false);return; }
         if(matcher==null)matcher=new EspMatcher(OrbHudClient.config.esp);
         if(matcher.empty()){targets=List.of();observed=java.util.Set.of();NotificationHud.esp("",true);return;}
+        EspLocation.syncLevel(mc);
         if(ticks++%5!=0)return; // 4 scans/second; moving boxes still interpolate at render FPS.
         if(cellRevisions.size()>4096){cellRevisions.clear();links.clear();}
         scratchEntities.clear();scratchLabels.clear();scratchNames.clear();scratchLinked.clear();scratchNext.clear();scratchSummary.clear();
@@ -136,6 +137,9 @@ public final class CustomEsp {
         }
         var counts=new int[matcher.size()];
         var discoveries=new java.util.HashSet<DiscoveryMessages.Key>();
+        boolean onSkyblock=AdventureLocation.skyblock();
+        String currentMode=AdventureLocation.mode();
+        String currentPhase=EspLocation.currentDungeonPhase();
         for(var entity:scratchEntities) {
             if(scratchLinked.contains(entity))continue;
             if(entity instanceof ArmorStand stand&&stand.isInvisible()&&stand.hasCustomName()
@@ -143,7 +147,7 @@ public final class CustomEsp {
             var entityNames=scratchNames.get(entity);
             if(entityNames==null)continue;
             double distSq=namesCache.get(entity).distSq;
-            var style=matcher.matchAndCount(new EspCondition.Subject(entityNames,Math.sqrt(distSq)),counts,index->{
+            var style=matcher.matchAndCount(new EspCondition.Subject(entityNames,Math.sqrt(distSq),onSkyblock,currentMode,currentPhase),counts,index->{
                 var source=matcher.source(index);var discovery=source.effectiveDiscovery(OrbHudClient.config.esp.discovery);if(!discovery.sendCoordinates&&!discovery.localCoordinates)return;
                 var key=new DiscoveryMessages.Key(source,entity.getUUID());discoveries.add(key);
                 String name=source.name.isBlank()?UiText.of("esp.unnamed").getString():source.name;

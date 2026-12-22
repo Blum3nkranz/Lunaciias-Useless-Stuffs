@@ -16,7 +16,14 @@ public final class EspMatcher {
                 if(r.simpleMode){condition=new EspCondition();condition.text=r.nameContains;}
                 if(condition==null||!condition.valid())return null;
                 Predicate<EspCondition.Subject> predicate=condition.compile();
-                if(r.simpleMode){var names=predicate;double radius=Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40;predicate=s->s.distance()<=radius&&names.test(s);}
+                if(r.simpleMode){
+                    var names=predicate;
+                    double radius=Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40;
+                    String loc=EspLocation.normalize(r.location);
+                    predicate=loc.isEmpty()
+                        ?s->s.distance()<=radius&&names.test(s)
+                        :s->s.distance()<=radius&&EspLocation.matches(loc,s.skyblock(),s.location(),s.dungeonPhase())&&names.test(s);
+                }
                 double max=r.simpleMode?(Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40):condition.upperDistance();
                 return new Compiled(predicate,new Style(r.argb(),r.width,r.tracer),r.name,r,max);
             }).filter(java.util.Objects::nonNull).toList();
