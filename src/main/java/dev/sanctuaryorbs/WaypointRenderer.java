@@ -46,7 +46,7 @@ marks.addAll(MineshaftCorpses.waypoints());marks.addAll(FishingHelper.waypoints(
             float labelScale=.02f*(float)Math.max(1,delta.length()/8);
             stack.scale(labelScale,-labelScale,labelScale);
             int row=0;for(String text:textLines)for(var wrapped:mc.font.split(net.minecraft.network.chat.Component.literal(text),160)){
-                ctx.submitNodeCollector().submitText(stack,-mc.font.width(wrapped)/2f,row*FontSizing.height(10),wrapped,false,Font.DisplayMode.SEE_THROUGH,0xF000F0,mark.color(),0x80000000,0);row++;
+                ctx.submitNodeCollector().submitText(stack,-mc.font.width(wrapped)/2f,row*FontSizing.height(10),wrapped,true,Font.DisplayMode.SEE_THROUGH,0xF000F0,mark.color(),mark.backgroundColor(),0);row++;
             }
             stack.popPose();
         }

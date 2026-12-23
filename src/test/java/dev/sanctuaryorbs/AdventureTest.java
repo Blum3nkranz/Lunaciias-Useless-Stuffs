@@ -129,4 +129,47 @@ class AdventureTest {
         tracker.begin("shaft-b");assertTrue(tracker.values().isEmpty());assertFalse(tracker.observe(UUID.randomUUID(),"Unknown Corpse",1,2,3));assertTrue(tracker.values().isEmpty());
         tracker.clear();assertTrue(tracker.values().isEmpty());
     }
+    @Test void corpseClaimTrackingLabelsAndBackgroundColors(){
+        var tracker=new CorpseObservations();
+        UUID umberNear=UUID.randomUUID(),umberFar=UUID.randomUUID(),lapisNear=UUID.randomUUID();
+        tracker.begin("shaft-claim");
+        tracker.observe(umberNear,"ARMOR_OF_YOG_HELMET",10,50,10);
+        tracker.observe(umberFar,"ARMOR_OF_YOG_HELMET",30,50,10);
+        tracker.observe(lapisNear,"LAPIS_ARMOR_HELMET",11,50,10);
+        assertFalse(tracker.isClaimed(umberNear));
+        assertEquals(0,tracker.claimedCount());
+
+        assertEquals(CorpseIdentity.UMBER,MineshaftCorpses.parseLootedType("  UMBER CORPSE LOOT! "));
+        assertEquals(CorpseIdentity.LAPIS,MineshaftCorpses.parseLootedType("  LAPIS CORPSE LOOT!  (2)"));
+        assertEquals(CorpseIdentity.TUNGSTEN,MineshaftCorpses.parseLootedType("TUNGSTEN CORPSE LOOT!"));
+        assertEquals(CorpseIdentity.VANGUARD,MineshaftCorpses.parseLootedType("VANGUARD CORPSE LOOT!"));
+        assertNull(MineshaftCorpses.parseLootedType("FROZEN CORPSE MILESTONE TIER V"));
+        assertTrue(MineshaftCorpses.isAlreadyLootedMessage("You've already looted this corpse!"));
+        assertTrue(MineshaftCorpses.isAlreadyLootedMessage("You have already looted this corpse!"));
+        assertFalse(MineshaftCorpses.isAlreadyLootedMessage("You found a Lapis Corpse!"));
+
+        // Claim nearest matching type only
+        assertTrue(tracker.markClaimed(CorpseIdentity.UMBER,10.5,50,10.5,12.0));
+        assertTrue(tracker.isClaimed(umberNear));
+        assertFalse(tracker.isClaimed(umberFar));
+        assertFalse(tracker.isClaimed(lapisNear));
+        assertEquals(1,tracker.claimedCount());
+
+        // Already-looted fallback claims nearest remaining unclaimed corpse
+        assertTrue(tracker.markClaimed(null,11,50,10,8.0));
+        assertTrue(tracker.isClaimed(lapisNear));
+        assertEquals(2,tracker.claimedCount());
+
+        // Unopened shows name only with green background; opened shows "已开启" with default grey background
+        assertEquals("Umber Corpse",MineshaftCorpses.labelFor("Umber Corpse",false,"已开启"));
+        assertEquals("Umber Corpse · 已开启",MineshaftCorpses.labelFor("Umber Corpse",true,"已开启"));
+        assertEquals(MineshaftCorpses.UNOPENED_BACKGROUND,MineshaftCorpses.backgroundFor(false));
+        assertEquals(LocalWaypoint.DEFAULT_BACKGROUND,MineshaftCorpses.backgroundFor(true));
+        assertNotEquals(MineshaftCorpses.backgroundFor(false),MineshaftCorpses.backgroundFor(true));
+
+        // New shaft resets claim state
+        tracker.begin("shaft-next");
+        assertEquals(0,tracker.claimedCount());
+        assertFalse(tracker.isClaimed(umberNear));
+    }
 }

@@ -21,7 +21,7 @@ public class LusScreen extends Screen {
     private int left,top,panelWidth,panelHeight,side,contentX,contentWidth,navHeight=22;
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.dungeon","dropdown.skyblock","dropdown.visual","dropdown.client");
-    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap"),List.of("fishing","hollows","corpses","hoppity","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
+    private static final List<List<String>> CATEGORY_FEATURES=List.of(List.of("leap","closechest"),List.of("fishing","hollows","corpses","hoppity","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist","greenhouse"),List.of("hud","esp","scoreboard","motionblur"),List.of("screens","clickgui","chathistory")).stream().map(ids->ids.stream().filter(BuildEdition::feature).toList()).toList();
     private final List<SidebarGroup> sidebarGroups=new ArrayList<>();
     private final Set<GuiEventListener> sidebarButtons=Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<String> foldedSidebar=new HashSet<>();
@@ -194,7 +194,7 @@ public class LusScreen extends Screen {
         }
         buildSection(section);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "fishing","hollows","corpses","hoppity","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "closechest","fishing","hollows","corpses","hoppity","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
@@ -202,7 +202,7 @@ case "hollows"->hollows();
 case "corpses"->corpses();
 case "hoppity"->hoppity();
 // #if CHEAT
-case "leap"->leap();
+case "leap"->leap();case "closechest"->closeChest();
 // #endif
 case "itemlist"->itemList();case "storage"->storage();case "search"->inventorySearch();case "invbuttons"->invButtons();
 // #if CHEAT
@@ -432,6 +432,13 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
                 :flat(target.playerClass.key(),()->{target.playerClass=target.playerClass.next();ManualLeap.cancel();refresh();});
             rows.add(context.key()+".target",UiText.of("leap.target"),List.of(widget));
         }
+    }
+    private void closeChest(){
+        var c=OrbHudClient.config.closeChest;
+        toggle("closechest.enabled",()->c.enabled,()->c.enabled=!c.enabled);
+        toggle("closechest.dungeon_only",()->c.dungeonOnly,()->c.dungeonOnly=!c.dungeonOnly);
+        toggle("closechest.skip_boss",()->c.skipBoss,()->c.skipBoss=!c.skipBoss);
+        rows.note("closechest.hint");
     }
 
 // #endif
@@ -894,7 +901,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
-    private static boolean toggleable(String id){return Set.of("hud","esp","leap","fishing","hollows","corpses","hoppity","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist").contains(id);}
+    private static boolean toggleable(String id){return Set.of("hud","esp","leap","closechest","fishing","hollows","corpses","hoppity","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist").contains(id);}
     private static int featureReserve(String id){return toggleable(id)?49:27;}
     private String fitLabel(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
     private void clampCategory(CategoryPanel c){c.x=Math.clamp(c.x,4,Math.max(4,width-c.w-4));c.y=Math.clamp(c.y,4,Math.max(4,height-64-c.features.size()*categoryRowHeight()));}
@@ -930,6 +937,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
     private boolean featureOn(String id){if(ContainerFeatures.owns(id))return ContainerFeatures.enabled(id);return switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled;case "hud"->OrbHudClient.config.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled;case "motionblur"->OrbHudClient.config.motionBlur.enabled;case "esp"->OrbHudClient.config.esp.enabled;
 // #if CHEAT
 case "leap"->OrbHudClient.config.leap.enabled;
+case "closechest"->OrbHudClient.config.closeChest.enabled;
 // #endif
 default->AdventureFeatures.enabled(id);};}
     private void featureClick(String id){
@@ -938,6 +946,7 @@ default->AdventureFeatures.enabled(id);};}
         switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled);case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
 // #if CHEAT
 case "leap"->{OrbHudClient.config.leap.enabled=!OrbHudClient.config.leap.enabled;ManualLeap.cancel();}
+case "closechest"->OrbHudClient.config.closeChest.enabled=!OrbHudClient.config.closeChest.enabled;
 // #endif
 default->{openWindow(id);return;}}
         if(!id.equals("esp"))NotificationHud.show(sectionKey(id),featureOn(id));

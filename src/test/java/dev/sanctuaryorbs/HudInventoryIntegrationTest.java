@@ -41,4 +41,12 @@ class HudInventoryIntegrationTest {
         c.save(file);var reloaded=OrbConfig.load(file);
         assertTrue(reloaded.inventoryHud.petProgress);assertFalse(reloaded.inventoryHud.equipment);
     }
+    @Test void storageOverlaySuppressesVanillaHudEvenWhenBetterHealthBarIsDisabled(){
+        assertFalse(OrbHudClient.shouldRenderVanillaHud(true,false,true));
+        assertFalse(OrbHudClient.shouldRenderVanillaHud(true,false,false));
+        assertFalse(OrbHudClient.shouldRenderVanillaHud(true,true,false));
+        assertTrue(OrbHudClient.shouldRenderVanillaHud(false,false,true));
+        assertTrue(OrbHudClient.shouldRenderVanillaHud(false,true,false));
+        assertFalse(OrbHudClient.shouldRenderVanillaHud(false,true,true));
+    }
 }

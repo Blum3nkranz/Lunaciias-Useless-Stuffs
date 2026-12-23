@@ -57,6 +57,7 @@ public final class SettingsSearch {
 // #if CHEAT
         for(String key:List.of("leap.title","leap.enabled","leap.menu_only","leap.binding","leap.mode","leap.blood","leap.melody","leap.preset"))entries.add(new Entry("leap",key,null,"Spirit Leap InfiniLeap 手动 传送 快捷键 更合法"));
         for(var context:LeapConfig.Context.values())entries.add(new Entry("leap",context.key(),null,config.leap.targets.get(context).name+" "+context.name()));
+        for(String key:List.of("title","enabled","dungeon_only","skip_boss"))entries.add(new Entry("closechest","closechest."+key,null,"自动关箱 自动关闭箱子 地牢 秘密 箱子 Secret Auto Close Chest"));
 
 // #endif
         for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));

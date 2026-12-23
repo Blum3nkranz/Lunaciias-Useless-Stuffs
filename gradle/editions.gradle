@@ -7,11 +7,12 @@ layout.buildDirectory = file("build/${edition}")
 version = project.version.toString().replace('+', "-${edition}+")
 
 def cheatFiles = ['ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
+                  'AutoCloseChest.java', 'CloseChestConfig.java', 'CloseChestPacketMixin.java',
                   'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java',
                   'HollowsPacketMixin.java', 'LeapScreenMixin.java', 'AutoFishing.java', 'FishingCycle.java', 'FishingSignals.java', 'FishingPacketMixin.java',
                   'AutoClicker.java', 'AutoClickerConfig.java', 'AutoClickSchedule.java', 'MinecraftClickAccess.java', 'AutoClickInputMixin.java', 'RareRewardScreen.java',
                   'AutoExperiments.java', 'ExperimentFullAuto.java', 'ExperimentPacketMixin.java', 'ExperimentConfig.java', 'SuperpairsHandler.java', 'SequenceExperiment.java', 'ExperimentRewards.java'] as Set
-def cheatTests = ['AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java',
+def cheatTests = ['AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java', 'AutoCloseChestTest.java',
                   'NotificationRevisionTest.java', 'Regression092Test.java', 'Automation0911Test.java', 'ExperimentFullAutoTest.java', 'AutoClickerTest.java'] as Set
 def preprocess = { String text ->
     def enabled = [true]
@@ -63,7 +64,7 @@ tasks.named('processResources').configure {
         if (!lusCheat) {
             def mixinsFile = new File(root, 'lus.mixins.json')
             def mixins = new groovy.json.JsonSlurper().parse(mixinsFile, 'UTF-8')
-            mixins.client.removeAll { it in ['HollowsPacketMixin','LeapScreenMixin','FishingPacketMixin','MinecraftClickAccess','AutoClickInputMixin','ExperimentPacketMixin'] }
+            mixins.client.removeAll { it in ['HollowsPacketMixin','LeapScreenMixin','CloseChestPacketMixin','FishingPacketMixin','MinecraftClickAccess','AutoClickInputMixin','ExperimentPacketMixin'] }
             mixinsFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
         }
     }

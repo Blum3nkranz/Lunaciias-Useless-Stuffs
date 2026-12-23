@@ -39,6 +39,7 @@ public final class OrbConfig {
     public ScreenTweaksConfig screens=new ScreenTweaksConfig();
 // #if CHEAT
     public LeapConfig leap=new LeapConfig();
+    public CloseChestConfig closeChest=new CloseChestConfig();
 // #endif
     public ClickGuiConfig clickGui=new ClickGuiConfig();
     public NotificationConfig notifications=new NotificationConfig();
@@ -82,6 +83,7 @@ public final class OrbConfig {
                     config.screens.normalize();
 // #if CHEAT
                     if(config.leap==null)config.leap=new LeapConfig();config.leap.normalize();
+                    if(config.closeChest==null)config.closeChest=new CloseChestConfig();config.closeChest.normalize();
 // #endif
                     if(config.clickGui==null)config.clickGui=new ClickGuiConfig();config.clickGui.normalize();
                     if(config.notifications==null)config.notifications=new NotificationConfig();config.notifications.normalize();

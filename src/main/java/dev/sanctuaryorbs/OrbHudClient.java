@@ -60,6 +60,7 @@ public final class OrbHudClient implements ClientModInitializer {
             if(!overlay)ContainerFeatures.message(message.getString());
             if(!overlay)EspLocation.onMessage(message.getString());
             if(!overlay)HoppityEggs.onMessage(message.getString());
+            if(!overlay)MineshaftCorpses.onMessage(message.getString());
 // #if CHEAT
             if(!overlay)AutoExperiments.onMessage(message.getString());
 // #endif
@@ -100,14 +101,19 @@ public final class OrbHudClient implements ClientModInitializer {
         for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
                 VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
             HudElementRegistry.replaceElement(element, original -> (graphics, delta) -> {
-                if (!active() || !config.hideVanillaBars) original.extractRenderState(graphics, delta);
+                if (shouldRenderVanillaHud(StorageOverlay.active(), active(), config.hideVanillaBars)) original.extractRenderState(graphics, delta);
+            });
+        }
+        for (var element : new Identifier[]{VanillaHudElements.AIR_BAR, VanillaHudElements.INFO_BAR_FOREGROUND, VanillaHudElements.HELD_ITEM_TOOLTIP}) {
+            HudElementRegistry.replaceElement(element, original -> (graphics, delta) -> {
+                if (!StorageOverlay.active()) original.extractRenderState(graphics, delta);
             });
         }
         HudElementRegistry.replaceElement(VanillaHudElements.OVERLAY_MESSAGE, original -> (graphics, delta) -> {
-            if (!active() || !config.hideActionbar) original.extractRenderState(graphics, delta);
+            if (shouldRenderVanillaHud(StorageOverlay.active(), active(), config.hideActionbar)) original.extractRenderState(graphics, delta);
         });
         HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, original -> (graphics, delta) -> {
-            if(!active()||!config.inventoryHud.replaceHotbar)original.extractRenderState(graphics,delta);
+            if (shouldRenderVanillaHud(StorageOverlay.active(), active(), config.inventoryHud.replaceHotbar)) original.extractRenderState(graphics, delta);
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id("orbs"), (graphics, delta) -> {
             if (active()&&!(Minecraft.getInstance().gui.screen() instanceof HudEditorScreen)) {
@@ -189,6 +195,9 @@ ManualLeap.reset();
 // #endif
 if(disconnected)EquipmentPetCache.disconnected();else EquipmentPetCache.joined(Minecraft.getInstance());
 NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; EspLocation.reset(); OrbRenderer.reset(); CustomEsp.reset(); }
+    static boolean shouldRenderVanillaHud(boolean storageActive, boolean orbHudActive, boolean hideWhenOrbHudActive) {
+        return !storageActive && (!orbHudActive || !hideWhenOrbHudActive);
+    }
     public static boolean active() {
         var mc = Minecraft.getInstance();
         refreshSidebarCache(mc);

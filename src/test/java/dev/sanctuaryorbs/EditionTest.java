@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditionTest {
     @TempDir Path dir;
     @Test void removedImplementationsAreNotOnTheLegitClasspath() {
-        for(String name:List.of("ManualLeap","LeapConfig","LeapState","HollowsScanner","HollowsPatterns","HollowsScan","GrottoPaneCounter","AutoFishing","FishingCycle","AutoClicker","AutoExperiments","SuperpairsHandler","SequenceExperiment","ExperimentRewards"))
+        for(String name:List.of("ManualLeap","LeapConfig","LeapState","AutoCloseChest","CloseChestConfig","HollowsScanner","HollowsPatterns","HollowsScan","GrottoPaneCounter","AutoFishing","FishingCycle","AutoClicker","AutoExperiments","SuperpairsHandler","SequenceExperiment","ExperimentRewards"))
             assertEquals(BuildEdition.CHEAT,getClass().getResource("/dev/sanctuaryorbs/"+name+".class")!=null,name);
     }
     @Test void oldConfigCannotEnableRemovedFeaturesOrBypassDepth() throws Exception {
@@ -53,7 +53,7 @@ class EditionTest {
         try(var in=getClass().getResourceAsStream("/lus.mixins.json")){
             var mixins=com.google.gson.JsonParser.parseString(new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("client");
             for(var entry:mixins)assertNotNull(getClass().getResource("/dev/sanctuaryorbs/mixin/"+entry.getAsString()+".class"));
-            for(String name:List.of("HollowsPacketMixin","LeapScreenMixin"))
+            for(String name:List.of("HollowsPacketMixin","LeapScreenMixin","CloseChestPacketMixin"))
                 assertEquals(BuildEdition.CHEAT,mixins.asList().stream().anyMatch(e->e.getAsString().equals(name)));
         }
     }

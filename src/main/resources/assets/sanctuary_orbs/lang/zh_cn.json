@@ -277,7 +277,8 @@
   "corpses.distance": "显示距离",
   "corpses.found": "发现：%s",
   "corpses.not_found": "尚未发现 · 未加载区域情况未知",
-  "corpses.count": "当前加载 %s / 曾观察 %s · 领取状态未知",
+  "corpses.count": "已开启 %s / 共发现 %s",
+  "corpses.opened": "已开启",
   "corpses.unknown_state": "领取状态未知",
   "corpses.unloaded": "当前未加载 · 上次观察位置",
   "hollows.target.blue": "Lost Precursor City",
@@ -771,5 +772,10 @@
   "experiments.full_auto.summary.bought": " §8(含购买 %s 瓶)",
   "experiments.full_auto.summary.xp": "§7获得附魔经验: §3+%s XP",
   "experiments.full_auto.summary.items": "§7物品奖励: §f%s",
-  "experiments.full_auto.summary.none": "无"
+  "experiments.full_auto.summary.none": "无",
+  "closechest.title": "自动关闭箱子",
+  "closechest.enabled": "启用自动关闭箱子",
+  "closechest.dungeon_only": "仅在地牢内生效",
+  "closechest.skip_boss": "Boss 房内禁用",
+  "closechest.hint": "右键地牢普通箱子时直接发送关闭包并拦截界面打开。已修复中文/多语言下因标题为“箱子”导致无法识别的问题，不会误关结算奖励箱或其他自定义菜单。"
 }
