@@ -23,12 +23,24 @@ public final class SuperpairsHandler {
     public enum Tier { ULTRA_RARE, RARE, NORMAL }
     public enum RewardKind { ITEM, BOTTLE, EXPERIENCE }
     public enum Turn { UNKNOWN, FIRST, SECOND, RESOLVING, INSTANT }
+    public record Policy(boolean huntUltraRare,boolean exploreFirst,int harvestClicks,boolean pairNormalBottle,boolean pairGrandBottle,boolean pairTitanicBottle,ExperimentConfig.InstantFindMode instantFindMode) {
+        public static final Policy LEGACY=new Policy(false,false,0,true,true,true,ExperimentConfig.InstantFindMode.BEST_KNOWN);
+    }
     public record Reward(String identity,String name,Tier tier,RewardKind kind,long amount) {
-        public int priority(Set<String> rare){return priority(rare,0);}
-        public int priority(Set<String> rare,long minXp){
+        public int priority(Set<String> rare){return priority(rare,0,true,true,true);}
+        public int priority(Set<String> rare,long minXp){return priority(rare,minXp,true,true,true);}
+        public int priority(Set<String> rare,long minXp,Policy p){
+            return p==null?priority(rare,minXp,true,true,true):priority(rare,minXp,p.pairNormalBottle,p.pairGrandBottle,p.pairTitanicBottle);
+        }
+        public int priority(Set<String> rare,long minXp,boolean pairNormalBottle,boolean pairGrandBottle,boolean pairTitanicBottle){
             if(tier==Tier.ULTRA_RARE)return 0;
             if(matchesRare(rare))return 1;
-            if(kind==RewardKind.BOTTLE)return 2;
+            if(kind==RewardKind.BOTTLE){
+                String s=(identity+" "+name).toLowerCase(Locale.ROOT);
+                if(s.contains("titanic")||s.contains("colossal"))return pairTitanicBottle?2:Integer.MAX_VALUE;
+                if(s.contains("grand"))return pairGrandBottle?2:Integer.MAX_VALUE;
+                return pairNormalBottle?2:Integer.MAX_VALUE;
+            }
             if(kind==RewardKind.EXPERIENCE)return minXp==DISABLE_XP?Integer.MAX_VALUE:(minXp<=0||amount>=minXp?3:Integer.MAX_VALUE);
             return Integer.MAX_VALUE;
         }
@@ -72,11 +84,14 @@ public final class SuperpairsHandler {
     private final TreeMap<Integer,Card> cards=new TreeMap<>();
     private final List<Integer> explorationOrder=new ArrayList<>();
     private final Set<Long> rejectedPairs=new HashSet<>();
+    private final Set<Integer> alertedUltraSlots=new HashSet<>();
+    private final List<Card> pendingUltraAlerts=new ArrayList<>();
     private final java.util.function.IntUnaryOperator randomIndex;
     private Map<Integer,Observation> previous=Map.of();
     private Observation pendingBefore;
     private Turn turn=Turn.UNKNOWN;
     private Set<String> rare=Set.of();
+    private Policy policy=Policy.LEGACY;
     private long minXp;
     private boolean running,instantFind,unknownState,pendingInstant;
     private int instantCredits;
@@ -87,6 +102,8 @@ public final class SuperpairsHandler {
     SuperpairsHandler(java.util.function.IntUnaryOperator randomIndex){this.randomIndex=randomIndex;}
     public void whitelist(Collection<String> ids){rare=Set.copyOf(ids);}
     public void minExperience(long minXp){this.minXp=Math.max(0,minXp);}
+    public void policy(Policy next){policy=next==null?Policy.LEGACY:next;}
+    public List<Card> drainNewUltraRares(){if(pendingUltraAlerts.isEmpty())return List.of();var copy=List.copyOf(pendingUltraAlerts);pendingUltraAlerts.clear();return copy;}
     public Collection<Card> cards(){return List.copyOf(cards.values());}
     public String reason(){return reason;}
     public boolean running(){return running;}
@@ -95,7 +112,7 @@ public final class SuperpairsHandler {
     public boolean allKnown(){return !cards.isEmpty()&&cards.values().stream().noneMatch(c->c.state==State.UNKNOWN);}
     public void start(){if(remaining<=0||cards.isEmpty()||unknownState)return;running=true;reason="experiments.running";}
     public void pause(String why){running=false;pending=-1;pendingBefore=null;pendingInstant=false;reason=why;}
-    public void reset(){cards.clear();explorationOrder.clear();rejectedPairs.clear();previous=Map.of();turn=Turn.UNKNOWN;remaining=-1;pending=-1;lastPairA=-1;lastPairB=-1;pendingBefore=null;running=false;instantFind=unknownState=pendingInstant=false;instantCredits=0;sequence=pendingSequence=submitted=lastClick=resolutionSince=0;reason="experiments.wait_start";}
+    public void reset(){cards.clear();explorationOrder.clear();rejectedPairs.clear();alertedUltraSlots.clear();pendingUltraAlerts.clear();previous=Map.of();turn=Turn.UNKNOWN;remaining=-1;pending=-1;lastPairA=-1;lastPairB=-1;pendingBefore=null;running=false;instantFind=unknownState=pendingInstant=false;instantCredits=0;sequence=pendingSequence=submitted=lastClick=resolutionSince=0;reason="experiments.wait_start";}
     public void observe(List<Observation> observations,int clicks,boolean instant,long now){
         observe(observations,clicks,instant,Turn.UNKNOWN,now);
     }
@@ -106,7 +123,7 @@ public final class SuperpairsHandler {
         sequence++;
         boolean confirmed=false;
         if(pending>=0){var after=current.get(pending);confirmed=sequence>pendingSequence&&after!=null&&!Objects.equals(pendingBefore,after)&&after.kind!=Kind.BACK&&after.kind!=Kind.UNRECOGNIZED;}
-        if(!cards.isEmpty()&&!cards.keySet().equals(current.keySet())){pause("experiments.changed");confirmed=false;cards.clear();explorationOrder.clear();rejectedPairs.clear();lastPairA=lastPairB=-1;}
+        if(!cards.isEmpty()&&!cards.keySet().equals(current.keySet())){pause("experiments.changed");confirmed=false;cards.clear();explorationOrder.clear();rejectedPairs.clear();alertedUltraSlots.clear();pendingUltraAlerts.clear();lastPairA=lastPairB=-1;}
         if(explorationOrder.isEmpty()){
             explorationOrder.addAll(current.keySet());
             for(int i=0;i<explorationOrder.size()-1;i++)Collections.swap(explorationOrder,i,i+randomIndex.applyAsInt(explorationOrder.size()-i));
@@ -122,6 +139,8 @@ public final class SuperpairsHandler {
                 case UNRECOGNIZED->{unknown=true;yield old==null?State.UNKNOWN:old.state;}
             };
             cards.put(o.slot,new Card(o.slot,state,reward));
+            if(o.kind==Kind.REWARD&&reward!=null&&reward.tier()==Tier.ULTRA_RARE&&state!=State.MATCHED&&alertedUltraSlots.add(o.slot))
+                pendingUltraAlerts.add(new Card(o.slot,state,reward));
         }
         // Captured server success: both identical rewards stay visible, while all remaining
         // covers return to the next-turn prompt. Equal rewards alone are not an acknowledgement.
@@ -149,27 +168,69 @@ public final class SuperpairsHandler {
         checkTimeout(now);
     }
     public void checkTimeout(long now){if(running&&(pending>=0&&now-submitted>=2000||resolutionSince>0&&now-resolutionSince>=2000))pause("experiments.timeout");}
+    private int prio(Card c){return c.reward==null?Integer.MAX_VALUE:c.reward.priority(rare,minXp,policy);}
     public int recommendation(){
         if(remaining<=0||cards.isEmpty())return -1;
         if(turn==Turn.RESOLVING)return -1;
         var opened=cards.values().stream().filter(c->c.state==State.REVEALED).toList();
         if(opened.size()>1)return -1; // Wait for the server's match/cover result, never infer success.
-        var priority=Comparator.comparingInt((Card c)->c.reward.priority(rare,minXp))
+        int firstUnknown=-1;
+        for(int slot:explorationOrder)if(cards.get(slot).state==State.UNKNOWN){firstUnknown=slot;break;}
+        boolean hasUnknown=firstUnknown>=0;
+        boolean hasUnmatchedUltra=cards.values().stream()
+            .anyMatch(c->(c.state==State.HIDDEN_KNOWN||c.state==State.REVEALED)&&c.reward!=null&&c.reward.tier()==Tier.ULTRA_RARE);
+        boolean ultraHuntActive=policy.huntUltraRare&&hasUnmatchedUltra&&hasUnknown;
+        boolean deferNonUltra=ultraHuntActive||(policy.exploreFirst&&hasUnknown&&remaining>policy.harvestClicks);
+        var priority=Comparator.comparingInt(this::prio)
             .thenComparing(Comparator.comparingLong((Card c)->c.reward.amount()).reversed())
             .thenComparingInt(c->explorationOrder.indexOf(c.slot));
         if(instantFind){
-            var best=cards.values().stream().filter(c->(c.state==State.HIDDEN_KNOWN||turn==Turn.INSTANT&&c.state==State.REVEALED)
-                &&c.reward!=null&&c.reward.priority(rare,minXp)<Integer.MAX_VALUE).min(priority);
-            if(best.isPresent())return best.get().slot;
+            var eligible=cards.values().stream()
+                .filter(c->(c.state==State.HIDDEN_KNOWN||turn==Turn.INSTANT&&c.state==State.REVEALED)&&c.reward!=null&&prio(c)<Integer.MAX_VALUE)
+                .toList();
+            var ultra=eligible.stream().filter(c->prio(c)==0).min(priority);
+            if(ultra.isPresent())return ultra.get().slot;
+            var mode=policy.instantFindMode==null?ExperimentConfig.InstantFindMode.T7_OR_BLIND:policy.instantFindMode;
+            switch(mode){
+                case T7_OR_BLIND -> {
+                    if(hasUnknown)return firstUnknown;
+                    var best=eligible.stream().min(priority);
+                    if(best.isPresent())return best.get().slot;
+                }
+                case HIGH_OR_BLIND -> {
+                    var high=eligible.stream().filter(c->prio(c)<=1).min(priority);
+                    if(high.isPresent())return high.get().slot;
+                    if(hasUnknown)return firstUnknown;
+                    var best=eligible.stream().min(priority);
+                    if(best.isPresent())return best.get().slot;
+                }
+                case BEST_KNOWN -> {
+                    var best=eligible.stream().min(priority);
+                    if(best.isPresent())return best.get().slot;
+                    if(hasUnknown)return firstUnknown;
+                }
+            }
         }
         if(opened.size()==1){var first=opened.getFirst();
-            if(first.reward!=null&&first.reward.priority(rare,minXp)<Integer.MAX_VALUE)
+            if(first.reward!=null&&prio(first)==0)
                 for(var c:cards.values())if(c.state==State.HIDDEN_KNOWN&&same(first,c))return c.slot;
         }
-        var ordered=cards.values().stream().filter(c->c.state==State.HIDDEN_KNOWN&&c.reward!=null&&c.reward.priority(rare,minXp)<Integer.MAX_VALUE)
-            .sorted(priority).toList();
-        if(opened.isEmpty()&&remaining>=2)for(var c:ordered)for(var b:ordered)if(c.slot!=b.slot&&same(c,b))return c.slot;
-        for(int slot:explorationOrder)if(cards.get(slot).state==State.UNKNOWN)return slot;
+        if(opened.isEmpty()&&remaining>=2){
+            var ultras=cards.values().stream().filter(c->c.state==State.HIDDEN_KNOWN&&c.reward!=null&&prio(c)==0)
+                .sorted(priority).toList();
+            for(var c:ultras)for(var b:ultras)if(c.slot!=b.slot&&same(c,b))return c.slot;
+        }
+        List<Card> ordered=List.of();
+        if(!deferNonUltra){
+            if(opened.size()==1){var first=opened.getFirst();
+                if(first.reward!=null&&prio(first)<Integer.MAX_VALUE)
+                    for(var c:cards.values())if(c.state==State.HIDDEN_KNOWN&&same(first,c))return c.slot;
+            }
+            ordered=cards.values().stream().filter(c->c.state==State.HIDDEN_KNOWN&&c.reward!=null&&prio(c)<Integer.MAX_VALUE)
+                .sorted(priority).toList();
+            if(opened.isEmpty()&&remaining>=2)for(var c:ordered)for(var b:ordered)if(c.slot!=b.slot&&same(c,b))return c.slot;
+        }
+        if(hasUnknown)return firstUnknown;
         // Once every slot has been revealed, spend remaining clicks on the highest-XP pairs
         // instead of stalling on experiments.no_target (unless XP pairing is completely disabled).
         if(minXp!=DISABLE_XP){

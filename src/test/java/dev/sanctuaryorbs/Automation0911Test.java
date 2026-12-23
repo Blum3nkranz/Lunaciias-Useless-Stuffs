@@ -271,4 +271,125 @@ class Automation0911Test {
         h.minExperience(DISABLE_XP);
         assertEquals(-1,h.recommendation(),"disabled XP pairing never falls back to XP pairs");
     }
+    @Test void huntUltraRareDefersOtherPairsAndUsesInstantFindOnUltra(){
+        var prosecute=new Reward("book:[prosecute vi]:6","Prosecute VI",Tier.ULTRA_RARE,RewardKind.ITEM,6);
+        var grand=new Reward("bottle:GRAND_EXP_BOTTLE:1","Grand Experience Bottle",Tier.NORMAL,RewardKind.BOTTLE,1);
+        var titanic=new Reward("bottle:TITANIC_EXP_BOTTLE:1","Titanic Experience Bottle",Tier.RARE,RewardKind.BOTTLE,1);
+        var cfg=new ExperimentConfig();
+        cfg.huntUltraRare=true;cfg.exploreFirst=false;cfg.pairGrandBottle=true;cfg.pairTitanicBottle=true;cfg.pairNormalBottle=false;
+        var h=new SuperpairsHandler(bound->0);
+        h.policy(cfg.superpairsPolicy());
+        // Reveal Prosecute VI at slot 0, Grand pair at 1/2, Titanic pair at 3/4, leave slot 5 UNKNOWN.
+        h.observe(List.of(shown(0,prosecute),shown(1,grand),shown(2,grand),shown(3,titanic),shown(4,titanic),back(5)),2,false,Turn.FIRST,0);
+        h.observe(covered(6),2,false,Turn.FIRST,1);
+        assertEquals(5,h.recommendation(),"T7 hunt mode must keep exploring unknowns instead of pairing Grand/Titanic");
+        // Turn 2 after revealing Titanic whose mate is known: still flip unknown slot 5!
+        h.observe(List.of(back(0),back(1),back(2),shown(3,titanic),back(4),back(5)),1,false,Turn.SECOND,2);
+        assertEquals(5,h.recommendation(),"T7 hunt mode Turn 2 must not match Titanic when unknowns remain");
+        // When Instant Find activates, immediately claim the known single ULTRA_RARE.
+        h.observe(covered(6),1,true,Turn.INSTANT,3);
+        assertEquals(0,h.recommendation(),"Instant Find must immediately select the single known ULTRA_RARE");
+    }
+    @Test void exploreFirstRespectsHarvestClicksThreshold(){
+        var titanic=new Reward("bottle:TITANIC_EXP_BOTTLE:1","Titanic Experience Bottle",Tier.RARE,RewardKind.BOTTLE,1);
+        var h=new SuperpairsHandler(bound->0);
+        h.policy(new Policy(true,true,4,false,false,true,ExperimentConfig.InstantFindMode.T7_OR_BLIND));
+        h.observe(List.of(shown(0,titanic),back(1),back(2)),6,false,Turn.SECOND,0);
+        h.observe(covered(3),6,false,Turn.FIRST,1);
+        h.observe(List.of(back(0),shown(1,titanic),back(2)),6,false,Turn.SECOND,2);
+        h.observe(covered(3),6,false,Turn.FIRST,3);
+        assertEquals(2,h.recommendation(),"remaining=6 > harvestClicks=4 must explore unknown");
+        h.observe(covered(3),4,false,Turn.FIRST,4);
+        assertEquals(0,h.recommendation(),"remaining=4 <= harvestClicks=4 must harvest Titanic pair");
+        // With harvestClicks=0, keep exploring until full board.
+        h.policy(new Policy(true,true,0,false,false,true,ExperimentConfig.InstantFindMode.T7_OR_BLIND));
+        h.observe(covered(3),2,false,Turn.FIRST,5);
+        assertEquals(2,h.recommendation(),"harvestClicks=0 must keep exploring even at remaining=2");
+    }
+    @Test void bottleTogglesControlPriorityAndFullBoard(){
+        var normal=new Reward("bottle:EXP_BOTTLE:1","Experience Bottle",Tier.NORMAL,RewardKind.BOTTLE,1);
+        var grand=new Reward("bottle:GRAND_EXP_BOTTLE:1","Grand Experience Bottle",Tier.NORMAL,RewardKind.BOTTLE,1);
+        var titanic=new Reward("bottle:TITANIC_EXP_BOTTLE:1","Titanic Experience Bottle",Tier.RARE,RewardKind.BOTTLE,1);
+        var p=new Policy(true,true,4,false,false,true,ExperimentConfig.InstantFindMode.BEST_KNOWN);
+        assertEquals(Integer.MAX_VALUE,normal.priority(Set.of(),0,p));
+        assertEquals(Integer.MAX_VALUE,grand.priority(Set.of(),0,p));
+        assertEquals(2,titanic.priority(Set.of(),0,p));
+        var h=memory(normal,normal,grand,grand);
+        h.policy(p);
+        h.minExperience(DISABLE_XP);
+        assertEquals(-1,h.recommendation(),"disabled Normal/Grand bottles are skipped even on full board");
+        h=memory(normal,normal,grand,grand,titanic,titanic);
+        h.policy(p);
+        h.minExperience(DISABLE_XP);
+        assertEquals(4,h.recommendation(),"enabled Titanic bottle is still paired");
+    }
+    @Test void instantFindModesAndRemainingOneTurn(){
+        var ultra=reward("u",Tier.ULTRA_RARE,RewardKind.ITEM);
+        var rare=reward("r",Tier.RARE,RewardKind.ITEM);
+        var titanic=new Reward("bottle:TITANIC_EXP_BOTTLE:1","Titanic Experience Bottle",Tier.RARE,RewardKind.BOTTLE,1);
+
+        // T7_OR_BLIND: with Rare + Titanic + Unknown, blind-draws Unknown; with Ultra, picks Ultra.
+        var h=new SuperpairsHandler(bound->0);
+        h.whitelist(Set.of("r"));
+        h.policy(new Policy(true,true,4,false,false,true,ExperimentConfig.InstantFindMode.T7_OR_BLIND));
+        h.observe(List.of(shown(0,titanic),shown(1,rare),back(2)),5,false,Turn.SECOND,0);
+        h.observe(covered(3),5,true,Turn.INSTANT,1);
+        assertEquals(2,h.recommendation(),"T7_OR_BLIND blind-draws unknown when no ULTRA_RARE is known");
+        h.observe(List.of(shown(0,titanic),shown(1,rare),shown(2,ultra),back(3)),5,false,Turn.SECOND,2);
+        h.observe(covered(4),5,true,Turn.INSTANT,3);
+        assertEquals(2,h.recommendation(),"T7_OR_BLIND picks known ULTRA_RARE immediately");
+
+        // HIGH_OR_BLIND: picks whitelisted Rare over Unknown, but blind-draws if only Titanic is known.
+        h=new SuperpairsHandler(bound->0);
+        h.whitelist(Set.of("r"));
+        h.policy(new Policy(true,true,4,false,false,true,ExperimentConfig.InstantFindMode.HIGH_OR_BLIND));
+        h.observe(List.of(shown(0,titanic),shown(1,rare),back(2)),5,false,Turn.SECOND,0);
+        h.observe(covered(3),5,true,Turn.INSTANT,1);
+        assertEquals(1,h.recommendation(),"HIGH_OR_BLIND picks whitelisted Rare");
+        h.whitelist(Set.of());
+        assertEquals(2,h.recommendation(),"HIGH_OR_BLIND blind-draws when only Titanic is known");
+
+        // BEST_KNOWN: picks Titanic over Unknown.
+        h.policy(new Policy(true,true,4,false,false,true,ExperimentConfig.InstantFindMode.BEST_KNOWN));
+        assertEquals(0,h.recommendation(),"BEST_KNOWN picks highest known reward");
+
+        // Turn 1 with remaining=1 and known Titanic pair + Unknown: gambles on unknown for powerup.
+        h=new SuperpairsHandler(bound->0);
+        h.policy(new Policy(true,true,4,false,false,true,ExperimentConfig.InstantFindMode.T7_OR_BLIND));
+        h.observe(List.of(shown(0,titanic),shown(1,titanic),back(2)),1,false,Turn.FIRST,0);
+        h.observe(covered(3),1,false,Turn.FIRST,1);
+        assertEquals(2,h.recommendation(),"remaining=1 Turn 1 must flip unknown slot instead of known pair");
+    }
+    @Test void ultraRareAlertDrainsOnceAndResets(){
+        var ultra=new Reward("book:[prosecute vi]:6","Prosecute VI",Tier.ULTRA_RARE,RewardKind.ITEM,6);
+        var h=new SuperpairsHandler(bound->0);
+        h.observe(List.of(shown(0,ultra),back(1)),10,false,Turn.SECOND,0);
+        var first=h.drainNewUltraRares();
+        assertEquals(1,first.size());
+        assertEquals(0,first.getFirst().slot());
+        assertTrue(h.drainNewUltraRares().isEmpty(),"drained alert must not repeat");
+        h.observe(List.of(back(0),back(1)),10,false,Turn.FIRST,1);
+        h.observe(List.of(shown(0,ultra),back(1)),9,false,Turn.SECOND,2);
+        assertTrue(h.drainNewUltraRares().isEmpty(),"re-observing same slot must not re-alert");
+        h.reset();
+        h.observe(List.of(shown(0,ultra),back(1)),10,false,Turn.SECOND,3);
+        assertEquals(1,h.drainNewUltraRares().size(),"reset clears alerted ULTRA_RARE history");
+    }
+    @Test void configNormalizesNewSuperpairsProtectionFields(){
+        var cfg=new ExperimentConfig();
+        assertTrue(cfg.huntUltraRare);
+        assertTrue(cfg.exploreFirst);
+        assertEquals(4,cfg.harvestClicks);
+        assertTrue(cfg.pairTitanicBottle);
+        assertFalse(cfg.pairGrandBottle);
+        assertFalse(cfg.pairNormalBottle);
+        assertEquals(ExperimentConfig.InstantFindMode.T7_OR_BLIND,cfg.instantFindMode);
+        assertTrue(cfg.alertOnUltraRare);
+        assertFalse(cfg.pauseOnUltraRare);
+        cfg.harvestClicks=-1;cfg.instantFindMode=null;cfg.normalize();
+        assertEquals(0,cfg.harvestClicks);
+        assertEquals(ExperimentConfig.InstantFindMode.T7_OR_BLIND,cfg.instantFindMode);
+        cfg.harvestClicks=99;cfg.normalize();
+        assertEquals(20,cfg.harvestClicks);
+    }
 }

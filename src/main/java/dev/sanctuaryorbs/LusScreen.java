@@ -515,6 +515,19 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "screens"->
         rows.heading("experiments.superpairs");
         toggle("experiments.superpairs",()->c.superpairs,()->c.superpairs=!c.superpairs);
         integerSetting("experiments.superpairs_delay",100,2000,()->c.superpairsDelay,v->c.superpairsDelay=v," ms");
+        toggle("experiments.hunt_ultra",()->c.huntUltraRare,()->c.huntUltraRare=!c.huntUltraRare);
+        toggle("experiments.explore_first",()->c.exploreFirst,()->{c.exploreFirst=!c.exploreFirst;refresh();});
+        var harvest=new Slider(0,20,()->c.harvestClicks,v->c.harvestClicks=(int)Math.round(v),
+            v->{int n=(int)Math.round(v);return n<=0?UiText.of("experiments.harvest_clicks.full").getString():UiText.of("experiments.harvest_clicks.value",n).getString();});
+        harvest.keyboardStep=1;
+        harvest.active=c.exploreFirst;
+        rows.add("experiments.harvest_clicks",UiText.of("experiments.harvest_clicks"),List.of(harvest));
+        rows.add("experiments.instant_mode",UiText.of("experiments.instant_mode"),List.of(flat(c.instantFindMode.key(),()->{c.instantFindMode=c.instantFindMode.next();OrbHudClient.config.save();refresh();})));
+        toggle("experiments.pair_titanic",()->c.pairTitanicBottle,()->c.pairTitanicBottle=!c.pairTitanicBottle);
+        toggle("experiments.pair_grand",()->c.pairGrandBottle,()->c.pairGrandBottle=!c.pairGrandBottle);
+        toggle("experiments.pair_normal_bottle",()->c.pairNormalBottle,()->c.pairNormalBottle=!c.pairNormalBottle);
+        toggle("experiments.alert_ultra",()->c.alertOnUltraRare,()->c.alertOnUltraRare=!c.alertOnUltraRare);
+        toggle("experiments.pause_ultra",()->c.pauseOnUltraRare,()->c.pauseOnUltraRare=!c.pauseOnUltraRare);
         toggle("experiments.pair_xp",()->c.pairXp,()->c.pairXp=!c.pairXp);
         var minXp=new Slider(0,150_000,()->c.minXp,v->c.minXp=(int)(Math.round(v/1000.0)*1000),
             v->{int n=(int)(Math.round(v/1000.0)*1000);return n<=0?UiText.of("experiments.min_xp.all").getString():(n/1000)+"k+ XP";});
