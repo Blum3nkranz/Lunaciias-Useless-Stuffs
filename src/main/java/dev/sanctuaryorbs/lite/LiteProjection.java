@@ -163,7 +163,13 @@ public final class LiteProjection {
 
     static void openFolder() {
         try {
-            Blaze3D.openPath(folder());
+            Path dir = folder();
+            var mc = Minecraft.getInstance();
+            CompletableFuture.runAsync(() -> Blaze3D.openPath(dir))
+                .exceptionally(err -> {
+                    mc.execute(() -> message = tr("请手动打开游戏目录中的 schematics", "Open schematics in the game directory"));
+                    return null;
+                });
         } catch (Exception e) {
             message = tr("请手动打开游戏目录中的 schematics", "Open schematics in the game directory");
         }

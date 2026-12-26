@@ -1,11 +1,10 @@
 LUS Build Projection / 建筑投影
-Unofficial modification of Lunaciia's Useless Stuffs, 2026-12-26
-Original project by Lunaciia
+Built-in read-only .litematic preview module for Lunaciia's Useless Stuffs
+Contributed by itwasxq (PR #1)
 https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs
-Base mc/26.3, v1.0.0-mc26.3, 812912752ddcf219f89f0a933ace8ae3cdcfc981
 
-This build adds local read-only .litematic previews, a sample cabin,
-a settings entry, local commands, key bindings and translations.
+This module provides local read-only .litematic previews, a sample cabin,
+a settings entry, local commands, key bindings, and translations.
 The implementation and sample are provided under GPL-3.0-only.
 See LICENSE and the bundled third-party notices. Litematica and
 MaLiLib are not bundled or required.
