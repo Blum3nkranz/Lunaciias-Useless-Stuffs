@@ -227,7 +227,7 @@ public final class UpdateChecker {
         return FabricLoader.getInstance()
             .getModContainer("sanctuary_orbs")
             .map(c -> c.getMetadata().getVersion().getFriendlyString())
-            .orElse("1.0.0");
+            .orElse("1.0.1");
     }
 
     static UpdateInfo findUpdateFromRedirect(String locationHeader, String currentVersion) {
