@@ -11,7 +11,14 @@ import java.util.*;
 /** Pure geometry, grid snapping, legacy alias normalization, and clipboard import/export logic. */
 public final class InvButtonLayout {
     public record Pos(int x, int y) {}
-    public record FolderLayout(int trayX, int trayY, int trayW, int trayH, String direction, List<Pos> childPositions) {
+
+    public record FolderLayout(
+            int trayX,
+            int trayY,
+            int trayW,
+            int trayH,
+            String direction,
+            List<Pos> childPositions) {
         public boolean contains(double mx, double my) {
             return mx >= trayX && mx <= trayX + trayW && my >= trayY && my <= trayY + trayH;
         }
@@ -25,64 +32,81 @@ public final class InvButtonLayout {
     public static final int TOP_BOTTOM_START_X = 8;
     public static final int BACKGROUND_COUNT = 5;
 
-    public static final List<Pos> INVENTORY_FIXED_SLOTS = List.of(
-        new Pos(25, 8), new Pos(57, 8), new Pos(25, 60), new Pos(57, 60),
-        new Pos(97, 17), new Pos(115, 17), new Pos(97, 35), new Pos(115, 35),
-        new Pos(153, 27), new Pos(98, 61), new Pos(116, 61), new Pos(134, 61), new Pos(152, 61)
-    );
+    public static final List<Pos> INVENTORY_FIXED_SLOTS =
+            List.of(
+                    new Pos(25, 8),
+                    new Pos(57, 8),
+                    new Pos(25, 60),
+                    new Pos(57, 60),
+                    new Pos(97, 17),
+                    new Pos(115, 17),
+                    new Pos(97, 35),
+                    new Pos(115, 35),
+                    new Pos(153, 27),
+                    new Pos(98, 61),
+                    new Pos(116, 61),
+                    new Pos(134, 61),
+                    new Pos(152, 61));
 
-    private static final Map<String, String> LEGACY_ITEM_ALIASES = Map.ofEntries(
-        Map.entry("gold_barding", "minecraft:golden_horse_armor"),
-        Map.entry("iron_barding", "minecraft:iron_horse_armor"),
-        Map.entry("diamond_barding", "minecraft:diamond_horse_armor"),
-        Map.entry("wood_button", "minecraft:oak_button"),
-        Map.entry("wood_door", "minecraft:oak_door"),
-        Map.entry("sign", "minecraft:oak_sign"),
-        Map.entry("sign_item", "minecraft:oak_sign"),
-        Map.entry("skull", "minecraft:player_head"),
-        Map.entry("skull_item", "minecraft:player_head"),
-        Map.entry("redstone_torch_on", "minecraft:redstone_torch"),
-        Map.entry("redstone_torch_off", "minecraft:redstone_torch"),
-        Map.entry("sulphur", "minecraft:gunpowder"),
-        Map.entry("sugar_cane", "minecraft:sugar_cane"),
-        Map.entry("pork", "minecraft:porkchop"),
-        Map.entry("grilled_pork", "minecraft:cooked_porkchop"),
-        Map.entry("empty_map", "minecraft:map"),
-        Map.entry("map", "minecraft:filled_map"),
-        Map.entry("raw_fish", "minecraft:cod"),
-        Map.entry("cooked_fish", "minecraft:cooked_cod"),
-        Map.entry("clownfish", "minecraft:tropical_fish"),
-        Map.entry("speckled_melon", "minecraft:glistering_melon_slice"),
-        Map.entry("carrot_item", "minecraft:carrot"),
-        Map.entry("potato_item", "minecraft:potato"),
-        Map.entry("fireball", "minecraft:fire_charge"),
-        Map.entry("exp_bottle", "minecraft:experience_bottle"),
-        Map.entry("netherbrick", "minecraft:nether_brick"),
-        Map.entry("mycel", "minecraft:mycelium"),
-        Map.entry("water_lily", "minecraft:lily_pad"),
-        Map.entry("cauldron_item", "minecraft:cauldron"),
-        Map.entry("brewing_stand_item", "minecraft:brewing_stand"),
-        Map.entry("flower_pot_item", "minecraft:flower_pot"),
-        Map.entry("log", "minecraft:oak_log"),
-        Map.entry("log_2", "minecraft:acacia_log"),
-        Map.entry("wood", "minecraft:oak_planks"),
-        Map.entry("stained_glass", "minecraft:white_stained_glass"),
-        Map.entry("stained_glass_pane", "minecraft:white_stained_glass_pane"),
-        Map.entry("sapling", "minecraft:oak_sapling"),
-        Map.entry("leaves", "minecraft:oak_leaves"),
-        Map.entry("wool", "minecraft:white_wool"),
-        Map.entry("carpet", "minecraft:white_carpet")
-    );
+    private static final Map<String, String> LEGACY_ITEM_ALIASES =
+            Map.ofEntries(
+                    Map.entry("gold_barding", "minecraft:golden_horse_armor"),
+                    Map.entry("iron_barding", "minecraft:iron_horse_armor"),
+                    Map.entry("diamond_barding", "minecraft:diamond_horse_armor"),
+                    Map.entry("wood_button", "minecraft:oak_button"),
+                    Map.entry("wood_door", "minecraft:oak_door"),
+                    Map.entry("sign", "minecraft:oak_sign"),
+                    Map.entry("sign_item", "minecraft:oak_sign"),
+                    Map.entry("skull", "minecraft:player_head"),
+                    Map.entry("skull_item", "minecraft:player_head"),
+                    Map.entry("redstone_torch_on", "minecraft:redstone_torch"),
+                    Map.entry("redstone_torch_off", "minecraft:redstone_torch"),
+                    Map.entry("sulphur", "minecraft:gunpowder"),
+                    Map.entry("sugar_cane", "minecraft:sugar_cane"),
+                    Map.entry("pork", "minecraft:porkchop"),
+                    Map.entry("grilled_pork", "minecraft:cooked_porkchop"),
+                    Map.entry("empty_map", "minecraft:map"),
+                    Map.entry("map", "minecraft:filled_map"),
+                    Map.entry("raw_fish", "minecraft:cod"),
+                    Map.entry("cooked_fish", "minecraft:cooked_cod"),
+                    Map.entry("clownfish", "minecraft:tropical_fish"),
+                    Map.entry("speckled_melon", "minecraft:glistering_melon_slice"),
+                    Map.entry("carrot_item", "minecraft:carrot"),
+                    Map.entry("potato_item", "minecraft:potato"),
+                    Map.entry("fireball", "minecraft:fire_charge"),
+                    Map.entry("exp_bottle", "minecraft:experience_bottle"),
+                    Map.entry("netherbrick", "minecraft:nether_brick"),
+                    Map.entry("mycel", "minecraft:mycelium"),
+                    Map.entry("water_lily", "minecraft:lily_pad"),
+                    Map.entry("cauldron_item", "minecraft:cauldron"),
+                    Map.entry("brewing_stand_item", "minecraft:brewing_stand"),
+                    Map.entry("flower_pot_item", "minecraft:flower_pot"),
+                    Map.entry("log", "minecraft:oak_log"),
+                    Map.entry("log_2", "minecraft:acacia_log"),
+                    Map.entry("wood", "minecraft:oak_planks"),
+                    Map.entry("stained_glass", "minecraft:white_stained_glass"),
+                    Map.entry("stained_glass_pane", "minecraft:white_stained_glass_pane"),
+                    Map.entry("sapling", "minecraft:oak_sapling"),
+                    Map.entry("leaves", "minecraft:oak_leaves"),
+                    Map.entry("wool", "minecraft:white_wool"),
+                    Map.entry("carpet", "minecraft:white_carpet"));
 
     private static final Gson GSON = new Gson();
 
     private InvButtonLayout() {}
 
     /**
-     * Resolves a button's screen position on an inventory or container screen, or returns null
-     * if the button occupies the upper non-player section of a chest/container screen and should be hidden.
+     * Resolves a button's screen position on an inventory or container screen, or returns null if
+     * the button occupies the upper non-player section of a chest/container screen and should be
+     * hidden.
      */
-    public static Pos resolvePosition(InvButtonData btn, int guiLeft, int guiTop, int imageWidth, int imageHeight, boolean isPlayerInventory) {
+    public static Pos resolvePosition(
+            InvButtonData btn,
+            int guiLeft,
+            int guiTop,
+            int imageWidth,
+            int imageHeight,
+            boolean isPlayerInventory) {
         if (btn == null) return null;
         int containerOffset = imageHeight - STANDARD_INV_HEIGHT;
         int renderOffsetY = 0;
@@ -102,30 +126,34 @@ public final class InvButtonLayout {
 
     public static boolean contains(Pos pos, double mouseX, double mouseY) {
         return pos != null
-            && mouseX >= pos.x() && mouseX <= pos.x() + BUTTON_SIZE
-            && mouseY >= pos.y() && mouseY <= pos.y() + BUTTON_SIZE;
+                && mouseX >= pos.x()
+                && mouseX <= pos.x() + BUTTON_SIZE
+                && mouseY >= pos.y()
+                && mouseY <= pos.y() + BUTTON_SIZE;
     }
 
     /**
-     * Resolves an expanded folder's floating tray and child button positions,
-     * automatically choosing an outward direction when expandDirection == "AUTO"
-     * and clamping the tray safely inside the viewport.
+     * Resolves an expanded folder's floating tray and child button positions, automatically
+     * choosing an outward direction when expandDirection == "AUTO" and clamping the tray safely
+     * inside the viewport.
      */
     public static FolderLayout resolveFolderLayout(
-        InvButtonData folder,
-        Pos anchor,
-        int guiLeft,
-        int guiTop,
-        int imageWidth,
-        int imageHeight,
-        int screenWidth,
-        int screenHeight
-    ) {
+            InvButtonData folder,
+            Pos anchor,
+            int guiLeft,
+            int guiTop,
+            int imageWidth,
+            int imageHeight,
+            int screenWidth,
+            int screenHeight) {
         if (folder == null || !folder.folder || anchor == null) return null;
         int count = folder.children == null ? 0 : folder.children.size();
         if (count == 0) return new FolderLayout(anchor.x(), anchor.y(), 0, 0, "RIGHT", List.of());
 
-        String dir = folder.expandDirection == null ? "AUTO" : folder.expandDirection.toUpperCase(Locale.ROOT);
+        String dir =
+                folder.expandDirection == null
+                        ? "AUTO"
+                        : folder.expandDirection.toUpperCase(Locale.ROOT);
         if ("AUTO".equals(dir)) {
             int centerX = guiLeft + imageWidth / 2;
             int centerY = guiTop + imageHeight / 2;
@@ -135,17 +163,25 @@ public final class InvButtonLayout {
             else if (anchor.y() >= guiTop + imageHeight - 2) dir = "DOWN";
             else if (anchor.x() >= guiLeft + imageWidth - 2) dir = "RIGHT";
             else if (anchor.x() + BUTTON_SIZE <= guiLeft + 2) dir = "LEFT";
-            else dir = Math.abs(bx - centerX) >= Math.abs(by - centerY)
-                ? (bx >= centerX ? "RIGHT" : "LEFT")
-                : (by <= centerY ? "UP" : "DOWN");
+            else
+                dir =
+                        Math.abs(bx - centerX) >= Math.abs(by - centerY)
+                                ? (bx >= centerX ? "RIGHT" : "LEFT")
+                                : (by <= centerY ? "UP" : "DOWN");
         }
 
         int pad = 3;
         int step = BUTTON_SIZE + 2;
         int maxPerLine = 5;
         boolean horizontal = "RIGHT".equals(dir) || "LEFT".equals(dir);
-        int cols = horizontal ? Math.min(count, maxPerLine) : (int) Math.ceil(count / (double) maxPerLine);
-        int rows = horizontal ? (int) Math.ceil(count / (double) maxPerLine) : Math.min(count, maxPerLine);
+        int cols =
+                horizontal
+                        ? Math.min(count, maxPerLine)
+                        : (int) Math.ceil(count / (double) maxPerLine);
+        int rows =
+                horizontal
+                        ? (int) Math.ceil(count / (double) maxPerLine)
+                        : Math.min(count, maxPerLine);
         // For UP/DOWN we prefer expanding as a tidy horizontal strip above/below the button!
         if (!horizontal) {
             cols = Math.min(count, maxPerLine);
@@ -177,16 +213,24 @@ public final class InvButtonLayout {
         }
 
         // Flip direction if it overflows screen edge and opposite side fits better
-        if ("UP".equals(dir) && trayY < 4 && anchor.y() + BUTTON_SIZE + gap + trayH <= screenHeight - 4) {
+        if ("UP".equals(dir)
+                && trayY < 4
+                && anchor.y() + BUTTON_SIZE + gap + trayH <= screenHeight - 4) {
             trayY = anchor.y() + BUTTON_SIZE + gap;
             dir = "DOWN";
-        } else if ("DOWN".equals(dir) && trayY + trayH > screenHeight - 4 && anchor.y() - gap - trayH >= 4) {
+        } else if ("DOWN".equals(dir)
+                && trayY + trayH > screenHeight - 4
+                && anchor.y() - gap - trayH >= 4) {
             trayY = anchor.y() - gap - trayH;
             dir = "UP";
-        } else if ("RIGHT".equals(dir) && trayX + trayW > screenWidth - 4 && anchor.x() - gap - trayW >= 4) {
+        } else if ("RIGHT".equals(dir)
+                && trayX + trayW > screenWidth - 4
+                && anchor.x() - gap - trayW >= 4) {
             trayX = anchor.x() - gap - trayW;
             dir = "LEFT";
-        } else if ("LEFT".equals(dir) && trayX < 4 && anchor.x() + BUTTON_SIZE + gap + trayW <= screenWidth - 4) {
+        } else if ("LEFT".equals(dir)
+                && trayX < 4
+                && anchor.x() + BUTTON_SIZE + gap + trayW <= screenWidth - 4) {
             trayX = anchor.x() + BUTTON_SIZE + gap;
             dir = "RIGHT";
         }
@@ -218,24 +262,51 @@ public final class InvButtonLayout {
                 }
             } else {
                 if (relX < 0) {
-                    outX = -OUTER_GRID_SIZE + ((relX + OUTER_PADDING) / OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
+                    outX =
+                            -OUTER_GRID_SIZE
+                                    + ((relX + OUTER_PADDING) / OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
                 } else if (relX > 158) {
-                    outX = STANDARD_INV_WIDTH + OUTER_PADDING + ((relX - STANDARD_INV_WIDTH + OUTER_PADDING) / OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
+                    outX =
+                            STANDARD_INV_WIDTH
+                                    + OUTER_PADDING
+                                    + ((relX - STANDARD_INV_WIDTH + OUTER_PADDING)
+                                                    / OUTER_GRID_SIZE)
+                                            * OUTER_GRID_SIZE;
                 } else if (outsideY) {
-                    outX = TOP_BOTTOM_START_X + Math.round((relX - TOP_BOTTOM_START_X) / (float) OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
+                    outX =
+                            TOP_BOTTOM_START_X
+                                    + Math.round(
+                                                    (relX - TOP_BOTTOM_START_X)
+                                                            / (float) OUTER_GRID_SIZE)
+                                            * OUTER_GRID_SIZE;
                 }
 
                 if (relY < 0) {
-                    outY = -OUTER_GRID_SIZE + ((relY + OUTER_PADDING) / OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
+                    outY =
+                            -OUTER_GRID_SIZE
+                                    + ((relY + OUTER_PADDING) / OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
                 } else if (relY > 148) {
-                    outY = STANDARD_INV_HEIGHT + OUTER_PADDING + ((relY - STANDARD_INV_HEIGHT + OUTER_PADDING) / OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
+                    outY =
+                            STANDARD_INV_HEIGHT
+                                    + OUTER_PADDING
+                                    + ((relY - STANDARD_INV_HEIGHT + OUTER_PADDING)
+                                                    / OUTER_GRID_SIZE)
+                                            * OUTER_GRID_SIZE;
                 } else if (outsideX) {
-                    outY = OUTER_PADDING + Math.round((relY - OUTER_PADDING) / (float) OUTER_GRID_SIZE) * OUTER_GRID_SIZE;
+                    outY =
+                            OUTER_PADDING
+                                    + Math.round((relY - OUTER_PADDING) / (float) OUTER_GRID_SIZE)
+                                            * OUTER_GRID_SIZE;
                 }
             }
         } else {
-            boolean overLowerHalf = relX + BUTTON_SIZE > 0 && relX < STANDARD_INV_WIDTH && relY + BUTTON_SIZE > 83 && relY < STANDARD_INV_HEIGHT;
-            boolean overUpperSlot = relX + BUTTON_SIZE > 0 && relX < 26 && relY + BUTTON_SIZE > 7 && relY < 83;
+            boolean overLowerHalf =
+                    relX + BUTTON_SIZE > 0
+                            && relX < STANDARD_INV_WIDTH
+                            && relY + BUTTON_SIZE > 83
+                            && relY < STANDARD_INV_HEIGHT;
+            boolean overUpperSlot =
+                    relX + BUTTON_SIZE > 0 && relX < 26 && relY + BUTTON_SIZE > 7 && relY < 83;
             if (overLowerHalf || overUpperSlot) {
                 Pos best = nearestFixedSlot(relX, relY);
                 if (best != null) {
@@ -260,14 +331,18 @@ public final class InvButtonLayout {
         return best;
     }
 
-    public static boolean isOverlapping(List<InvButtonData> buttons, InvButtonData editing, int candidateX, int candidateY) {
-        int candAbsX = candidateX + (editing != null && editing.anchorRight ? STANDARD_INV_WIDTH : 0);
-        int candAbsY = candidateY + (editing != null && editing.anchorBottom ? STANDARD_INV_HEIGHT : 0);
+    public static boolean isOverlapping(
+            List<InvButtonData> buttons, InvButtonData editing, int candidateX, int candidateY) {
+        int candAbsX =
+                candidateX + (editing != null && editing.anchorRight ? STANDARD_INV_WIDTH : 0);
+        int candAbsY =
+                candidateY + (editing != null && editing.anchorBottom ? STANDARD_INV_HEIGHT : 0);
         for (var btn : buttons) {
             if (btn == null || btn == editing) continue;
             int otherX = btn.x + (btn.anchorRight ? STANDARD_INV_WIDTH : 0);
             int otherY = btn.y + (btn.anchorBottom ? STANDARD_INV_HEIGHT : 0);
-            if (Math.abs(otherX - candAbsX) < BUTTON_SIZE && Math.abs(otherY - candAbsY) < BUTTON_SIZE) return true;
+            if (Math.abs(otherX - candAbsX) < BUTTON_SIZE
+                    && Math.abs(otherY - candAbsY) < BUTTON_SIZE) return true;
         }
         return false;
     }
@@ -282,7 +357,7 @@ public final class InvButtonLayout {
 
     public static String exportShareCode(List<InvButtonData> buttons) {
         String json = GSON.toJson(buttons == null ? List.of() : buttons);
-        return dev.sanctuaryorbs.ConfigShareCodec.compress(SHARE_PREFIX, json);
+        return dev.sanctuaryorbs.core.ConfigShareCodec.compress(SHARE_PREFIX, json);
     }
 
     public static List<InvButtonData> importButtons(String clipboard) {
@@ -291,7 +366,9 @@ public final class InvButtonLayout {
         if (trimmed.isEmpty()) throw new IllegalArgumentException("Empty clipboard");
         String rawJson;
         if (trimmed.startsWith(SHARE_PREFIX)) {
-            rawJson = dev.sanctuaryorbs.ConfigShareCodec.decompress(SHARE_PREFIX, trimmed, MAX_DECOMPRESSED_BYTES);
+            rawJson =
+                    dev.sanctuaryorbs.core.ConfigShareCodec.decompress(
+                            SHARE_PREFIX, trimmed, MAX_DECOMPRESSED_BYTES);
         } else {
             try {
                 rawJson = new String(Base64.getDecoder().decode(trimmed), StandardCharsets.UTF_8);
@@ -318,8 +395,10 @@ public final class InvButtonLayout {
             array = root.getAsJsonArray();
         } else if (root.isJsonObject()) {
             JsonObject obj = root.getAsJsonObject();
-            if (obj.has("buttons") && obj.get("buttons").isJsonArray()) array = obj.getAsJsonArray("buttons");
-            else if (obj.has("layout") && obj.get("layout").isJsonArray()) array = obj.getAsJsonArray("layout");
+            if (obj.has("buttons") && obj.get("buttons").isJsonArray())
+                array = obj.getAsJsonArray("buttons");
+            else if (obj.has("layout") && obj.get("layout").isJsonArray())
+                array = obj.getAsJsonArray("layout");
         }
         if (array == null) throw new IllegalArgumentException("No buttons array found in JSON.");
 
@@ -328,7 +407,8 @@ public final class InvButtonLayout {
             InvButtonData data = parseButtonElement(el, true);
             if (data != null) parsed.add(data);
         }
-        if (parsed.isEmpty()) throw new IllegalArgumentException("No valid buttons could be parsed.");
+        if (parsed.isEmpty())
+            throw new IllegalArgumentException("No valid buttons could be parsed.");
         return parsed;
     }
 
@@ -340,15 +420,25 @@ public final class InvButtonLayout {
             try {
                 JsonElement inner = JsonParser.parseString(el.getAsString());
                 if (inner.isJsonObject()) btnObj = inner.getAsJsonObject();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
         if (btnObj == null) return null;
-        int x = btnObj.has("x") && btnObj.get("x").isJsonPrimitive() ? btnObj.get("x").getAsInt() : 0;
-        int y = btnObj.has("y") && btnObj.get("y").isJsonPrimitive() ? btnObj.get("y").getAsInt() : 0;
+        int x =
+                btnObj.has("x") && btnObj.get("x").isJsonPrimitive()
+                        ? btnObj.get("x").getAsInt()
+                        : 0;
+        int y =
+                btnObj.has("y") && btnObj.get("y").isJsonPrimitive()
+                        ? btnObj.get("y").getAsInt()
+                        : 0;
         String command = "/";
-        if (btnObj.has("command") && btnObj.get("command").isJsonPrimitive()) command = btnObj.get("command").getAsString();
-        else if (btnObj.has("cmd") && btnObj.get("cmd").isJsonPrimitive()) command = btnObj.get("cmd").getAsString();
-        else if (btnObj.has("action") && btnObj.get("action").isJsonPrimitive()) command = btnObj.get("action").getAsString();
+        if (btnObj.has("command") && btnObj.get("command").isJsonPrimitive())
+            command = btnObj.get("command").getAsString();
+        else if (btnObj.has("cmd") && btnObj.get("cmd").isJsonPrimitive())
+            command = btnObj.get("cmd").getAsString();
+        else if (btnObj.has("action") && btnObj.get("action").isJsonPrimitive())
+            command = btnObj.get("action").getAsString();
 
         String itemRaw = "";
         JsonElement itemEl = null;
@@ -362,18 +452,25 @@ public final class InvButtonLayout {
                 itemRaw = itemEl.getAsString();
             } else if (itemEl.isJsonObject()) {
                 JsonObject itemObj = itemEl.getAsJsonObject();
-                if (itemObj.has("id") && itemObj.get("id").isJsonPrimitive()) itemRaw = itemObj.get("id").getAsString();
-                else if (itemObj.has("itemId") && itemObj.get("itemId").isJsonPrimitive()) itemRaw = itemObj.get("itemId").getAsString();
+                if (itemObj.has("id") && itemObj.get("id").isJsonPrimitive())
+                    itemRaw = itemObj.get("id").getAsString();
+                else if (itemObj.has("itemId") && itemObj.get("itemId").isJsonPrimitive())
+                    itemRaw = itemObj.get("itemId").getAsString();
             }
         }
         InvButtonData data = new InvButtonData(x, y, command, normalizeItemId(itemRaw));
-        if (btnObj.has("backgroundIndex") && btnObj.get("backgroundIndex").isJsonPrimitive()) data.backgroundIndex = btnObj.get("backgroundIndex").getAsInt();
-        if (btnObj.has("anchorRight") && btnObj.get("anchorRight").isJsonPrimitive()) data.anchorRight = btnObj.get("anchorRight").getAsBoolean();
-        if (btnObj.has("anchorBottom") && btnObj.get("anchorBottom").isJsonPrimitive()) data.anchorBottom = btnObj.get("anchorBottom").getAsBoolean();
+        if (btnObj.has("backgroundIndex") && btnObj.get("backgroundIndex").isJsonPrimitive())
+            data.backgroundIndex = btnObj.get("backgroundIndex").getAsInt();
+        if (btnObj.has("anchorRight") && btnObj.get("anchorRight").isJsonPrimitive())
+            data.anchorRight = btnObj.get("anchorRight").getAsBoolean();
+        if (btnObj.has("anchorBottom") && btnObj.get("anchorBottom").isJsonPrimitive())
+            data.anchorBottom = btnObj.get("anchorBottom").getAsBoolean();
         if (allowFolder && btnObj.has("folder") && btnObj.get("folder").isJsonPrimitive()) {
             data.folder = btnObj.get("folder").getAsBoolean();
-            if (btnObj.has("folderName") && btnObj.get("folderName").isJsonPrimitive()) data.folderName = btnObj.get("folderName").getAsString();
-            if (btnObj.has("expandDirection") && btnObj.get("expandDirection").isJsonPrimitive()) data.expandDirection = btnObj.get("expandDirection").getAsString();
+            if (btnObj.has("folderName") && btnObj.get("folderName").isJsonPrimitive())
+                data.folderName = btnObj.get("folderName").getAsString();
+            if (btnObj.has("expandDirection") && btnObj.get("expandDirection").isJsonPrimitive())
+                data.expandDirection = btnObj.get("expandDirection").getAsString();
             if (btnObj.has("children") && btnObj.get("children").isJsonArray()) {
                 for (var childEl : btnObj.getAsJsonArray("children")) {
                     var child = parseButtonElement(childEl, false);
@@ -389,9 +486,11 @@ public final class InvButtonLayout {
         if (raw == null || raw.isBlank()) return "";
         String trimmed = raw.trim();
         if (trimmed.startsWith("skull:")) return trimmed;
-        if (trimmed.startsWith("inventorybuttons:") || trimmed.startsWith("sanctuary_orbs:")) return trimmed;
+        if (trimmed.startsWith("inventorybuttons:") || trimmed.startsWith("sanctuary_orbs:"))
+            return trimmed;
         String lower = trimmed.toLowerCase(Locale.ROOT);
-        String withoutNs = lower.startsWith("minecraft:") ? lower.substring("minecraft:".length()) : lower;
+        String withoutNs =
+                lower.startsWith("minecraft:") ? lower.substring("minecraft:".length()) : lower;
         String mapped = LEGACY_ITEM_ALIASES.get(withoutNs);
         if (mapped != null) return mapped;
         return lower.contains(":") ? lower : "minecraft:" + lower;

@@ -16,41 +16,41 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
 /**
- * Pure formatting, gradient, rainbow, symbol, star-preservation, hex dye, and skull-texture
- * helpers for LUS Item Customize. Zero client rendering state.
+ * Pure formatting, gradient, rainbow, symbol, star-preservation, hex dye, and skull-texture helpers
+ * for LUS Item Customize. Zero client rendering state.
  */
 public final class ItemCustomizeFormat {
     public record StyledSegment(
-        String text,
-        int rgb,
-        boolean hasColor,
-        boolean bold,
-        boolean italic,
-        boolean underlined,
-        boolean strikethrough,
-        boolean obfuscated
-    ) {}
+            String text,
+            int rgb,
+            boolean hasColor,
+            boolean bold,
+            boolean italic,
+            boolean underlined,
+            boolean strikethrough,
+            boolean obfuscated) {}
 
     public record DyePreset(String id, String zh, String en, int rgb) {}
 
-    public static final List<DyePreset> DYE_PRESETS = List.of(
-        new DyePreset("pure_white", "纯白", "Pure White", 0xFFFFFF),
-        new DyePreset("pure_black", "纯黑", "Pure Black", 0x0A0A0A),
-        new DyePreset("celeste", "天蓝", "Celeste", 0x7AE5FF),
-        new DyePreset("necron", "死灵红", "Necron", 0xE7413C),
-        new DyePreset("warden", "守卫青", "Warden", 0x115555),
-        new DyePreset("sakura", "樱花粉", "Sakura", 0xFF99CC),
-        new DyePreset("wild_strawberry", "野草莓", "Wild Strawberry", 0xFF4477),
-        new DyePreset("holly", "冬青绿", "Holly", 0x3C6746),
-        new DyePreset("nadeshiko", "抚子粉", "Nadeshiko", 0xF6ADC6),
-        new DyePreset("mango", "芒果橙", "Mango", 0xFFA333),
-        new DyePreset("aquamarine", "海蓝宝", "Aquamarine", 0x7FFFD4),
-        new DyePreset("carmine", "胭脂红", "Carmine", 0x960018),
-        new DyePreset("midnight", "午夜紫", "Midnight", 0x221144),
-        new DyePreset("gold", "流光金", "Gold", 0xFFD700)
-    );
+    public static final List<DyePreset> DYE_PRESETS =
+            List.of(
+                    new DyePreset("pure_white", "纯白", "Pure White", 0xFFFFFF),
+                    new DyePreset("pure_black", "纯黑", "Pure Black", 0x0A0A0A),
+                    new DyePreset("celeste", "天蓝", "Celeste", 0x7AE5FF),
+                    new DyePreset("necron", "死灵红", "Necron", 0xE7413C),
+                    new DyePreset("warden", "守卫青", "Warden", 0x115555),
+                    new DyePreset("sakura", "樱花粉", "Sakura", 0xFF99CC),
+                    new DyePreset("wild_strawberry", "野草莓", "Wild Strawberry", 0xFF4477),
+                    new DyePreset("holly", "冬青绿", "Holly", 0x3C6746),
+                    new DyePreset("nadeshiko", "抚子粉", "Nadeshiko", 0xF6ADC6),
+                    new DyePreset("mango", "芒果橙", "Mango", 0xFFA333),
+                    new DyePreset("aquamarine", "海蓝宝", "Aquamarine", 0x7FFFD4),
+                    new DyePreset("carmine", "胭脂红", "Carmine", 0x960018),
+                    new DyePreset("midnight", "午夜紫", "Midnight", 0x221144),
+                    new DyePreset("gold", "流光金", "Gold", 0xFFD700));
 
     public static final Map<String, String> SYMBOLS;
+
     static {
         var map = new LinkedHashMap<String, String>();
         map.put(":star:", "✪");
@@ -88,14 +88,17 @@ public final class ItemCustomizeFormat {
         0xFF5555, // c
         0xFF55FF, // d
         0xFFFF55, // e
-        0xFFFFFF  // f
+        0xFFFFFF // f
     };
 
-    private static final Pattern GRADIENT_PATTERN = Pattern.compile("<(#[0-9a-fA-F]{6}(?::#[0-9a-fA-F]{6})+)>(.*?)</>");
+    private static final Pattern GRADIENT_PATTERN =
+            Pattern.compile("<(#[0-9a-fA-F]{6}(?::#[0-9a-fA-F]{6})+)>(.*?)</>");
     private static final Pattern HEX_HASH_PATTERN = Pattern.compile("^#?([0-9a-fA-F]{6})$");
     private static final Pattern HEX_64_PATTERN = Pattern.compile("^[0-9a-fA-F]{64}$");
     private static final Pattern PLAYER_NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_]{1,16}$");
-    private static final Pattern TRAILING_STARS_PATTERN = Pattern.compile("((?:(?:§(?:#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR]))*[✪➊➋➌➍➎✦⚚])(?:(?:§(?:#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR]))*[✪➊➋➌➍➎✦⚚\\s])*)$");
+    private static final Pattern TRAILING_STARS_PATTERN =
+            Pattern.compile(
+                    "((?:(?:§(?:#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR]))*[✪➊➋➌➍➎✦⚚])(?:(?:§(?:#[0-9a-fA-F]{6}|[0-9a-fk-orA-FK-OR]))*[✪➊➋➌➍➎✦⚚\\s])*)$");
 
     private ItemCustomizeFormat() {}
 
@@ -136,7 +139,9 @@ public final class ItemCustomizeFormat {
         if (query == null || query.isBlank()) return null;
         String q = query.trim().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
         for (var p : DYE_PRESETS) {
-            if (p.id().equals(q) || p.en().toLowerCase(Locale.ROOT).replace(' ', '_').equals(q) || p.zh().equals(query.trim())) {
+            if (p.id().equals(q)
+                    || p.en().toLowerCase(Locale.ROOT).replace(' ', '_').equals(q)
+                    || p.zh().equals(query.trim())) {
                 return p;
             }
         }
@@ -158,12 +163,36 @@ public final class ItemCustomizeFormat {
         float t = v * (1.0f - (1.0f - f) * s);
         float r, g, b;
         switch (i % 6) {
-            case 0 -> { r = v; g = t; b = p; }
-            case 1 -> { r = q; g = v; b = p; }
-            case 2 -> { r = p; g = v; b = t; }
-            case 3 -> { r = p; g = q; b = v; }
-            case 4 -> { r = t; g = p; b = v; }
-            default -> { r = v; g = p; b = q; }
+            case 0 -> {
+                r = v;
+                g = t;
+                b = p;
+            }
+            case 1 -> {
+                r = q;
+                g = v;
+                b = p;
+            }
+            case 2 -> {
+                r = p;
+                g = v;
+                b = t;
+            }
+            case 3 -> {
+                r = p;
+                g = q;
+                b = v;
+            }
+            case 4 -> {
+                r = t;
+                g = p;
+                b = v;
+            }
+            default -> {
+                r = v;
+                g = p;
+                b = q;
+            }
         }
         return (Math.round(r * 255f) << 16) | (Math.round(g * 255f) << 8) | Math.round(b * 255f);
     }
@@ -200,7 +229,8 @@ public final class ItemCustomizeFormat {
         }
     }
 
-    public static List<StyledSegment> parse(String input, boolean forceRainbow, long timeMs, float rainbowSpeed) {
+    public static List<StyledSegment> parse(
+            String input, boolean forceRainbow, long timeMs, float rainbowSpeed) {
         if (input == null || input.isEmpty()) return List.of();
         String expanded = expandSymbols(input);
         var out = new ArrayList<StyledSegment>();
@@ -209,7 +239,14 @@ public final class ItemCustomizeFormat {
         Matcher m = GRADIENT_PATTERN.matcher(expanded);
         while (m.find()) {
             if (m.start() > pos) {
-                parseChunk(expanded.substring(pos, m.start()), null, state, forceRainbow, timeMs, rainbowSpeed, out);
+                parseChunk(
+                        expanded.substring(pos, m.start()),
+                        null,
+                        state,
+                        forceRainbow,
+                        timeMs,
+                        rainbowSpeed,
+                        out);
             }
             String[] stopTokens = m.group(1).split(":");
             int[] stops = new int[stopTokens.length];
@@ -221,20 +258,20 @@ public final class ItemCustomizeFormat {
             pos = m.end();
         }
         if (pos < expanded.length()) {
-            parseChunk(expanded.substring(pos), null, state, forceRainbow, timeMs, rainbowSpeed, out);
+            parseChunk(
+                    expanded.substring(pos), null, state, forceRainbow, timeMs, rainbowSpeed, out);
         }
         return out;
     }
 
     private static void parseChunk(
-        String chunk,
-        int[] gradientStops,
-        ParseState state,
-        boolean forceRainbow,
-        long timeMs,
-        float rainbowSpeed,
-        List<StyledSegment> out
-    ) {
+            String chunk,
+            int[] gradientStops,
+            ParseState state,
+            boolean forceRainbow,
+            long timeMs,
+            float rainbowSpeed,
+            List<StyledSegment> out) {
         int visibleCount = gradientStops != null ? countVisibleChars(chunk) : 0;
         int visiblePos = 0;
         var buf = new StringBuilder();
@@ -250,7 +287,10 @@ public final class ItemCustomizeFormat {
                         state.rgb = hex;
                         state.hasColor = true;
                         state.rainbow = false;
-                        state.bold = state.italic = state.underlined = state.strikethrough = state.obfuscated = false;
+                        state.bold =
+                                state.italic =
+                                        state.underlined =
+                                                state.strikethrough = state.obfuscated = false;
                         i += 8;
                         continue;
                     }
@@ -262,7 +302,10 @@ public final class ItemCustomizeFormat {
                         state.rgb = hex;
                         state.hasColor = true;
                         state.rainbow = false;
-                        state.bold = state.italic = state.underlined = state.strikethrough = state.obfuscated = false;
+                        state.bold =
+                                state.italic =
+                                        state.underlined =
+                                                state.strikethrough = state.obfuscated = false;
                         i += 14;
                         continue;
                     }
@@ -274,19 +317,44 @@ public final class ItemCustomizeFormat {
                     state.rgb = LEGACY_COLORS[colorIdx];
                     state.hasColor = true;
                     state.rainbow = false;
-                    state.bold = state.italic = state.underlined = state.strikethrough = state.obfuscated = false;
+                    state.bold =
+                            state.italic =
+                                    state.underlined =
+                                            state.strikethrough = state.obfuscated = false;
                     i += 2;
                     continue;
                 }
                 boolean handled = true;
                 switch (lower) {
-                    case 'k' -> { flushBuffer(buf, state, forceRainbow, out); state.obfuscated = true; }
-                    case 'l' -> { flushBuffer(buf, state, forceRainbow, out); state.bold = true; }
-                    case 'm' -> { flushBuffer(buf, state, forceRainbow, out); state.strikethrough = true; }
-                    case 'n' -> { flushBuffer(buf, state, forceRainbow, out); state.underlined = true; }
-                    case 'o' -> { flushBuffer(buf, state, forceRainbow, out); state.italic = true; }
-                    case 'r' -> { flushBuffer(buf, state, forceRainbow, out); state.reset(); }
-                    case 'z' -> { flushBuffer(buf, state, forceRainbow, out); state.rainbow = true; state.hasColor = true; }
+                    case 'k' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.obfuscated = true;
+                    }
+                    case 'l' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.bold = true;
+                    }
+                    case 'm' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.strikethrough = true;
+                    }
+                    case 'n' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.underlined = true;
+                    }
+                    case 'o' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.italic = true;
+                    }
+                    case 'r' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.reset();
+                    }
+                    case 'z' -> {
+                        flushBuffer(buf, state, forceRainbow, out);
+                        state.rainbow = true;
+                        state.hasColor = true;
+                    }
                     default -> handled = false;
                 }
                 if (handled) {
@@ -298,13 +366,31 @@ public final class ItemCustomizeFormat {
             if (forceRainbow || state.rainbow) {
                 flushBuffer(buf, state, forceRainbow, out);
                 int rgb = rainbowRgb(timeMs, rainbowSpeed, state.charIndex);
-                out.add(new StyledSegment(String.valueOf(c), rgb, true, state.bold, state.italic, state.underlined, state.strikethrough, state.obfuscated));
+                out.add(
+                        new StyledSegment(
+                                String.valueOf(c),
+                                rgb,
+                                true,
+                                state.bold,
+                                state.italic,
+                                state.underlined,
+                                state.strikethrough,
+                                state.obfuscated));
                 state.charIndex++;
             } else if (gradientStops != null) {
                 flushBuffer(buf, state, false, out);
                 float t = visibleCount <= 1 ? 0f : (float) visiblePos / (visibleCount - 1);
                 int rgb = sampleGradient(gradientStops, t);
-                out.add(new StyledSegment(String.valueOf(c), rgb, true, state.bold, state.italic, state.underlined, state.strikethrough, state.obfuscated));
+                out.add(
+                        new StyledSegment(
+                                String.valueOf(c),
+                                rgb,
+                                true,
+                                state.bold,
+                                state.italic,
+                                state.underlined,
+                                state.strikethrough,
+                                state.obfuscated));
                 visiblePos++;
                 state.charIndex++;
             } else {
@@ -316,9 +402,19 @@ public final class ItemCustomizeFormat {
         flushBuffer(buf, state, forceRainbow, out);
     }
 
-    private static void flushBuffer(StringBuilder buf, ParseState state, boolean forceRainbow, List<StyledSegment> out) {
+    private static void flushBuffer(
+            StringBuilder buf, ParseState state, boolean forceRainbow, List<StyledSegment> out) {
         if (buf.isEmpty()) return;
-        out.add(new StyledSegment(buf.toString(), state.rgb, state.hasColor || forceRainbow, state.bold, state.italic, state.underlined, state.strikethrough, state.obfuscated));
+        out.add(
+                new StyledSegment(
+                        buf.toString(),
+                        state.rgb,
+                        state.hasColor || forceRainbow,
+                        state.bold,
+                        state.italic,
+                        state.underlined,
+                        state.strikethrough,
+                        state.obfuscated));
         buf.setLength(0);
     }
 
@@ -329,11 +425,15 @@ public final class ItemCustomizeFormat {
             char c = chunk.charAt(i);
             if ((c == '&' || c == '§') && i + 1 < chunk.length()) {
                 char code = chunk.charAt(i + 1);
-                if (code == '#' && i + 7 < chunk.length() && parseHexRgb(chunk.substring(i + 2, i + 8)) >= 0) {
+                if (code == '#'
+                        && i + 7 < chunk.length()
+                        && parseHexRgb(chunk.substring(i + 2, i + 8)) >= 0) {
                     i += 8;
                     continue;
                 }
-                if (Character.toLowerCase(code) == 'x' && i + 13 < chunk.length() && parseAmpersandXHex(chunk, i) >= 0) {
+                if (Character.toLowerCase(code) == 'x'
+                        && i + 13 < chunk.length()
+                        && parseAmpersandXHex(chunk, i) >= 0) {
                     i += 14;
                     continue;
                 }
@@ -372,9 +472,14 @@ public final class ItemCustomizeFormat {
         var m = TRAILING_STARS_PATTERN.matcher(originalRaw);
         if (!m.find()) return "";
         String suffix = m.group(1);
-        if (!suffix.contains("✪") && !suffix.contains("➊") && !suffix.contains("➋")
-            && !suffix.contains("➌") && !suffix.contains("➍") && !suffix.contains("➎")
-            && !suffix.contains("✦") && !suffix.contains("⚚")) {
+        if (!suffix.contains("✪")
+                && !suffix.contains("➊")
+                && !suffix.contains("➋")
+                && !suffix.contains("➌")
+                && !suffix.contains("➍")
+                && !suffix.contains("➎")
+                && !suffix.contains("✦")
+                && !suffix.contains("⚚")) {
             return "";
         }
         // Strip leading spaces so caller decides spacing, preserve internal spacing & color codes
@@ -388,7 +493,10 @@ public final class ItemCustomizeFormat {
         String s = input.trim();
         if (s.isEmpty()) return "";
         if (HEX_64_PATTERN.matcher(s).matches()) {
-            String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + s.toLowerCase(Locale.ROOT) + "\"}}}";
+            String json =
+                    "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/"
+                            + s.toLowerCase(Locale.ROOT)
+                            + "\"}}}";
             return Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
         }
         try {
@@ -398,7 +506,8 @@ public final class ItemCustomizeFormat {
             if (el.isJsonObject() && el.getAsJsonObject().has("textures")) {
                 return s;
             }
-        } catch (RuntimeException ignored) {}
+        } catch (RuntimeException ignored) {
+        }
         return "";
     }
 
@@ -414,12 +523,13 @@ public final class ItemCustomizeFormat {
         if (segments == null || segments.isEmpty()) return root;
         for (var seg : segments) {
             if (seg.text().isEmpty()) continue;
-            Style style = Style.EMPTY
-                .withItalic(seg.italic())
-                .withBold(seg.bold())
-                .withUnderlined(seg.underlined())
-                .withStrikethrough(seg.strikethrough())
-                .withObfuscated(seg.obfuscated());
+            Style style =
+                    Style.EMPTY
+                            .withItalic(seg.italic())
+                            .withBold(seg.bold())
+                            .withUnderlined(seg.underlined())
+                            .withStrikethrough(seg.strikethrough())
+                            .withObfuscated(seg.obfuscated());
             if (seg.hasColor()) {
                 style = style.withColor(seg.rgb() & 0xFFFFFF);
             }

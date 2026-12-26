@@ -3,7 +3,7 @@
 // licensed under GNU LGPL v3 or later (licenses/SkyPocket-LGPL-3.0.txt).
 package dev.sanctuaryorbs.mixin;
 
-import dev.sanctuaryorbs.WolfEntityStateDuck;
+import dev.sanctuaryorbs.slayer.WolfEntityStateDuck;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,8 +11,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(EntityRenderState.class)
 public abstract class WolfEntityStateMixin implements WolfEntityStateDuck {
-    @Unique
-    private Entity lus$source;
+    @Unique private Entity lus$source;
 
     @Override
     public Entity lus$sourceEntity() {

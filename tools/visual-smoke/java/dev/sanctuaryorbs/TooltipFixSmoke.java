@@ -8,6 +8,12 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.*;
+import dev.sanctuaryorbs.core.ItemTooltipBridge;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.hud.HudComponent;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.storage.StorageOverlay;
+import dev.sanctuaryorbs.ui.UiLanguage;
 
 final class TooltipFixSmoke {
     private static final String EXTRA="LUS third-party tooltip fixture";

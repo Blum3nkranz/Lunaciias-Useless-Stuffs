@@ -1,6 +1,6 @@
 package dev.sanctuaryorbs.mixin;
 
-import dev.sanctuaryorbs.AutoCloseChest;
+import dev.sanctuaryorbs.dungeon.AutoCloseChest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
@@ -20,7 +20,8 @@ public abstract class CloseChestPacketMixin {
     }
 
     @Inject(method = "handleContainerContent", at = @At("HEAD"))
-    private void lus$alertChestContent(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+    private void lus$alertChestContent(
+            ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;
         AutoCloseChest.onContainerContent(packet);
     }

@@ -1,12 +1,12 @@
 package dev.sanctuaryorbs.itemlist;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.sanctuaryorbs.InventoryQuery;
-import dev.sanctuaryorbs.LusScreen;
-import dev.sanctuaryorbs.NativeUi;
+import dev.sanctuaryorbs.storage.InventoryQuery;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.NativeUi;
 import dev.sanctuaryorbs.OrbHudClient;
-import dev.sanctuaryorbs.StorageOverlay;
-import dev.sanctuaryorbs.UiTheme;
+import dev.sanctuaryorbs.storage.StorageOverlay;
+import dev.sanctuaryorbs.ui.UiTheme;
 import java.util.*;
 import java.util.concurrent.*;
 import net.minecraft.client.Minecraft;
@@ -25,30 +25,33 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Native MC 26.3 NotEnoughUpdates-style right-side sliding Item List overlay.
- * Features: sliding pane + edge arrow tab, embedded search bar with inline calculator and
- * Search Mode inventory highlight, Prev/Page/Next + scroll wheel pagination, 3 sort modes
- * (asc/desc) x 6 category filters, favourites pinning, and parent/child subgroup hover popup.
+ * Native MC 26.3 NotEnoughUpdates-style right-side sliding Item List overlay. Features: sliding
+ * pane + edge arrow tab, embedded search bar with inline calculator and Search Mode inventory
+ * highlight, Prev/Page/Next + scroll wheel pagination, 3 sort modes (asc/desc) x 6 category
+ * filters, favourites pinning, and parent/child subgroup hover popup.
  */
 public final class ItemListOverlay {
     private static final int ITEM_SIZE = 16;
     private static final long SUBGROUP_HOVER_DELAY_MS = 200L;
 
     private static ItemStack[] filterIcons;
-    private static final NeuCatalogFilter.FilterMode[] FILTER_MODES = NeuCatalogFilter.FilterMode.values();
-    private static final NeuCatalogFilter.SortMode[] SORT_MODES = NeuCatalogFilter.SortMode.values();
-    private static final String[] SORT_GLYPHS = { "A", "★", "$" };
+    private static final NeuCatalogFilter.FilterMode[] FILTER_MODES =
+            NeuCatalogFilter.FilterMode.values();
+    private static final NeuCatalogFilter.SortMode[] SORT_MODES =
+            NeuCatalogFilter.SortMode.values();
+    private static final String[] SORT_GLYPHS = {"A", "★", "$"};
 
     private static ItemStack[] filterIcons() {
         if (filterIcons == null) {
-            filterIcons = new ItemStack[] {
-                new ItemStack(Items.COMPASS),
-                new ItemStack(Items.ZOMBIE_HEAD),
-                new ItemStack(Items.BONE),
-                new ItemStack(Items.DIAMOND_SWORD),
-                new ItemStack(Items.DIAMOND_CHESTPLATE),
-                new ItemStack(Items.NETHER_STAR)
-            };
+            filterIcons =
+                    new ItemStack[] {
+                        new ItemStack(Items.COMPASS),
+                        new ItemStack(Items.ZOMBIE_HEAD),
+                        new ItemStack(Items.BONE),
+                        new ItemStack(Items.DIAMOND_SWORD),
+                        new ItemStack(Items.DIAMOND_CHESTPLATE),
+                        new ItemStack(Items.NETHER_STAR)
+                    };
         }
         return filterIcons;
     }
@@ -69,12 +72,14 @@ public final class ItemListOverlay {
     private static int page = 0;
     private static long lastQueryRev = -1;
     private static String lastComputedQuery = null;
-    private static volatile NeuCatalogFilter.CatalogResult catalog = NeuCatalogFilter.CatalogResult.EMPTY;
-    private static final ExecutorService SEARCH_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        var t = new Thread(r, "lus-itemlist-search");
-        t.setDaemon(true);
-        return t;
-    });
+    private static volatile NeuCatalogFilter.CatalogResult catalog =
+            NeuCatalogFilter.CatalogResult.EMPTY;
+    private static final ExecutorService SEARCH_EXECUTOR =
+            Executors.newSingleThreadExecutor(r -> {
+                var t = new Thread(r, "lus-itemlist-search");
+                t.setDaemon(true);
+                return t;
+            });
     private static volatile long searchSequence = 0;
 
     // Subgroup hover popup state
@@ -90,7 +95,12 @@ public final class ItemListOverlay {
 
     // Layout geometry cache for the current frame
     private static int paneX, paneY, paneW, paneH;
-    private static int settingsBtnX, settingsBtnY, searchModeBtnX, searchModeBtnY, collapseBtnX, collapseBtnY;
+    private static int settingsBtnX,
+            settingsBtnY,
+            searchModeBtnX,
+            searchModeBtnY,
+            collapseBtnX,
+            collapseBtnY;
     private static int searchX, searchY, searchW, searchH;
     private static int prevBtnX, prevBtnY, prevBtnW, nextBtnX, nextBtnY, nextBtnW, navY, navH;
     private static int gridX, gridY, gridCols, gridRows, gridSpacing, gridCell;
@@ -129,16 +139,22 @@ public final class ItemListOverlay {
 
     public static boolean focused() {
         var mc = Minecraft.getInstance();
-        return mc != null && activeFor(mc.gui.screen()) && searchBox != null && searchOwner == mc.gui.screen() && searchBox.isFocused();
+        return mc != null
+                && activeFor(mc.gui.screen())
+                && searchBox != null
+                && searchOwner == mc.gui.screen()
+                && searchBox.isFocused();
     }
 
     private static boolean searchModeOn() {
-        return searchState.isEffectivelyOn(query, ItemListFeature.config.autoTurnOffSearchMode, System.currentTimeMillis());
+        return searchState.isEffectivelyOn(
+                query, ItemListFeature.config.autoTurnOffSearchMode, System.currentTimeMillis());
     }
 
     public static boolean searchHighlightActive() {
         if (!ItemListFeature.config.enabled || temporarilyDisabled) return false;
-        return searchState.isHighlightActive(query, ItemListFeature.config.autoTurnOffSearchMode, System.currentTimeMillis());
+        return searchState.isHighlightActive(
+                query, ItemListFeature.config.autoTurnOffSearchMode, System.currentTimeMillis());
     }
 
     public static String query() {
@@ -238,7 +254,10 @@ public final class ItemListOverlay {
         }
         float target = paneOpen ? 1f : 0f;
         float speed = 11f * dt;
-        paneSlide = paneSlide < target ? Math.min(target, paneSlide + speed) : Math.max(target, paneSlide - speed);
+        paneSlide =
+                paneSlide < target
+                        ? Math.min(target, paneSlide + speed)
+                        : Math.max(target, paneSlide - speed);
 
         var cfg = ItemListFeature.config;
         int pad = cfg.panePadding;
@@ -247,15 +266,25 @@ public final class ItemListOverlay {
         int maxPaneW = Math.max(148, screen.width - pad * 2);
         int maxPaneH = Math.max(140, screen.height - pad * 2);
 
-        // Compute width: explicit gridColumns overrides paneWidthMult while respecting screen limits
+        // Compute width: explicit gridColumns overrides paneWidthMult while respecting screen
+        // limits
         if (cfg.gridColumns > 0) {
             int desiredGridW = cfg.gridColumns * gridCell - gridSpacing;
-            paneW = Math.clamp(desiredGridW + 12, 136, Math.min(maxPaneW, Math.max(148, (int) (screen.width * 0.68f))));
+            paneW =
+                    Math.clamp(
+                            desiredGridW + 12,
+                            136,
+                            Math.min(maxPaneW, Math.max(148, (int) (screen.width * 0.68f))));
         } else {
-            paneW = Math.clamp(Math.round(screen.width / 3f * cfg.paneWidthMult), 136, Math.min(maxPaneW, Math.max(148, (int) (screen.width * 0.48f))));
+            paneW =
+                    Math.clamp(
+                            Math.round(screen.width / 3f * cfg.paneWidthMult),
+                            136,
+                            Math.min(maxPaneW, Math.max(148, (int) (screen.width * 0.48f))));
         }
 
-        // Fixed vertical chrome: top nav (6 + 14 + 5) + bottom sort/filter bar (16 + 5) + very bottom search row (16 + 6)
+        // Fixed vertical chrome: top nav (6 + 14 + 5) + bottom sort/filter bar (16 + 5) + very
+        // bottom search row (16 + 6)
         int topChrome = 6 + 14 + 6;
         int bottomChrome = 6 + 16 + 5 + 16 + 6;
         if (cfg.gridRows > 0) {
@@ -287,23 +316,29 @@ public final class ItemListOverlay {
         int navInnerW = Math.max(48, navRight - innerX);
         prevBtnW = Math.min(34, Math.max(18, navInnerW / 4));
         nextBtnW = prevBtnW;
-        prevBtnX = innerX; prevBtnY = navY;
-        nextBtnX = navRight - nextBtnW; nextBtnY = navY;
+        prevBtnX = innerX;
+        prevBtnY = navY;
+        nextBtnX = navRight - nextBtnW;
+        nextBtnY = navY;
 
         // Very bottom row: [⚙] [SearchBox] [S] (anchored to bottom-right even when collapsed)
         searchH = 16;
         if (paneSlide > 0.05f) {
             searchY = paneY + paneH - searchH - 6;
-            settingsBtnX = innerX; settingsBtnY = searchY;
-            searchModeBtnX = innerX + innerW - btn; searchModeBtnY = searchY;
+            settingsBtnX = innerX;
+            settingsBtnY = searchY;
+            searchModeBtnX = innerX + innerW - btn;
+            searchModeBtnY = searchY;
             searchX = settingsBtnX + btn + 3;
             searchW = Math.max(40, searchModeBtnX - searchX - 3);
         } else {
             int barW = Math.min(Math.max(140, paneW), screen.width - pad * 2);
             int barX = screen.width - barW - pad;
             searchY = screen.height - searchH - Math.max(4, pad);
-            settingsBtnX = barX; settingsBtnY = searchY;
-            searchModeBtnX = barX + barW - btn; searchModeBtnY = searchY;
+            settingsBtnX = barX;
+            settingsBtnY = searchY;
+            searchModeBtnX = barX + barW - btn;
+            searchModeBtnY = searchY;
             searchX = settingsBtnX + btn + 3;
             searchW = Math.max(40, searchModeBtnX - searchX - 3);
         }
@@ -330,7 +365,14 @@ public final class ItemListOverlay {
         var mc = Minecraft.getInstance();
         if (searchBox == null || searchOwner != screen) {
             searchOwner = screen;
-            searchBox = new UiTheme.RoundedEditBox(mc.font, searchX, searchY, searchW, searchH, ItemListFeature.label("搜索物品…", "Search items…"));
+            searchBox =
+                    new UiTheme.RoundedEditBox(
+                            mc.font,
+                            searchX,
+                            searchY,
+                            searchW,
+                            searchH,
+                            ItemListFeature.label("搜索物品…", "Search items…"));
             searchBox.setMaxLength(128);
             searchBox.setValue(query);
             searchBox.setResponder(ItemListOverlay::setQuery);
@@ -351,14 +393,23 @@ public final class ItemListOverlay {
     public static boolean hit(Screen screen, double x, double y) {
         if (ItemInfoPane.hit(screen, x, y)) return true;
         if (!activeFor(screen)) return false;
-        if (subgroupItems != null && inside(x, y, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22)) {
+        if (subgroupItems != null
+                && inside(x, y, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22)) {
             return true;
         }
         if (paneSlide > 0.02f && inside(x, y, paneX, paneY, paneW, paneH)) return true;
-        if (inside(x, y, settingsBtnX - 2, searchY - 2, (searchModeBtnX + 16) - settingsBtnX + 4, searchH + 4)) {
+        if (inside(
+                x,
+                y,
+                settingsBtnX - 2,
+                searchY - 2,
+                (searchModeBtnX + 16) - settingsBtnX + 4,
+                searchH + 4)) {
             return true;
         }
-        if (!paneOpen && ItemListFeature.config.tabOpen && inside(x, y, tabArrowX, tabArrowY, tabArrowW, tabArrowH)) {
+        if (!paneOpen
+                && ItemListFeature.config.tabOpen
+                && inside(x, y, tabArrowX, tabArrowY, tabArrowW, tabArrowH)) {
             return true;
         }
         return false;
@@ -385,9 +436,30 @@ public final class ItemListOverlay {
         if (!paneOpen && paneSlide < 0.05f) {
             if (cfg.tabOpen) {
                 boolean tabHover = inside(mx, my, tabArrowX, tabArrowY, tabArrowW, tabArrowH);
-                NativeUi.rounded(g, tabArrowX, tabArrowY, tabArrowW + 4, tabArrowH, 4, tabHover ? 0xcc2a2e39 : 0x8015171d, false);
-                NativeUi.rounded(g, tabArrowX, tabArrowY, tabArrowW + 4, tabArrowH, 4, tabHover ? UiTheme.ACCENT : UiTheme.BORDER, true);
-                g.centeredText(font, "◀", tabArrowX + tabArrowW / 2, tabArrowY + (tabArrowH - 8) / 2, tabHover ? UiTheme.ACCENT : UiTheme.TEXT);
+                NativeUi.rounded(
+                        g,
+                        tabArrowX,
+                        tabArrowY,
+                        tabArrowW + 4,
+                        tabArrowH,
+                        4,
+                        tabHover ? 0xcc2a2e39 : 0x8015171d,
+                        false);
+                NativeUi.rounded(
+                        g,
+                        tabArrowX,
+                        tabArrowY,
+                        tabArrowW + 4,
+                        tabArrowH,
+                        4,
+                        tabHover ? UiTheme.ACCENT : UiTheme.BORDER,
+                        true);
+                g.centeredText(
+                        font,
+                        "◀",
+                        tabArrowX + tabArrowW / 2,
+                        tabArrowY + (tabArrowH - 8) / 2,
+                        tabHover ? UiTheme.ACCENT : UiTheme.TEXT);
                 if (tabHover) paneOpen = true;
             }
             renderBottomSearchRow(g, font, mx, my, delta);
@@ -398,8 +470,10 @@ public final class ItemListOverlay {
         // Main panel backdrop (respects backgroundOpacity)
         int bgColor = cfg.resolvedBackgroundColor();
         int borderColor = cfg.resolvedBorderColor(UiTheme.BORDER);
-        if ((bgColor >>> 24) > 0) NativeUi.rounded(g, paneX, paneY, paneW, paneH, 6, bgColor, false);
-        if ((borderColor >>> 24) > 0) NativeUi.rounded(g, paneX, paneY, paneW, paneH, 6, borderColor, true);
+        if ((bgColor >>> 24) > 0)
+            NativeUi.rounded(g, paneX, paneY, paneW, paneH, 6, bgColor, false);
+        if ((borderColor >>> 24) > 0)
+            NativeUi.rounded(g, paneX, paneY, paneW, paneH, 6, borderColor, true);
 
         // Top row: pagination + collapse button
         boolean hoverCollapse = inside(mx, my, collapseBtnX, collapseBtnY, 14, navH);
@@ -409,22 +483,26 @@ public final class ItemListOverlay {
 
         boolean hoverPrev = inside(mx, my, prevBtnX, prevBtnY, prevBtnW, navH);
         boolean hoverNext = inside(mx, my, nextBtnX, nextBtnY, nextBtnW, navH);
-        drawIconBtn(g, font, prevBtnX, prevBtnY, prevBtnW, navH, zh ? "上页" : "Prev", false, hoverPrev);
-        drawIconBtn(g, font, nextBtnX, nextBtnY, nextBtnW, navH, zh ? "下页" : "Next", false, hoverNext);
+        drawIconBtn(
+                g, font, prevBtnX, prevBtnY, prevBtnW, navH, zh ? "上页" : "Prev", false, hoverPrev);
+        drawIconBtn(
+                g, font, nextBtnX, nextBtnY, nextBtnW, navH, zh ? "下页" : "Next", false, hoverNext);
         drawIconBtn(g, font, collapseBtnX, collapseBtnY, 14, navH, "›", false, hoverCollapse);
 
         String centerNav;
         if (ItemListFeature.busy()) {
-            centerNav = ItemListFeature.total() > 0
-                ? (ItemListFeature.converted() + "/" + ItemListFeature.total())
-                : (zh ? "加载中…" : "Loading…");
+            centerNav =
+                    ItemListFeature.total() > 0
+                            ? (ItemListFeature.converted() + "/" + ItemListFeature.total())
+                            : (zh ? "加载中…" : "Loading…");
         } else {
             centerNav = (page + 1) + "/" + maxP;
         }
         int navMidX = (prevBtnX + prevBtnW + nextBtnX) / 2;
         int navBoxW = Math.max(20, nextBtnX - (prevBtnX + prevBtnW) - 6);
         int barFill = cfg.resolvedSlotColor();
-        if ((barFill >>> 24) > 0) NativeUi.rounded(g, prevBtnX + prevBtnW + 3, navY, navBoxW, navH, 3, barFill, false);
+        if ((barFill >>> 24) > 0)
+            NativeUi.rounded(g, prevBtnX + prevBtnW + 3, navY, navBoxW, navH, 3, barFill, false);
         g.centeredText(font, centerNav, navMidX, navY + 3, UiTheme.TEXT);
 
         // Item grid
@@ -445,7 +523,9 @@ public final class ItemListOverlay {
             int sy = gridY + row * gridCell;
             boolean isFav = ItemListFeature.isFavourite(id);
             boolean hasChildren = subgroups.containsKey(id);
-            boolean isHover = subgroupItems == null && inside(mx, my, sx - 1, sy - 1, ITEM_SIZE + 2, ITEM_SIZE + 2);
+            boolean isHover =
+                    subgroupItems == null
+                            && inside(mx, my, sx - 1, sy - 1, ITEM_SIZE + 2, ITEM_SIZE + 2);
 
             drawItemSlotBg(g, sx, sy, isFav, isHover, cfg);
             var stack = ItemListFeature.stackFor(id);
@@ -453,9 +533,24 @@ public final class ItemListOverlay {
 
             if (hasChildren) {
                 // Crisp '+' corner badge indicating collapsed parent variants
-                g.fill(sx + ITEM_SIZE - 5, sy + ITEM_SIZE - 5, sx + ITEM_SIZE + 1, sy + ITEM_SIZE + 1, 0xcc15171d);
-                g.fill(sx + ITEM_SIZE - 3, sy + ITEM_SIZE - 4, sx + ITEM_SIZE - 2, sy + ITEM_SIZE, 0xffffcc55);
-                g.fill(sx + ITEM_SIZE - 5, sy + ITEM_SIZE - 2, sx + ITEM_SIZE, sy + ITEM_SIZE - 1, 0xffffcc55);
+                g.fill(
+                        sx + ITEM_SIZE - 5,
+                        sy + ITEM_SIZE - 5,
+                        sx + ITEM_SIZE + 1,
+                        sy + ITEM_SIZE + 1,
+                        0xcc15171d);
+                g.fill(
+                        sx + ITEM_SIZE - 3,
+                        sy + ITEM_SIZE - 4,
+                        sx + ITEM_SIZE - 2,
+                        sy + ITEM_SIZE,
+                        0xffffcc55);
+                g.fill(
+                        sx + ITEM_SIZE - 5,
+                        sy + ITEM_SIZE - 2,
+                        sx + ITEM_SIZE,
+                        sy + ITEM_SIZE - 1,
+                        0xffffcc55);
             }
 
             if (isHover) {
@@ -467,8 +562,16 @@ public final class ItemListOverlay {
 
         // Handle subgroup popup open/dismiss lifecycle
         if (subgroupItems != null) {
-            boolean overAnchor = inside(mx, my, subgroupAnchorX - 2, subgroupAnchorY - 2, ITEM_SIZE + 4, ITEM_SIZE + 4);
-            boolean overBar = inside(mx, my, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22);
+            boolean overAnchor =
+                    inside(
+                            mx,
+                            my,
+                            subgroupAnchorX - 2,
+                            subgroupAnchorY - 2,
+                            ITEM_SIZE + 4,
+                            ITEM_SIZE + 4);
+            boolean overBar =
+                    inside(mx, my, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22);
             if (!overAnchor && !overBar) {
                 clearSubgroup();
             }
@@ -478,7 +581,8 @@ public final class ItemListOverlay {
                 if (!hoveredSlotId.equals(pendingSubgroupId)) {
                     pendingSubgroupId = hoveredSlotId;
                     pendingSubgroupSinceMs = System.currentTimeMillis();
-                } else if (System.currentTimeMillis() - pendingSubgroupSinceMs >= SUBGROUP_HOVER_DELAY_MS) {
+                } else if (System.currentTimeMillis() - pendingSubgroupSinceMs
+                        >= SUBGROUP_HOVER_DELAY_MS) {
                     var children = subgroups.get(hoveredSlotId);
                     var list = new ArrayList<String>(children.size() + 1);
                     list.add(hoveredSlotId);
@@ -488,7 +592,9 @@ public final class ItemListOverlay {
                     subgroupAnchorX = hoveredSlotX;
                     subgroupAnchorY = hoveredSlotY;
                     subgroupBarW = list.size() * 18 + 2;
-                    subgroupBarX = Math.clamp(hoveredSlotX, 4, Math.max(4, screen.width - subgroupBarW - 4));
+                    subgroupBarX =
+                            Math.clamp(
+                                    hoveredSlotX, 4, Math.max(4, screen.width - subgroupBarW - 4));
                     subgroupBarY = hoveredSlotY + ITEM_SIZE + 3;
                     if (subgroupBarY + 20 > screen.height - 4) {
                         subgroupBarY = Math.max(4, hoveredSlotY - 21);
@@ -501,8 +607,24 @@ public final class ItemListOverlay {
 
         // Render active subgroup popup bar above grid
         if (subgroupItems != null) {
-            NativeUi.rounded(g, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22, 4, 0xf0181b24, false);
-            NativeUi.rounded(g, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22, 4, UiTheme.ACCENT, true);
+            NativeUi.rounded(
+                    g,
+                    subgroupBarX - 2,
+                    subgroupBarY - 2,
+                    subgroupBarW + 4,
+                    22,
+                    4,
+                    0xf0181b24,
+                    false);
+            NativeUi.rounded(
+                    g,
+                    subgroupBarX - 2,
+                    subgroupBarY - 2,
+                    subgroupBarW + 4,
+                    22,
+                    4,
+                    UiTheme.ACCENT,
+                    true);
             for (int i = 0; i < subgroupItems.size(); i++) {
                 String cid = subgroupItems.get(i);
                 int cx = subgroupBarX + 1 + i * 18;
@@ -526,7 +648,15 @@ public final class ItemListOverlay {
         int innerX = paneX + 6;
         int innerRight = paneX + paneW - 6;
         if ((barFill >>> 24) > 0) {
-            NativeUi.rounded(g, innerX - 1, bottomBarY - 2, innerRight - innerX + 2, sortBtnSize + 4, 3, barFill, false);
+            NativeUi.rounded(
+                    g,
+                    innerX - 1,
+                    bottomBarY - 2,
+                    innerRight - innerX + 2,
+                    sortBtnSize + 4,
+                    3,
+                    barFill,
+                    false);
         }
 
         var currentSort = NeuCatalogFilter.SortMode.parse(cfg.sortMode);
@@ -541,17 +671,45 @@ public final class ItemListOverlay {
             boolean active = mode == currentSort;
             boolean hover = inside(mx, my, bx, by, sortBtnSize, sortBtnSize);
             boolean asc = cfg.ascendingFor(mode);
-            int fill = active ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.38f) : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.2f) : UiTheme.CARD);
+            int fill =
+                    active
+                            ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.38f)
+                            : (hover
+                                    ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.2f)
+                                    : UiTheme.CARD);
             NativeUi.rounded(g, bx, by, sortBtnSize, sortBtnSize, 2, fill, false);
-            if (active || hover) NativeUi.rounded(g, bx, by, sortBtnSize, sortBtnSize, 2, UiTheme.ACCENT, true);
-            g.centeredText(font, SORT_GLYPHS[i], bx + sortBtnSize / 2, by + (sortBtnSize - 8) / 2, active ? 0xffffffff : UiTheme.TEXT);
-            g.text(font, asc ? "↑" : "↓", bx + sortBtnSize - 5, by - 1, active ? 0xffffcc55 : UiTheme.MUTED, false);
+            if (active || hover)
+                NativeUi.rounded(g, bx, by, sortBtnSize, sortBtnSize, 2, UiTheme.ACCENT, true);
+            g.centeredText(
+                    font,
+                    SORT_GLYPHS[i],
+                    bx + sortBtnSize / 2,
+                    by + (sortBtnSize - 8) / 2,
+                    active ? 0xffffffff : UiTheme.TEXT);
+            g.text(
+                    font,
+                    asc ? "↑" : "↓",
+                    bx + sortBtnSize - 5,
+                    by - 1,
+                    active ? 0xffffcc55 : UiTheme.MUTED,
+                    false);
             if (hover) {
                 hoveredControlKey = "sort_" + mode.name();
-                hoveredControlTip = List.of(
-                    Component.literal(sortLabel(mode, zh) + " (" + (asc ? (zh ? "升序" : "Asc") : (zh ? "降序" : "Desc")) + ")").withColor(0xffffffff),
-                    Component.literal(zh ? "左键选择 / 右键切换升降序" : "LMB: Select / RMB: Flip order").withColor(0xffaaaaaa)
-                );
+                hoveredControlTip =
+                        List.of(
+                                Component.literal(
+                                                sortLabel(mode, zh)
+                                                        + " ("
+                                                        + (asc
+                                                                ? (zh ? "升序" : "Asc")
+                                                                : (zh ? "降序" : "Desc"))
+                                                        + ")")
+                                        .withColor(0xffffffff),
+                                Component.literal(
+                                                zh
+                                                        ? "左键选择 / 右键切换升降序"
+                                                        : "LMB: Select / RMB: Flip order")
+                                        .withColor(0xffaaaaaa));
             }
         }
 
@@ -561,9 +719,15 @@ public final class ItemListOverlay {
             int by = bottomBarY;
             boolean active = mode == currentFilter;
             boolean hover = inside(mx, my, bx, by, sortBtnSize, sortBtnSize);
-            int fill = active ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.38f) : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.2f) : UiTheme.CARD);
+            int fill =
+                    active
+                            ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.38f)
+                            : (hover
+                                    ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.2f)
+                                    : UiTheme.CARD);
             NativeUi.rounded(g, bx, by, sortBtnSize, sortBtnSize, 2, fill, false);
-            if (active || hover) NativeUi.rounded(g, bx, by, sortBtnSize, sortBtnSize, 2, UiTheme.ACCENT, true);
+            if (active || hover)
+                NativeUi.rounded(g, bx, by, sortBtnSize, sortBtnSize, 2, UiTheme.ACCENT, true);
             float sc = (sortBtnSize - 2) / 16f;
             g.pose().pushMatrix();
             g.pose().translate(bx + 1, by + 1);
@@ -572,7 +736,8 @@ public final class ItemListOverlay {
             g.pose().popMatrix();
             if (hover) {
                 hoveredControlKey = "filter_" + mode.name();
-                hoveredControlTip = List.of(Component.literal(filterLabel(mode, zh)).withColor(0xffffffff));
+                hoveredControlTip =
+                        List.of(Component.literal(filterLabel(mode, zh)).withColor(0xffffffff));
             }
         }
 
@@ -583,14 +748,26 @@ public final class ItemListOverlay {
         boolean hoverSearchMode = inside(mx, my, searchModeBtnX, searchModeBtnY, 16, 16);
         if (hoverSettings) {
             hoveredControlKey = "settings";
-            hoveredControlTip = List.of(Component.literal(zh ? "打开物品百科设置" : "Open Item List Settings"));
+            hoveredControlTip =
+                    List.of(Component.literal(zh ? "打开物品百科设置" : "Open Item List Settings"));
         } else if (hoverSearchMode) {
             boolean searchOn = searchModeOn();
             hoveredControlKey = "search_mode";
-            hoveredControlTip = List.of(
-                Component.literal(zh ? "背包搜索高亮模式 (" + (searchOn ? "开" : "关") + ")" : "Inventory Search Highlight (" + (searchOn ? "ON" : "OFF") + ")").withColor(searchOn ? 0xffffcc55 : 0xffffffff),
-                Component.literal(zh ? "高亮背包中匹配的物品（也可双击搜索框切换）" : "Dims non-matching inventory slots (or double-click search bar)").withColor(0xffaaaaaa)
-            );
+            hoveredControlTip =
+                    List.of(
+                            Component.literal(
+                                            zh
+                                                    ? "背包搜索高亮模式 (" + (searchOn ? "开" : "关") + ")"
+                                                    : "Inventory Search Highlight ("
+                                                            + (searchOn ? "ON" : "OFF")
+                                                            + ")")
+                                    .withColor(searchOn ? 0xffffcc55 : 0xffffffff),
+                            Component.literal(
+                                            zh
+                                                    ? "高亮背包中匹配的物品（也可双击搜索框切换）"
+                                                    : "Dims non-matching inventory slots (or"
+                                                          + " double-click search bar)")
+                                    .withColor(0xffaaaaaa));
         } else if (hoverCollapse) {
             hoveredControlKey = "collapse";
             hoveredControlTip = List.of(Component.literal(zh ? "收起物品百科面板" : "Collapse Item List"));
@@ -600,7 +777,8 @@ public final class ItemListOverlay {
             if (!hoveredControlKey.equals(lastControlTooltipKey)) {
                 lastControlTooltipKey = hoveredControlKey;
                 controlHoverSinceMs = System.currentTimeMillis();
-            } else if (System.currentTimeMillis() - controlHoverSinceMs > 250 && queuedItemTooltipId == null) {
+            } else if (System.currentTimeMillis() - controlHoverSinceMs > 250
+                    && queuedItemTooltipId == null) {
                 queuedSimpleTooltip = hoveredControlTip;
                 queuedTipX = mx;
                 queuedTipY = my;
@@ -621,29 +799,57 @@ public final class ItemListOverlay {
                 if (ItemListFeature.config.tooltipHints) {
                     boolean zh = ItemListFeature.isZh();
                     var data = ItemListFeature.data();
-                    boolean hasRecipe = data != null && !data.recipesByOutput.getOrDefault(queuedItemTooltipId, List.of()).isEmpty();
-                    boolean hasUsage = data != null && !data.usagesByInput.getOrDefault(queuedItemTooltipId, List.of()).isEmpty();
+                    boolean hasRecipe =
+                            data != null
+                                    && !data.recipesByOutput
+                                            .getOrDefault(queuedItemTooltipId, List.of())
+                                            .isEmpty();
+                    boolean hasUsage =
+                            data != null
+                                    && !data.usagesByInput
+                                            .getOrDefault(queuedItemTooltipId, List.of())
+                                            .isEmpty();
                     lines.add(Component.empty());
                     if (ShardRecipes.useFusion(data, queuedItemTooltipId, false)) {
-                        lines.add(Component.literal(zh ? "左键 / R  查看融合配方" : "LMB / R  View fusion").withColor(0xffffdd55));
+                        lines.add(
+                                Component.literal(zh ? "左键 / R  查看融合配方" : "LMB / R  View fusion")
+                                        .withColor(0xffffdd55));
                     } else if (hasRecipe) {
-                        lines.add(Component.literal(zh ? "左键 / R : 查看配方" : "LMB / R : View recipe").withColor(0xffffdd55));
+                        lines.add(
+                                Component.literal(zh ? "左键 / R : 查看配方" : "LMB / R : View recipe")
+                                        .withColor(0xffffdd55));
                     }
                     if (hasUsage) {
-                        lines.add(Component.literal(zh ? "U : 查看用途" : "U : View usages").withColor(0xffffdd55));
+                        lines.add(
+                                Component.literal(zh ? "U : 查看用途" : "U : View usages")
+                                        .withColor(0xffffdd55));
                     }
-                    lines.add(Component.literal(
-                        ItemListFeature.config.rightClickWiki
-                            ? (zh ? "右键 : 打开 Wiki" : "RMB : Open Wiki")
-                            : (zh ? "右键 : 查看物品详情" : "RMB : View item info")
-                    ).withColor(0xffffdd55));
-                    lines.add(Component.literal(
-                        ItemListFeature.isFavourite(queuedItemTooltipId)
-                            ? (zh ? "F : 取消收藏  |  中键 : 背包定位" : "F : Unfavourite  |  MMB : Locate in inventory")
-                            : (zh ? "F : 收藏置顶  |  中键 : 背包定位" : "F : Favourite  |  MMB : Locate in inventory")
-                    ).withColor(0xffaaaaaa));
+                    lines.add(
+                            Component.literal(
+                                            ItemListFeature.config.rightClickWiki
+                                                    ? (zh ? "右键 : 打开 Wiki" : "RMB : Open Wiki")
+                                                    : (zh ? "右键 : 查看物品详情" : "RMB : View item info"))
+                                    .withColor(0xffffdd55));
+                    lines.add(
+                            Component.literal(
+                                            ItemListFeature.isFavourite(queuedItemTooltipId)
+                                                    ? (zh
+                                                            ? "F : 取消收藏  |  中键 : 背包定位"
+                                                            : "F : Unfavourite  |  MMB : Locate in"
+                                                                  + " inventory")
+                                                    : (zh
+                                                            ? "F : 收藏置顶  |  中键 : 背包定位"
+                                                            : "F : Favourite  |  MMB : Locate in"
+                                                                  + " inventory"))
+                                    .withColor(0xffaaaaaa));
                 }
-                g.setTooltipForNextFrame(mc.font, lines, stack.getTooltipImage(), queuedTipX, queuedTipY, stack.get(DataComponents.TOOLTIP_STYLE));
+                g.setTooltipForNextFrame(
+                        mc.font,
+                        lines,
+                        stack.getTooltipImage(),
+                        queuedTipX,
+                        queuedTipY,
+                        stack.get(DataComponents.TOOLTIP_STYLE));
             }
             queuedItemTooltipId = null;
             return;
@@ -667,7 +873,8 @@ public final class ItemListOverlay {
             searchBox.setFocused(false);
         }
         if (hitSearch && searchBox != null) {
-            if (!paneOpen && (ItemListFeature.config.openWhenSearching || !searchHighlightActive())) paneOpen = true;
+            if (!paneOpen && (ItemListFeature.config.openWhenSearching || !searchHighlightActive()))
+                paneOpen = true;
             searchBox.setFocused(true);
             if (btn == InputConstants.MOUSE_BUTTON_RIGHT) {
                 setQuery("");
@@ -695,7 +902,10 @@ public final class ItemListOverlay {
                 return true;
             }
             if (inside(mx, my, searchModeBtnX, searchModeBtnY, 16, 16)) {
-                searchState.toggle(query, ItemListFeature.config.autoTurnOffSearchMode, System.currentTimeMillis());
+                searchState.toggle(
+                        query,
+                        ItemListFeature.config.autoTurnOffSearchMode,
+                        System.currentTimeMillis());
                 playClick();
                 return true;
             }
@@ -703,7 +913,8 @@ public final class ItemListOverlay {
 
         // Click on collapsed edge arrow tab
         if (!paneOpen) {
-            if (ItemListFeature.config.tabOpen && inside(mx, my, tabArrowX, tabArrowY, tabArrowW, tabArrowH)) {
+            if (ItemListFeature.config.tabOpen
+                    && inside(mx, my, tabArrowX, tabArrowY, tabArrowW, tabArrowH)) {
                 paneOpen = true;
                 playClick();
                 return true;
@@ -720,7 +931,8 @@ public final class ItemListOverlay {
         }
 
         // Subgroup popup click
-        if (subgroupItems != null && inside(mx, my, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22)) {
+        if (subgroupItems != null
+                && inside(mx, my, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22)) {
             for (int i = 0; i < subgroupItems.size(); i++) {
                 int cx = subgroupBarX + 1 + i * 18;
                 int cy = subgroupBarY + 1;
@@ -732,7 +944,8 @@ public final class ItemListOverlay {
             return true;
         }
 
-        // Click outside panel: handle middle-click Select Item on container/HUD slots, else pass through
+        // Click outside panel: handle middle-click Select Item on container/HUD slots, else pass
+        // through
         if (!inside(mx, my, paneX, paneY, paneW, paneH)) {
             if (btn == InputConstants.MOUSE_BUTTON_MIDDLE) {
                 String hovered = resolveHoveredItemId(screen, mx, my);
@@ -840,7 +1053,10 @@ public final class ItemListOverlay {
         if (!ItemListFeature.config.enabled) return false;
 
         // Global toggle display keybind (works even when temporarily hidden)
-        if (!focused() && ItemListFeature.keyToggle != null && !ItemListFeature.keyToggle.isUnbound() && ItemListFeature.keyToggle.matches(event)) {
+        if (!focused()
+                && ItemListFeature.keyToggle != null
+                && !ItemListFeature.keyToggle.isUnbound()
+                && ItemListFeature.keyToggle.matches(event)) {
             temporarilyDisabled = !temporarilyDisabled;
             if (temporarilyDisabled) {
                 ItemInfoPane.close();
@@ -880,7 +1096,9 @@ public final class ItemListOverlay {
 
         if (ItemInfoPane.key(event)) return true;
 
-        if (ItemListFeature.keyClosePanes != null && !ItemListFeature.keyClosePanes.isUnbound() && ItemListFeature.keyClosePanes.matches(event)) {
+        if (ItemListFeature.keyClosePanes != null
+                && !ItemListFeature.keyClosePanes.isUnbound()
+                && ItemListFeature.keyClosePanes.matches(event)) {
             paneOpen = false;
             ItemInfoPane.close();
             clearSubgroup();
@@ -890,9 +1108,14 @@ public final class ItemListOverlay {
         return handleGlobalHotkeys(screen, event);
     }
 
-    /** Handles R / U / F / AH-BZ / Give hotkeys on hovered items (Item List, Container slots, Storage, HUD). */
+    /**
+     * Handles R / U / F / AH-BZ / Give hotkeys on hovered items (Item List, Container slots,
+     * Storage, HUD).
+     */
     public static boolean handleGlobalHotkeys(Screen screen, KeyEvent event) {
-        if (!ItemListFeature.config.enabled || focused() || dev.sanctuaryorbs.InventorySearch.focused()) return false;
+        if (!ItemListFeature.config.enabled
+                || focused()
+                || dev.sanctuaryorbs.storage.InventorySearch.focused()) return false;
         if (screen == null || screen.getFocused() instanceof EditBox) return false;
 
         var mc = Minecraft.getInstance();
@@ -901,22 +1124,32 @@ public final class ItemListOverlay {
         String hoveredId = resolveHoveredItemId(screen, mx, my);
         if (hoveredId == null || hoveredId.isEmpty()) return false;
 
-        if (ItemListFeature.keyRecipe != null && !ItemListFeature.keyRecipe.isUnbound() && ItemListFeature.keyRecipe.matches(event)) {
+        if (ItemListFeature.keyRecipe != null
+                && !ItemListFeature.keyRecipe.isUnbound()
+                && ItemListFeature.keyRecipe.matches(event)) {
             return ItemListFeature.openRecipesDebounced(hoveredId);
         }
-        if (ItemListFeature.keyUsage != null && !ItemListFeature.keyUsage.isUnbound() && ItemListFeature.keyUsage.matches(event)) {
+        if (ItemListFeature.keyUsage != null
+                && !ItemListFeature.keyUsage.isUnbound()
+                && ItemListFeature.keyUsage.matches(event)) {
             return ItemListFeature.openUsagesDebounced(hoveredId);
         }
-        if (ItemListFeature.keyFavourite != null && !ItemListFeature.keyFavourite.isUnbound() && ItemListFeature.keyFavourite.matches(event)) {
+        if (ItemListFeature.keyFavourite != null
+                && !ItemListFeature.keyFavourite.isUnbound()
+                && ItemListFeature.keyFavourite.matches(event)) {
             ItemListFeature.toggleFavourite(hoveredId);
             playClick();
             return true;
         }
-        if (ItemListFeature.keyAhBz != null && !ItemListFeature.keyAhBz.isUnbound() && ItemListFeature.keyAhBz.matches(event)) {
+        if (ItemListFeature.keyAhBz != null
+                && !ItemListFeature.keyAhBz.isUnbound()
+                && ItemListFeature.keyAhBz.matches(event)) {
             ItemListFeature.openAhBz(hoveredId, ItemListFeature.stackFor(hoveredId));
             return true;
         }
-        if (ItemListFeature.keyGive != null && !ItemListFeature.keyGive.isUnbound() && ItemListFeature.keyGive.matches(event)) {
+        if (ItemListFeature.keyGive != null
+                && !ItemListFeature.keyGive.isUnbound()
+                && ItemListFeature.keyGive.matches(event)) {
             return ItemListFeature.giveCreative(hoveredId);
         }
         return false;
@@ -928,7 +1161,8 @@ public final class ItemListOverlay {
 
     private static String resolveHoveredItemId(Screen screen, double mx, double my) {
         if (activeFor(screen) && paneOpen) {
-            if (subgroupItems != null && inside(mx, my, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22)) {
+            if (subgroupItems != null
+                    && inside(mx, my, subgroupBarX - 2, subgroupBarY - 2, subgroupBarW + 4, 22)) {
                 for (int i = 0; i < subgroupItems.size(); i++) {
                     int cx = subgroupBarX + 1 + i * 18;
                     int cy = subgroupBarY + 1;
@@ -938,7 +1172,8 @@ public final class ItemListOverlay {
             String gridId = gridItemAt(mx, my);
             if (gridId != null) return gridId;
         }
-        if (screen instanceof AbstractContainerScreen<?> container && !StorageOverlay.owns(screen)) {
+        if (screen instanceof AbstractContainerScreen<?> container
+                && !StorageOverlay.owns(screen)) {
             var slot = ((dev.sanctuaryorbs.mixin.ContainerAccess) container).lus$hovered(mx, my);
             if (slot != null && slot.hasItem()) {
                 String id = ItemIdentity.neuId(slot.getItem());
@@ -974,28 +1209,42 @@ public final class ItemListOverlay {
         clearSubgroup();
     }
 
-    private static void renderBottomSearchRow(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int mx, int my, float delta) {
+    private static void renderBottomSearchRow(
+            GuiGraphicsExtractor g,
+            net.minecraft.client.gui.Font font,
+            int mx,
+            int my,
+            float delta) {
         boolean hoverSettings = inside(mx, my, settingsBtnX, settingsBtnY, 16, 16);
         boolean hoverSearchMode = inside(mx, my, searchModeBtnX, searchModeBtnY, 16, 16);
         boolean searchOn = searchModeOn();
         drawIconBtn(g, font, settingsBtnX, settingsBtnY, 16, 16, "⚙", false, hoverSettings);
-        drawIconBtn(g, font, searchModeBtnX, searchModeBtnY, 16, 16, "S", searchOn, hoverSearchMode);
+        drawIconBtn(
+                g, font, searchModeBtnX, searchModeBtnY, 16, 16, "S", searchOn, hoverSearchMode);
         if (searchBox != null) {
             searchBox.extractRenderState(g, mx, my, delta);
             if (searchHighlightActive()) {
-                NativeUi.rounded(g, searchX - 1, searchY - 1, searchW + 2, searchH + 2, 3, 0xffffc83d, true);
+                NativeUi.rounded(
+                        g, searchX - 1, searchY - 1, searchW + 2, searchH + 2, 3, 0xffffc83d, true);
             }
             if (!calculation.isEmpty()) {
                 String calcLabel = "= " + calculation;
                 int cw = font.width(calcLabel);
                 if (cw + 8 < searchW) {
-                    g.text(font, calcLabel, searchX + searchW - cw - 4, searchY + 4, 0xff55ff55, true);
+                    g.text(
+                            font,
+                            calcLabel,
+                            searchX + searchW - cw - 4,
+                            searchY + 4,
+                            0xff55ff55,
+                            true);
                 }
             }
         }
     }
 
-    private static void drawItemSlotBg(GuiGraphicsExtractor g, int x, int y, boolean fav, boolean hover, ItemListConfig cfg) {
+    private static void drawItemSlotBg(
+            GuiGraphicsExtractor g, int x, int y, boolean fav, boolean hover, ItemListConfig cfg) {
         int radius = cfg.roundSlotStyle ? 3 : 0;
         if (fav) {
             int outer = cfg.favouriteColor;
@@ -1005,19 +1254,47 @@ public final class ItemListOverlay {
         } else {
             int baseSlot = cfg.resolvedSlotColor();
             if ((baseSlot >>> 24) > 0 || hover) {
-                int fill = hover ? UiTheme.mix(baseSlot == 0 ? 0x6020232b : baseSlot, UiTheme.ACCENT, 0.35f) : baseSlot;
-                NativeUi.rounded(g, x - 1, y - 1, ITEM_SIZE + 2, ITEM_SIZE + 2, radius, fill, false);
+                int fill =
+                        hover
+                                ? UiTheme.mix(
+                                        baseSlot == 0 ? 0x6020232b : baseSlot,
+                                        UiTheme.ACCENT,
+                                        0.35f)
+                                : baseSlot;
+                NativeUi.rounded(
+                        g, x - 1, y - 1, ITEM_SIZE + 2, ITEM_SIZE + 2, radius, fill, false);
             }
         }
         if (hover) {
-            NativeUi.rounded(g, x - 1, y - 1, ITEM_SIZE + 2, ITEM_SIZE + 2, radius, UiTheme.ACCENT, true);
+            NativeUi.rounded(
+                    g, x - 1, y - 1, ITEM_SIZE + 2, ITEM_SIZE + 2, radius, UiTheme.ACCENT, true);
         }
     }
 
-    private static void drawIconBtn(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, int w, int h, String glyph, boolean active, boolean hover) {
-        int fill = active ? 0xcccca030 : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.32f) : UiTheme.CARD);
+    private static void drawIconBtn(
+            GuiGraphicsExtractor g,
+            net.minecraft.client.gui.Font font,
+            int x,
+            int y,
+            int w,
+            int h,
+            String glyph,
+            boolean active,
+            boolean hover) {
+        int fill =
+                active
+                        ? 0xcccca030
+                        : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.32f) : UiTheme.CARD);
         NativeUi.rounded(g, x, y, w, h, 3, fill, false);
-        NativeUi.rounded(g, x, y, w, h, 3, active ? 0xffffd860 : (hover ? UiTheme.ACCENT : UiTheme.BORDER), true);
+        NativeUi.rounded(
+                g,
+                x,
+                y,
+                w,
+                h,
+                3,
+                active ? 0xffffd860 : (hover ? UiTheme.ACCENT : UiTheme.BORDER),
+                true);
         g.centeredText(font, glyph, x + w / 2, y + (h - 8) / 2, active ? 0xff15171d : UiTheme.TEXT);
     }
 
@@ -1046,6 +1323,7 @@ public final class ItemListOverlay {
 
     private static void playClick() {
         var mc = Minecraft.getInstance();
-        if (mc != null) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        if (mc != null)
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 }

@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class ItemCustomizeTest {
     @TempDir Path temp;
 
-    @Test void parsesLegacyHexGradientRainbowAndSymbols() {
+    @Test
+    void parsesLegacyHexGradientRainbowAndSymbols() {
         var expanded = ItemCustomizeFormat.expandSymbols("Test :star: :heart: :m5:");
         assertEquals("Test ✪ ❤ ➎", expanded);
 
@@ -46,9 +47,14 @@ class ItemCustomizeTest {
         assertNotEquals(forced.get(0).rgb(), forced.get(1).rgb());
     }
 
-    @Test void extractsTrailingStarsAndParsesHexAndDyePresets() {
-        assertEquals("§6✪✪✪✪✪§c➎", ItemCustomizeFormat.extractTrailingStars("§dWithered Hyperion §6✪✪✪✪✪§c➎"));
-        assertEquals("§#ffaa00✪✪✪§#ff5555➎", ItemCustomizeFormat.extractTrailingStars("§dHyperion §#ffaa00✪✪✪§#ff5555➎"));
+    @Test
+    void extractsTrailingStarsAndParsesHexAndDyePresets() {
+        assertEquals(
+                "§6✪✪✪✪✪§c➎",
+                ItemCustomizeFormat.extractTrailingStars("§dWithered Hyperion §6✪✪✪✪✪§c➎"));
+        assertEquals(
+                "§#ffaa00✪✪✪§#ff5555➎",
+                ItemCustomizeFormat.extractTrailingStars("§dHyperion §#ffaa00✪✪✪§#ff5555➎"));
         assertEquals("", ItemCustomizeFormat.extractTrailingStars("§6Hyperion"));
 
         assertEquals(0xFF88CC, ItemCustomizeFormat.parseHexRgb("#ff88cc"));
@@ -60,7 +66,8 @@ class ItemCustomizeTest {
         assertEquals(0xE7413C, ItemCustomizeFormat.findDyePreset("necron").rgb());
     }
 
-    @Test void normalizesSkullTexturesAndPlayerNames() {
+    @Test
+    void normalizesSkullTexturesAndPlayerNames() {
         String hash = "a".repeat(64);
         String b64 = ItemCustomizeFormat.normalizeSkullBase64(hash);
         assertFalse(b64.isEmpty());
@@ -75,7 +82,8 @@ class ItemCustomizeTest {
         assertEquals("", ItemCustomizeFormat.extractPlayerName("invalid player name!"));
     }
 
-    @Test void configRoundTripsPrunesEmptyAndExportsShareCodes() {
+    @Test
+    void configRoundTripsPrunesEmptyAndExportsShareCodes() {
         var cfg = new ItemCustomizeConfig();
         var rule = new ItemCustomizeConfig.Rule();
         rule.customName = "<#FF66CC:#66CCFF>My Blade</>";
@@ -112,10 +120,13 @@ class ItemCustomizeTest {
         assertEquals("", imported.lastOriginalName);
         assertEquals("", imported.lastItemId);
 
-        assertThrows(IllegalArgumentException.class, () -> ItemCustomizeConfig.importRule("LUS-ESP1:abc"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ItemCustomizeConfig.importRule("LUS-ESP1:abc"));
     }
 
-    @Test void visualProxyTagStripsSkyblockTagsToAvoidPackDisablerOverride() {
+    @Test
+    void visualProxyTagStripsSkyblockTagsToAvoidPackDisablerOverride() {
         var tag = ItemCustomize.makeVisualProxyTag("uuid-1");
         assertTrue(tag.getBooleanOr("lus_visual_proxy", false));
         assertEquals("uuid-1", tag.getStringOr("lus_customize_key", ""));

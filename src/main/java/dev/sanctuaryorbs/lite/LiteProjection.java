@@ -34,12 +34,11 @@ import java.util.concurrent.Executors;
 /** Local, session-only placement. Does not send commands or write to the world. */
 public final class LiteProjection {
     private static final ExecutorService IO =
-            Executors.newSingleThreadExecutor(
-                    r -> {
-                        Thread t = new Thread(r, "LUS schematic reader");
-                        t.setDaemon(true);
-                        return t;
-                    });
+            Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "LUS schematic reader");
+                t.setDaemon(true);
+                return t;
+            });
     private static LiteScene scene;
     private static ClientLevel world;
     private static BlockPos origin = BlockPos.ZERO;
@@ -166,10 +165,14 @@ public final class LiteProjection {
             Path dir = folder();
             var mc = Minecraft.getInstance();
             CompletableFuture.runAsync(() -> Blaze3D.openPath(dir))
-                .exceptionally(err -> {
-                    mc.execute(() -> message = tr("请手动打开游戏目录中的 schematics", "Open schematics in the game directory"));
-                    return null;
-                });
+                    .exceptionally(err -> {
+                        mc.execute(() ->
+                                message =
+                                        tr(
+                                                "请手动打开游戏目录中的 schematics",
+                                                "Open schematics in the game directory"));
+                        return null;
+                    });
         } catch (Exception e) {
             message = tr("请手动打开游戏目录中的 schematics", "Open schematics in the game directory");
         }
@@ -219,23 +222,24 @@ public final class LiteProjection {
         busy = true;
         message = tr("读取蓝图中…", "Loading schematic…");
         CompletableFuture.supplyAsync(() -> parse(filename), IO)
-                .whenComplete((loaded, failure) -> mc.execute(() -> {
-                    if (ticket != generation) return;
-                    busy = false;
-                    if (mc.level != level || mc.player == null) {
-                        stop();
-                        return;
-                    }
-                    if (failure != null) {
-                        loadFailed(failure);
-                        return;
-                    }
-                    try {
-                        activate(loaded, start);
-                    } catch (RuntimeException ex) {
-                        loadFailed(ex);
-                    }
-                }));
+                .whenComplete((loaded, failure) ->
+                        mc.execute(() -> {
+                            if (ticket != generation) return;
+                            busy = false;
+                            if (mc.level != level || mc.player == null) {
+                                stop();
+                                return;
+                            }
+                            if (failure != null) {
+                                loadFailed(failure);
+                                return;
+                            }
+                            try {
+                                activate(loaded, start);
+                            } catch (RuntimeException ex) {
+                                loadFailed(ex);
+                            }
+                        }));
     }
 
     private static LiteScene parse(String filename) {
@@ -260,15 +264,20 @@ public final class LiteProjection {
         String name = SAMPLE.equals(loaded.name) ? tr("小屋", "Cabin") : loaded.name;
         String info = name + " · " + dimensions() + " · " + position();
         if (loaded.unknown + loaded.inexact > 0) {
-            info += tr("  跳过未知状态 ", "  Unknown states skipped ") + loaded.unknown
-                    + tr("，近似 ", " · Approximate ") + loaded.inexact;
+            info +=
+                    tr("  跳过未知状态 ", "  Unknown states skipped ")
+                            + loaded.unknown
+                            + tr("，近似 ", " · Approximate ")
+                            + loaded.inexact;
         }
         tell(info);
     }
 
     private static void loadFailed(Throwable error) {
-        Throwable cause = error instanceof CompletionException && error.getCause() != null
-                ? error.getCause() : error;
+        Throwable cause =
+                error instanceof CompletionException && error.getCause() != null
+                        ? error.getCause()
+                        : error;
         String detail = cause instanceof NoSuchFileException ? "未找到文件" : cause.getMessage();
         if (detail == null || detail.length() > 65) detail = "格式或方块状态无效";
         message = tr("加载失败 · " + detail, "Load failed. Check the file format and name.");
@@ -440,8 +449,16 @@ public final class LiteProjection {
         var number = argument("n", IntegerArgumentType.integer(1));
         number.executes(c -> run(() -> setLayer(IntegerArgumentType.getInteger(c, "n"))));
         return literal("bp")
-                .executes(c -> { requested = true; return 1; })
-                .then(literal("demo").executes(c -> { load(SAMPLE); return 1; }))
+                .executes(c -> {
+                    requested = true;
+                    return 1;
+                })
+                .then(
+                        literal("demo")
+                                .executes(c -> {
+                                    load(SAMPLE);
+                                    return 1;
+                                }))
                 .then(literal("load").then(file))
                 .then(coords("at", false))
                 .then(coords("move", true))
@@ -450,7 +467,12 @@ public final class LiteProjection {
                 .then(action("rotate", LiteProjection::rotate))
                 .then(action("all", LiteProjection::all))
                 .then(action("toggle", LiteProjection::toggle))
-                .then(literal("stop").executes(c -> { stop(); return 1; }))
+                .then(
+                        literal("stop")
+                                .executes(c -> {
+                                    stop();
+                                    return 1;
+                                }))
                 .then(literal("layer").then(number));
     }
 }

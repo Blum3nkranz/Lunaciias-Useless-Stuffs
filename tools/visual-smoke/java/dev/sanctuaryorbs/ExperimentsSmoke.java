@@ -7,6 +7,16 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.*;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import dev.sanctuaryorbs.core.OrbConfig;
+// #if CHEAT
+import dev.sanctuaryorbs.automation.AutoClickSchedule;
+import dev.sanctuaryorbs.automation.AutoClicker;
+import dev.sanctuaryorbs.automation.AutoExperiments;
+import dev.sanctuaryorbs.automation.ExperimentRewards;
+import dev.sanctuaryorbs.automation.RareRewardScreen;
+import dev.sanctuaryorbs.automation.SequenceExperiment;
+import dev.sanctuaryorbs.automation.SuperpairsHandler;
+// #endif
 
 /** Synthetic native menu integration. These are not captures of a Hypixel session. */
 public final class ExperimentsSmoke {
@@ -39,9 +49,9 @@ public final class ExperimentsSmoke {
             s.check(!AutoExperiments.rareRewards().isEmpty(),"rare selector obtains observed exact identities");
             var startFocus=s.mc.getWindow().getClass().getDeclaredField("focused");startFocus.setAccessible(true);boolean initialFocus=startFocus.getBoolean(s.mc.getWindow());
             try{startFocus.setBoolean(s.mc.getWindow(),true);var dirty=AutoExperiments.class.getDeclaredField("dirty");dirty.setAccessible(true);dirty.setBoolean(null,false);
-                AutoExperiments.tick(s.mc);s.check(spy.clicks==1&&handler.running(),"Superpairs automatically starts without memory-only mode or a start key");
+                AutoExperiments.tick();s.check(spy.clicks==1&&handler.running(),"Superpairs automatically starts without memory-only mode or a start key");
                 AutoExperiments.manualSlot(12,0,net.minecraft.world.inventory.ContainerInput.PICKUP);s.check(!handler.running(),"manual operation cancels automation immediately");
-                AutoExperiments.tick(s.mc);s.check(!handler.running()&&spy.clicks==1,"manual pause cannot be automatically rearmed on the next tick");
+                AutoExperiments.tick();s.check(!handler.running()&&spy.clicks==1,"manual pause cannot be automatically rearmed on the next tick");
             }finally{startFocus.setBoolean(s.mc.getWindow(),initialFocus);}
             menu.getSlot(12).set(named(Items.BLAZE_POWDER,"Unrecognized server effect"));observe.invoke(null,1300L);
             AutoExperiments.reset();s.check(handler.cards().isEmpty(),"exit discards all game memory");
@@ -71,36 +81,36 @@ public final class ExperimentsSmoke {
                     var dirty=AutoExperiments.class.getDeclaredField("dirty");dirty.setAccessible(true);dirty.setBoolean(null,false);
                     AutoExperiments.updated();long first=(long)VisualSmoke.staticField(AutoExperiments.class,"lastUpdate");AutoExperiments.updated();
                     s.check(first==(long)VisualSmoke.staticField(AutoExperiments.class,"lastUpdate"),type+" continuous timer packets cannot restart coalescing deadline");
-                    dirty.setBoolean(null,false);int before=spy.clicks;focus.setBoolean(s.mc.getWindow(),false);AutoExperiments.tick(s.mc);s.check(spy.clicks==before&&sequence.running(),type+" background focus blocks clicks without permanent manual pause");focus.setBoolean(s.mc.getWindow(),true);AutoExperiments.tick(s.mc);
+                    dirty.setBoolean(null,false);int before=spy.clicks;focus.setBoolean(s.mc.getWindow(),false);AutoExperiments.tick();s.check(spy.clicks==before&&sequence.running(),type+" background focus blocks clicks without permanent manual pause");focus.setBoolean(s.mc.getWindow(),true);AutoExperiments.tick();
                     s.check(spy.clicks==before+1&&spy.slot==13&&spy.action==net.minecraft.world.inventory.ContainerInput.CLONE,type+" automatically sends Odin CLONE to observed first slot");
-                    AutoExperiments.tick(s.mc);s.check(spy.clicks==before+1,type+" waits for server acknowledgement before next operation");
+                    AutoExperiments.tick();s.check(spy.clicks==before+1,type+" waits for server acknowledgement before next operation");
                     AutoExperiments.reset();sequenceMenu.setCarried(ItemStack.EMPTY);
                 }
                 s.mc.player.containerMenu=menu;s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Superpairs (Metaphysical)")));
                 var ac=OrbHudClient.config.leftClicker;ac.enabled=ac.toggleMode=ac.gui=true;
-                int clicks=spy.clicks;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks,"GUI AutoClicker refuses recognized experiment even if automatic experiments are idle");
+                int clicks=spy.clicks;AutoClicker.tick();s.check(spy.clicks==clicks,"GUI AutoClicker refuses recognized experiment even if automatic experiments are idle");
                 s.mc.gui.setScreen(new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Ordinary container")));AutoClicker.reset();
-                ac.gui=false;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks,"GUI clicking defaults to disabled");
+                ac.gui=false;AutoClicker.tick();s.check(spy.clicks==clicks,"GUI clicking defaults to disabled");
                 var mouse=s.mc.mouseHandler;var xf=mouse.getClass().getDeclaredField("xpos");var yf=mouse.getClass().getDeclaredField("ypos");xf.setAccessible(true);yf.setAccessible(true);double px=xf.getDouble(mouse),py=yf.getDouble(mouse);
                 try{
                     var screen=(ContainerScreen)s.mc.gui.screen();var a=(dev.sanctuaryorbs.mixin.ContainerAccess)screen;var target=menu.getSlot(10);
                     xf.setDouble(mouse,(a.lus$left()+target.x+8)*s.mc.getWindow().getScreenWidth()/(double)screen.width);yf.setDouble(mouse,(a.lus$top()+target.y+8)*s.mc.getWindow().getScreenHeight()/(double)screen.height);
-                    ac.gui=true;AutoClicker.reset();AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+1,"GUI scheduler clicks exactly one valid native container slot");
-                    AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+1,"same scheduling window never emits a second click");
-                    s.mc.player.tickCount+=200;ac.minCps=ac.maxCps=20;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+2,"ten-second tick gap emits one click without catch-up burst");
-                    ac.enabled=false;AutoClicker.tick(s.mc);s.check(spy.clicks==clicks+2,"disabled button cannot retain pending input");clicks=spy.clicks;ac.enabled=true;
+                    ac.gui=true;AutoClicker.reset();AutoClicker.tick();s.check(spy.clicks==clicks+1,"GUI scheduler clicks exactly one valid native container slot");
+                    AutoClicker.tick();s.check(spy.clicks==clicks+1,"same scheduling window never emits a second click");
+                    s.mc.player.tickCount+=200;ac.minCps=ac.maxCps=20;AutoClicker.tick();s.check(spy.clicks==clicks+2,"ten-second tick gap emits one click without catch-up burst");
+                    ac.enabled=false;AutoClicker.tick();s.check(spy.clicks==clicks+2,"disabled button cannot retain pending input");clicks=spy.clicks;ac.enabled=true;
                 }finally{xf.setDouble(mouse,px);yf.setDouble(mouse,py);menu.setCarried(ItemStack.EMPTY);}
                 s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;spy.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
                 var oldHit=s.mc.hitResult;
                 try{
                     s.mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(net.minecraft.world.phys.Vec3.ZERO,net.minecraft.core.Direction.UP,net.minecraft.core.BlockPos.ZERO);
-                    ac.enabled=ac.toggleMode=true;AutoClicker.reset();s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick(s.mc);
+                    ac.enabled=ac.toggleMode=true;AutoClicker.reset();s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick();
                     s.check(s.mc.missTime==10,"left clicker performs an air attack despite previous vanilla miss cooldown");
-                    s.mc.player.tickCount++;s.mc.missTime=8;AutoClicker.tick(s.mc);
+                    s.mc.player.tickCount++;s.mc.missTime=8;AutoClicker.tick();
                     s.check(s.mc.missTime==10,"next scheduled air click runs at configured rate, not once per miss cooldown");
-                    ac.enabled=false;AutoClicker.tick(s.mc);s.check(s.mc.missTime==10,"disabled clicker leaves vanilla miss cooldown unchanged");
+                    ac.enabled=false;AutoClicker.tick();s.check(s.mc.missTime==10,"disabled clicker leaves vanilla miss cooldown unchanged");
                 }finally{s.mc.hitResult=oldHit;s.mc.missTime=0;spy.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);}
-                ac.enabled=true;ac.gui=true;focus.setBoolean(s.mc.getWindow(),false);AutoClicker.tick(s.mc);s.check(spy.clicks==clicks,"focus loss suppresses GUI automation");
+                ac.enabled=true;ac.gui=true;focus.setBoolean(s.mc.getWindow(),false);AutoClicker.tick();s.check(spy.clicks==clicks,"focus loss suppresses GUI automation");
                 var clocks=(AutoClickSchedule[])VisualSmoke.staticField(AutoClicker.class,"schedules");s.check((int)VisualSmoke.field(clocks[0],"credit")==0&&(int)VisualSmoke.field(clocks[1],"credit")==0&&!(boolean)VisualSmoke.field(clocks[0],"active")&&!(boolean)VisualSmoke.field(clocks[1],"active"),"focus loss drops both button schedules");
                 focus.setBoolean(s.mc.getWindow(),true);AutoClickerWhitelistSmoke.run(s,spy);
             }finally{focus.setBoolean(s.mc.getWindow(),wasFocused);AutoClicker.reset();}
@@ -123,7 +133,7 @@ public final class ExperimentsSmoke {
             observe.invoke(null,now);
             // Recorded input follows fixed slots; pin only this fixture's shuffle to replay it.
             var orderField=SuperpairsHandler.class.getDeclaredField("explorationOrder");orderField.setAccessible(true);((List<Integer>)orderField.get(handler)).sort(Integer::compareTo);
-            dirty.setBoolean(null,false);AutoExperiments.tick(s.mc);
+            dirty.setBoolean(null,false);AutoExperiments.tick();
             s.check(spy.clicks==1&&spy.slot==10,"captured Superpairs board auto-clicks first unknown card");
             var previous=initial;
             for(int f=1;f<3;f++){
@@ -136,7 +146,7 @@ public final class ExperimentsSmoke {
             s.check(handler.next(now+700,200)==11,"actual first-flip response recommends second unknown slot");
             // Use the normal click path with an elapsed schedule, without sleeping the render thread.
             var last=SuperpairsHandler.class.getDeclaredField("lastClick");last.setAccessible(true);last.setLong(handler,System.nanoTime()/1_000_000-500);
-            dirty.setBoolean(null,false);AutoExperiments.tick(s.mc);s.check(spy.clicks==2&&spy.slot==11,"automatic path submits the second flip, not only a recommendation");
+            dirty.setBoolean(null,false);AutoExperiments.tick();s.check(spy.clicks==2&&spy.slot==11,"automatic path submits the second flip, not only a recommendation");
             var second=named(Items.DYE.magenta(),"139k Enchanting Exp","Skill Exp Reward");
             s.mc.getConnection().handleContainerSetSlot(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(92,5,11,second));observe.invoke(null,now+800);
             s.check(handler.next(now+900,200)==-1,"two revealed rewards wait for cover or match confirmation");
@@ -170,7 +180,7 @@ public final class ExperimentsSmoke {
             var frames=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray();
             for(var value:frames){var frame=value.getAsJsonObject();AutoExperiments.receivedContent(94,stacks(frame));observe.invoke(null,frame.get("time").getAsLong());}
             s.check(handler.cards().stream().filter(c->c.slot()==13||c.slot()==14).allMatch(c->c.state()==SuperpairsHandler.State.MATCHED),"recorded successful pair is matched by next-turn prompt despite unchanged reward names");
-            var dirty=AutoExperiments.class.getDeclaredField("dirty");dirty.setAccessible(true);dirty.setBoolean(null,false);int before=spy.clicks;AutoExperiments.tick(s.mc);
+            var dirty=AutoExperiments.class.getDeclaredField("dirty");dirty.setAccessible(true);dirty.setBoolean(null,false);int before=spy.clicks;AutoExperiments.tick();
             s.check(handler.running()&&spy.clicks==before+1&&spy.slot!=13&&spy.slot!=14,"actual automatic path continues with another card after captured successful pair");
             s.check(handler.cards().stream().filter(c->c.slot()==spy.slot).allMatch(c->c.state()==SuperpairsHandler.State.UNKNOWN),"random exploration after the pair selects an unknown card");
         }finally{focus.setBoolean(s.mc.getWindow(),wasFocus);AutoExperiments.reset();}
@@ -190,12 +200,12 @@ public final class ExperimentsSmoke {
             for(int i:board)items.set(i,named(Items.STAINED_GLASS.cyan(),"Next button is instantly rewarded!"));
             items.set(20,named(Items.DIAMOND,"Instant Find"," +1 Click","Powerup for next click!"));AutoExperiments.receivedContent(94,items);observe.invoke(null,now+20);
             var handler=(SuperpairsHandler)VisualSmoke.staticField(AutoExperiments.class,"pairs");var dirty=AutoExperiments.class.getDeclaredField("dirty");dirty.setAccessible(true);dirty.setBoolean(null,false);
-            int before=spy.clicks;AutoExperiments.tick(s.mc);s.check(spy.clicks==before+1&&spy.slot==13,"diamond effect automatically selects known single ultra book before a known XP pair");
-            items.set(13,ultra);AutoExperiments.receivedContent(94,items);observe.invoke(null,now+30);dirty.setBoolean(null,false);AutoExperiments.tick(s.mc);
+            int before=spy.clicks;AutoExperiments.tick();s.check(spy.clicks==before+1&&spy.slot==13,"diamond effect automatically selects known single ultra book before a known XP pair");
+            items.set(13,ultra);AutoExperiments.receivedContent(94,items);observe.invoke(null,now+30);dirty.setBoolean(null,false);AutoExperiments.tick();
             s.check(spy.clicks==before+1&&handler.waiting(),"Instant Find first reward packet cannot release another automatic click");
             for(int i:board)if(i!=13&&i!=20)items.set(i,named(Items.STAINED_GLASS.cyan(),"Click any button!"));items.set(22,ultra);AutoExperiments.receivedContent(94,items);observe.invoke(null,now+40);
             s.check(!handler.waiting()&&handler.cards().stream().filter(c->c.slot()==13||c.slot()==22).allMatch(c->c.state()==SuperpairsHandler.State.MATCHED),"separate mate packet completes Instant Find and clears the pending operation");
-            var last=SuperpairsHandler.class.getDeclaredField("lastClick");last.setAccessible(true);last.setLong(handler,System.nanoTime()/1_000_000-500);dirty.setBoolean(null,false);AutoExperiments.tick(s.mc);
+            var last=SuperpairsHandler.class.getDeclaredField("lastClick");last.setAccessible(true);last.setLong(handler,System.nanoTime()/1_000_000-500);dirty.setBoolean(null,false);AutoExperiments.tick();
             s.check(spy.clicks==before+2&&spy.slot!=13&&spy.slot!=22&&spy.slot!=20,"automation continues after Instant Find without clicking the consumed pair or powerup");
         }finally{focus.setBoolean(s.mc.getWindow(),wasFocus);AutoExperiments.reset();}
     }

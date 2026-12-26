@@ -17,6 +17,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -26,9 +27,9 @@ import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.*;
 
 /**
- * Standalone native NEU-style Item List coordinator (no REI dependency).
- * Manages NEU-REPO loading, background ItemStack conversion, search indexing,
- * live market price service, recipe history, hotkeys, and Wiki / InfoPane actions.
+ * Standalone native NEU-style Item List coordinator (no REI dependency). Manages NEU-REPO loading,
+ * background ItemStack conversion, search indexing, live market price service, recipe history,
+ * hotkeys, and Wiki / InfoPane actions.
  */
 public final class ItemListFeature {
     public static final Logger LOG = LoggerFactory.getLogger("lus-itemlist");
@@ -42,8 +43,15 @@ public final class ItemListFeature {
     private static BooleanSupplier skyblock = () -> false;
     public static volatile ItemListConfig config = new ItemListConfig();
 
-    public static KeyMapping keyRecipe, keyUsage, keyFavourite, keyToggle, keyClosePanes,
-        keyPrevRecipe, keyNextRecipe, keyAhBz, keyGive;
+    public static KeyMapping keyRecipe,
+            keyUsage,
+            keyFavourite,
+            keyToggle,
+            keyClosePanes,
+            keyPrevRecipe,
+            keyNextRecipe,
+            keyAhBz,
+            keyGive;
 
     private static volatile NeuData data;
     private static volatile NeuSearchIndex searchIndex = NeuSearchIndex.build(null);
@@ -52,21 +60,28 @@ public final class ItemListFeature {
     private static volatile long catalogRevision = 1;
 
     private record LoadedRepo(NeuData data, NeuSearchIndex index, String sourceLabel) {}
-    private record Converted(Object registry, LoadedRepo source, Map<String, ItemStack> items, long millis) {}
+
+    private record Converted(
+            RegistryAccess registry,
+            LoadedRepo source,
+            Map<String, ItemStack> items,
+            long millis) {}
 
     private static CompletableFuture<LoadedRepo> loading;
     private static CompletableFuture<Converted> converting;
     private static LoadedRepo pending;
-    private static final java.util.concurrent.atomic.AtomicInteger conversionProgress = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicInteger conversionProgress =
+            new java.util.concurrent.atomic.AtomicInteger();
     private static volatile boolean needsReconvert;
     private static boolean initialized, attempted;
-    private static Object registryOwner;
+    private static RegistryAccess registryOwner;
     private static long lastPriceRevision = -1;
     private static long lastHotkeyMs = 0;
 
     private static volatile Set<String> favouriteSet = Set.of();
 
-    private static final RecipeHistory<ItemRecipeScreen.RecipeView> recipeHistory = new RecipeHistory<>();
+    private static final RecipeHistory<ItemRecipeScreen.RecipeView> recipeHistory =
+            new RecipeHistory<>();
     private static Screen recipeRootParent;
 
     private static Path cache() {
@@ -98,37 +113,126 @@ public final class ItemListFeature {
     }
 
     public static void initKeys(KeyMapping.Category category) {
-        keyRecipe = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.recipe", InputConstants.KEY_R, category));
-        keyUsage = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.usage", InputConstants.KEY_U, category));
-        keyFavourite = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.favourite", InputConstants.KEY_F, category));
-        keyPrevRecipe = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.prev_recipe", InputConstants.KEY_LBRACKET, category));
-        keyNextRecipe = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.next_recipe", InputConstants.KEY_RBRACKET, category));
-        keyToggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.toggle", InputConstants.UNKNOWN.getValue(), category));
-        keyClosePanes = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.close", InputConstants.UNKNOWN.getValue(), category));
-        keyAhBz = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.ah_bz", InputConstants.UNKNOWN.getValue(), category));
-        keyGive = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.itemlist.give", InputConstants.UNKNOWN.getValue(), category));
+        keyRecipe =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.recipe",
+                                InputConstants.KEY_R,
+                                category));
+        keyUsage =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.usage",
+                                InputConstants.KEY_U,
+                                category));
+        keyFavourite =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.favourite",
+                                InputConstants.KEY_F,
+                                category));
+        keyPrevRecipe =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.prev_recipe",
+                                InputConstants.KEY_LBRACKET,
+                                category));
+        keyNextRecipe =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.next_recipe",
+                                InputConstants.KEY_RBRACKET,
+                                category));
+        keyToggle =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.toggle",
+                                InputConstants.UNKNOWN.getValue(),
+                                category));
+        keyClosePanes =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.close",
+                                InputConstants.UNKNOWN.getValue(),
+                                category));
+        keyAhBz =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.ah_bz",
+                                InputConstants.UNKNOWN.getValue(),
+                                category));
+        keyGive =
+                KeyMappingHelper.registerKeyMapping(
+                        new KeyMapping(
+                                "key.sanctuary_orbs.itemlist.give",
+                                InputConstants.UNKNOWN.getValue(),
+                                category));
     }
 
-    public static void setHoverProvider(HoverProvider value) { hover = Objects.requireNonNull(value); }
-    public static ItemStack hovered(Screen screen, double x, double y) { return hover.hovered(screen, x, y); }
-    public static boolean onSkyblock() { return skyblock.getAsBoolean(); }
-    public static NeuData data() { return data; }
-    public static NeuSearchIndex searchIndex() { return searchIndex; }
-    public static Map<String, ItemStack> stacks() { return stacks; }
-    public static MarketPrices prices() { return config.fetchPrices ? MarketPriceService.snapshot() : MarketPrices.EMPTY; }
-    public static String error() { return error; }
-    public static String status() { return status; }
-    public static long catalogRevision() { return catalogRevision; }
-    public static void bumpCatalog() { catalogRevision++; }
-    public static boolean busy() { return loading != null || converting != null || pending != null; }
-    public static int converted() { return converting == null ? stacks.size() : conversionProgress.get(); }
-    public static int total() { return pending == null ? (data == null ? 0 : data.items.size()) : pending.data.items.size(); }
+    public static void setHoverProvider(HoverProvider value) {
+        hover = Objects.requireNonNull(value);
+    }
+
+    public static ItemStack hovered(Screen screen, double x, double y) {
+        return hover.hovered(screen, x, y);
+    }
+
+    public static boolean onSkyblock() {
+        return skyblock.getAsBoolean();
+    }
+
+    public static NeuData data() {
+        return data;
+    }
+
+    public static NeuSearchIndex searchIndex() {
+        return searchIndex;
+    }
+
+    public static Map<String, ItemStack> stacks() {
+        return stacks;
+    }
+
+    public static MarketPrices prices() {
+        return config.fetchPrices ? MarketPriceService.snapshot() : MarketPrices.EMPTY;
+    }
+
+    public static String error() {
+        return error;
+    }
+
+    public static String status() {
+        return status;
+    }
+
+    public static long catalogRevision() {
+        return catalogRevision;
+    }
+
+    public static void bumpCatalog() {
+        catalogRevision++;
+    }
+
+    public static boolean busy() {
+        return loading != null || converting != null || pending != null;
+    }
+
+    public static int converted() {
+        return converting == null ? stacks.size() : conversionProgress.get();
+    }
+
+    public static int total() {
+        return pending == null ? (data == null ? 0 : data.items.size()) : pending.data.items.size();
+    }
 
     public static boolean isZh() {
         var mc = Minecraft.getInstance();
         return dev.sanctuaryorbs.OrbHudClient.config != null
-            && mc != null
-            && dev.sanctuaryorbs.OrbHudClient.config.language.resolve(mc.options.languageCode).equals("zh_cn");
+                && mc != null
+                && dev.sanctuaryorbs.OrbHudClient.config
+                        .language
+                        .resolve(mc.options.languageCode)
+                        .equals("zh_cn");
     }
 
     public static Component label(String zh, String en) {
@@ -146,14 +250,23 @@ public final class ItemListFeature {
             return (zh ? "正在转换物品: " : "Converting items: ") + converted() + "/" + total();
         }
         if (!error.isEmpty()) return (zh ? "加载失败: " : "Load failed: ") + error;
-        if (data == null) return zh ? "尚未加载（开启后自动加载）" : "Not loaded (loads automatically when enabled)";
+        if (data == null)
+            return zh ? "尚未加载（开启后自动加载）" : "Not loaded (loads automatically when enabled)";
         var p = prices();
-        String priceInfo = config.fetchPrices
-            ? (p.hasData() ? (zh ? " | 行情已同步" : " | Prices synced") : (zh ? " | 行情加载中…" : " | Syncing prices…"))
-            : (zh ? " | 行情已关闭" : " | Prices off");
+        String priceInfo =
+                config.fetchPrices
+                        ? (p.hasData()
+                                ? (zh ? " | 行情已同步" : " | Prices synced")
+                                : (zh ? " | 行情加载中…" : " | Syncing prices…"))
+                        : (zh ? " | 行情已关闭" : " | Prices off");
         String srcInfo = repoSource.isEmpty() ? "" : (" [" + repoSource + "]");
-        return (zh ? "已就绪: " : "Ready: ") + stacks.size() + (zh ? " 物品, " : " items, ")
-            + data.recipes.size() + (zh ? " 配方" : " recipes") + srcInfo + priceInfo;
+        return (zh ? "已就绪: " : "Ready: ")
+                + stacks.size()
+                + (zh ? " 物品, " : " items, ")
+                + data.recipes.size()
+                + (zh ? " 配方" : " recipes")
+                + srcInfo
+                + priceInfo;
     }
 
     public static void setEnabled(boolean enabled) {
@@ -167,20 +280,55 @@ public final class ItemListFeature {
         bumpCatalog();
     }
 
-    public static void setCollapseVariants(boolean v) { config.collapseVariants = v; config.save(); bumpCatalog(); }
-    public static void setOfficialTextures(boolean v) { config.officialTextures = v; config.save(); needsReconvert = true; }
-    public static void setRightClickWiki(boolean v) { config.rightClickWiki = v; config.save(); }
-    public static void setShowVanillaItems(boolean v) { config.showVanillaItems = v; config.save(); bumpCatalog(); }
-    public static void setAlwaysShowMonsters(boolean v) { config.alwaysShowMonsters = v; config.save(); bumpCatalog(); }
+    public static void setCollapseVariants(boolean v) {
+        config.collapseVariants = v;
+        config.save();
+        bumpCatalog();
+    }
+
+    public static void setOfficialTextures(boolean v) {
+        config.officialTextures = v;
+        config.save();
+        needsReconvert = true;
+    }
+
+    public static void setRightClickWiki(boolean v) {
+        config.rightClickWiki = v;
+        config.save();
+    }
+
+    public static void setShowVanillaItems(boolean v) {
+        config.showVanillaItems = v;
+        config.save();
+        bumpCatalog();
+    }
+
+    public static void setAlwaysShowMonsters(boolean v) {
+        config.alwaysShowMonsters = v;
+        config.save();
+        bumpCatalog();
+    }
+
     public static void setFetchPrices(boolean v) {
         config.fetchPrices = v;
         config.save();
         if (v) MarketPriceService.forceRefresh();
         bumpCatalog();
     }
-    public static void setTooltipPrices(boolean v) { config.tooltipPrices = v; config.save(); }
-    public static void setCompactTooltipPrices(boolean v) { config.compactTooltipPrices = v; config.save(); }
-    public static void onResourcesReloaded() { needsReconvert = true; }
+
+    public static void setTooltipPrices(boolean v) {
+        config.tooltipPrices = v;
+        config.save();
+    }
+
+    public static void setCompactTooltipPrices(boolean v) {
+        config.compactTooltipPrices = v;
+        config.save();
+    }
+
+    public static void onResourcesReloaded() {
+        needsReconvert = true;
+    }
 
     public static void reloadConfig() {
         config = ItemListConfig.load();
@@ -190,26 +338,30 @@ public final class ItemListFeature {
     }
 
     private static void syncFavourites() {
-        favouriteSet = (config == null || config.favourites == null || config.favourites.isEmpty())
-            ? Set.of() : Set.copyOf(config.favourites);
+        favouriteSet =
+                (config == null || config.favourites == null || config.favourites.isEmpty())
+                        ? Set.of()
+                        : Set.copyOf(config.favourites);
     }
 
     private static boolean betterInputNeedsCatalog() {
         return dev.sanctuaryorbs.OrbHudClient.config != null
-            && dev.sanctuaryorbs.OrbHudClient.config.betterInput != null
-            && dev.sanctuaryorbs.OrbHudClient.config.betterInput.enabled;
+                && dev.sanctuaryorbs.OrbHudClient.config.betterInput != null
+                && dev.sanctuaryorbs.OrbHudClient.config.betterInput.enabled;
     }
 
     public static void tick() {
         if (!initialized) return;
         var mc = Minecraft.getInstance();
-        if ((config.fetchPrices && (config.enabled || config.tooltipPrices)) || betterInputNeedsCatalog()
+        if ((config.fetchPrices && (config.enabled || config.tooltipPrices))
+                || betterInputNeedsCatalog()
                 || dev.sanctuaryorbs.shards.ShardFusionService.needsMarketSync()) {
             MarketPriceService.tick(true);
             long pr = MarketPriceService.revision();
             if (pr != lastPriceRevision) {
                 lastPriceRevision = pr;
-                if (NeuCatalogFilter.SortMode.parse(config.sortMode) == NeuCatalogFilter.SortMode.VALUE) {
+                if (NeuCatalogFilter.SortMode.parse(config.sortMode)
+                        == NeuCatalogFilter.SortMode.VALUE) {
                     bumpCatalog();
                 }
             }
@@ -224,7 +376,10 @@ public final class ItemListFeature {
                 MarketPriceService.setBazaarAliases(pending.data.shardBazaarByNeuId);
                 status = "converting";
                 error = "";
-                LOG.info("Item List loaded {} source items and {} recipes", pending.data.items.size(), pending.data.recipes.size());
+                LOG.info(
+                        "Item List loaded {} source items and {} recipes",
+                        pending.data.items.size(),
+                        pending.data.recipes.size());
             } catch (CompletionException e) {
                 error = e.getCause() == null ? e.toString() : e.getCause().getMessage();
                 status = "failed";
@@ -249,7 +404,10 @@ public final class ItemListFeature {
                     pending = null;
                     status = "ready";
                     bumpCatalog();
-                    LOG.info("Item List ready: {} items converted in {} ms", stacks.size(), result.millis());
+                    LOG.info(
+                            "Item List ready: {} items converted in {} ms",
+                            stacks.size(),
+                            result.millis());
                 }
             } catch (CompletionException e) {
                 status = "failed";
@@ -262,7 +420,9 @@ public final class ItemListFeature {
         }
 
         if (converting == null) {
-            if (pending == null && data != null && (registryOwner != mc.level.registryAccess() || needsReconvert)) {
+            if (pending == null
+                    && data != null
+                    && (registryOwner != mc.level.registryAccess() || needsReconvert)) {
                 needsReconvert = false;
                 pending = new LoadedRepo(data, searchIndex, repoSource);
             }
@@ -274,15 +434,30 @@ public final class ItemListFeature {
                 boolean useOfficial = config.officialTextures;
                 conversionProgress.set(0);
                 status = "converting";
-                converting = CompletableFuture.supplyAsync(() -> {
-                    long start = System.nanoTime();
-                    var items = new ConcurrentHashMap<String, ItemStack>(source.data.items.size() * 2);
-                    source.data.items.values().parallelStream().forEach(item -> {
-                        items.put(item.id(), NeuItemBuilder.build(item, source.data, ops, modelSnapshot, useOfficial));
-                        conversionProgress.incrementAndGet();
-                    });
-                    return new Converted(registry, source, Collections.unmodifiableMap(items), (System.nanoTime() - start) / 1_000_000);
-                });
+                converting =
+                        CompletableFuture.supplyAsync(() -> {
+                            long start = System.nanoTime();
+                            var items =
+                                    new ConcurrentHashMap<String, ItemStack>(
+                                            source.data.items.size() * 2);
+                            source.data.items.values().parallelStream()
+                                    .forEach(item -> {
+                                        items.put(
+                                                item.id(),
+                                                NeuItemBuilder.build(
+                                                        item,
+                                                        source.data,
+                                                        ops,
+                                                        modelSnapshot,
+                                                        useOfficial));
+                                        conversionProgress.incrementAndGet();
+                                    });
+                            return new Converted(
+                                    registry,
+                                    source,
+                                    Collections.unmodifiableMap(items),
+                                    (System.nanoTime() - start) / 1_000_000);
+                        });
             }
         }
     }
@@ -297,70 +472,106 @@ public final class ItemListFeature {
         attempted = true;
         status = "loading";
         error = "";
-        loading = CompletableFuture.supplyAsync(() -> {
-            try {
-                // 1. Prefer SkyHanni's auto-updated local NEU repository (<gameDir>/skyhanni/neurepo), read-only.
-                Path skyhanniRepo = FabricLoader.getInstance().getGameDir().resolve("skyhanni/neurepo");
-                if (Files.isDirectory(skyhanniRepo.resolve("items"))) {
+        loading =
+                CompletableFuture.supplyAsync(() -> {
                     try {
-                        var loaded = NeuData.readDirectory(skyhanniRepo);
-                        LOG.info("Item List loaded {} items directly from SkyHanni neurepo", loaded.items.size());
-                        return new LoadedRepo(loaded, NeuSearchIndex.build(loaded), "SkyHanni");
-                    } catch (IOException e) {
-                        LOG.warn("SkyHanni neurepo unavailable; trying fallback sources", e);
-                    }
-                }
-                // 2. Reuse Skyblocker's local NEU repository (<configDir>/skyblocker/item-repo) if present.
-                Path skyblockerRepo = FabricLoader.getInstance().getConfigDir().resolve("skyblocker/item-repo");
-                if (Files.isDirectory(skyblockerRepo.resolve("items"))) {
-                    try {
-                        var loaded = NeuData.readDirectory(skyblockerRepo);
-                        LOG.info("Item List loaded {} items directly from Skyblocker item-repo", loaded.items.size());
-                        return new LoadedRepo(loaded, NeuSearchIndex.build(loaded), "Skyblocker");
-                    } catch (IOException e) {
-                        LOG.warn("Local Skyblocker NEU data unavailable; trying LUS cache / download", e);
-                    }
-                }
-                // 3. Fallback to LUS cached zip or fresh GitHub download.
-                Path path = cache();
-                NeuData loaded;
-                if (!refresh && Files.isRegularFile(path)) {
-                    loaded = NeuData.readZip(path);
-                    return new LoadedRepo(loaded, NeuSearchIndex.build(loaded), "LUS Cache");
-                }
-                Files.createDirectories(path.getParent());
-                Path temporary = Files.createTempFile(path.getParent(), "download-", ".zip");
-                try {
-                    var request = HttpRequest.newBuilder(URI.create("https://codeload.github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/zip/refs/heads/master"))
-                        .timeout(Duration.ofMinutes(3))
-                        .header("User-Agent", ItemListHttp.userAgent())
-                        .build();
-                    var response = ItemListHttp.client().send(request, HttpResponse.BodyHandlers.ofInputStream());
-                    try (var input = response.body(); var output = Files.newOutputStream(temporary)) {
-                        if (response.statusCode() != 200) throw new IOException("Repository HTTP " + response.statusCode());
-                        byte[] buffer = new byte[65536];
-                        long totalBytes = 0;
-                        int read;
-                        while ((read = input.read(buffer)) >= 0) {
-                            totalBytes += read;
-                            if (totalBytes > 512L * 1024 * 1024) throw new IOException("Repository download exceeds 512 MiB");
-                            output.write(buffer, 0, read);
+                        // 1. Prefer SkyHanni's auto-updated local NEU repository
+                        // (<gameDir>/skyhanni/neurepo), read-only.
+                        Path skyhanniRepo =
+                                FabricLoader.getInstance().getGameDir().resolve("skyhanni/neurepo");
+                        if (Files.isDirectory(skyhanniRepo.resolve("items"))) {
+                            try {
+                                var loaded = NeuData.readDirectory(skyhanniRepo);
+                                LOG.info(
+                                        "Item List loaded {} items directly from SkyHanni neurepo",
+                                        loaded.items.size());
+                                return new LoadedRepo(
+                                        loaded, NeuSearchIndex.build(loaded), "SkyHanni");
+                            } catch (IOException e) {
+                                LOG.warn(
+                                        "SkyHanni neurepo unavailable; trying fallback sources", e);
+                            }
                         }
+                        // 2. Reuse Skyblocker's local NEU repository
+                        // (<configDir>/skyblocker/item-repo) if present.
+                        Path skyblockerRepo =
+                                FabricLoader.getInstance()
+                                        .getConfigDir()
+                                        .resolve("skyblocker/item-repo");
+                        if (Files.isDirectory(skyblockerRepo.resolve("items"))) {
+                            try {
+                                var loaded = NeuData.readDirectory(skyblockerRepo);
+                                LOG.info(
+                                        "Item List loaded {} items directly from Skyblocker"
+                                            + " item-repo",
+                                        loaded.items.size());
+                                return new LoadedRepo(
+                                        loaded, NeuSearchIndex.build(loaded), "Skyblocker");
+                            } catch (IOException e) {
+                                LOG.warn(
+                                        "Local Skyblocker NEU data unavailable; trying LUS cache /"
+                                            + " download",
+                                        e);
+                            }
+                        }
+                        // 3. Fallback to LUS cached zip or fresh GitHub download.
+                        Path path = cache();
+                        NeuData loaded;
+                        if (!refresh && Files.isRegularFile(path)) {
+                            loaded = NeuData.readZip(path);
+                            return new LoadedRepo(
+                                    loaded, NeuSearchIndex.build(loaded), "LUS Cache");
+                        }
+                        Files.createDirectories(path.getParent());
+                        Path temporary =
+                                Files.createTempFile(path.getParent(), "download-", ".zip");
+                        try {
+                            var request =
+                                    HttpRequest.newBuilder(
+                                                    URI.create(
+                                                            "https://codeload.github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/zip/refs/heads/master"))
+                                            .timeout(Duration.ofMinutes(3))
+                                            .header("User-Agent", ItemListHttp.userAgent())
+                                            .build();
+                            var response =
+                                    ItemListHttp.client()
+                                            .send(
+                                                    request,
+                                                    HttpResponse.BodyHandlers.ofInputStream());
+                            try (var input = response.body();
+                                    var output = Files.newOutputStream(temporary)) {
+                                if (response.statusCode() != 200)
+                                    throw new IOException(
+                                            "Repository HTTP " + response.statusCode());
+                                byte[] buffer = new byte[65536];
+                                long totalBytes = 0;
+                                int read;
+                                while ((read = input.read(buffer)) >= 0) {
+                                    totalBytes += read;
+                                    if (totalBytes > 512L * 1024 * 1024)
+                                        throw new IOException(
+                                                "Repository download exceeds 512 MiB");
+                                    output.write(buffer, 0, read);
+                                }
+                            }
+                            loaded = NeuData.readZip(temporary);
+                            try {
+                                Files.move(
+                                        temporary,
+                                        path,
+                                        StandardCopyOption.REPLACE_EXISTING,
+                                        StandardCopyOption.ATOMIC_MOVE);
+                            } catch (AtomicMoveNotSupportedException e) {
+                                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+                            }
+                        } finally {
+                            Files.deleteIfExists(temporary);
+                        }
+                        return new LoadedRepo(loaded, NeuSearchIndex.build(loaded), "LUS Cache");
+                    } catch (Exception e) {
+                        throw new CompletionException(e);
                     }
-                    loaded = NeuData.readZip(temporary);
-                    try {
-                        Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                    } catch (AtomicMoveNotSupportedException e) {
-                        Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-                    }
-                } finally {
-                    Files.deleteIfExists(temporary);
-                }
-                return new LoadedRepo(loaded, NeuSearchIndex.build(loaded), "LUS Cache");
-            } catch (Exception e) {
-                throw new CompletionException(e);
-            }
-        });
+                });
     }
 
     public static ItemStack stackFor(String neuId) {
@@ -380,8 +591,15 @@ public final class ItemListFeature {
 
     private static ItemStack coinStack(double amount) {
         var coins = new ItemStack(Items.GOLD_NUGGET);
-        coins.set(DataComponents.CUSTOM_NAME, Component.literal("SkyBlock Coins").withColor(0xffaa00));
-        coins.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(MarketPrices.formatCoins(amount)).withColor(0xffffcc55))));
+        coins.set(
+                DataComponents.CUSTOM_NAME,
+                Component.literal("SkyBlock Coins").withColor(0xffaa00));
+        coins.set(
+                DataComponents.LORE,
+                new ItemLore(
+                        List.of(
+                                Component.literal(MarketPrices.formatCoins(amount))
+                                        .withColor(0xffffcc55))));
         return coins;
     }
 
@@ -404,7 +622,8 @@ public final class ItemListFeature {
         if (item != null && "viewpotion".equalsIgnoreCase(item.clickCommand())) {
             var mc = Minecraft.getInstance();
             if (mc.getConnection() != null && onSkyblock()) {
-                String potionName = neuId.split(";")[0].replace("POTION_", "").toLowerCase(Locale.ROOT);
+                String potionName =
+                        neuId.split(";")[0].replace("POTION_", "").toLowerCase(Locale.ROOT);
                 mc.getConnection().sendCommand("viewpotion " + potionName);
                 return true;
             }
@@ -444,7 +663,8 @@ public final class ItemListFeature {
 
     private static boolean openRecipeView(String neuId, boolean usages, boolean fusion) {
         if (neuId == null || neuId.isBlank() || data == null) return false;
-        var list = (usages ? data.usagesByInput : data.recipesByOutput).getOrDefault(neuId, List.of());
+        var list =
+                (usages ? data.usagesByInput : data.recipesByOutput).getOrDefault(neuId, List.of());
         if (list.isEmpty() && !fusion) return false;
         if (fusion) ItemInfoPane.close();
         var mc = Minecraft.getInstance();
@@ -459,8 +679,13 @@ public final class ItemListFeature {
         return true;
     }
 
-    public static boolean canNavigateBack() { return recipeHistory.canGoBack(); }
-    public static boolean canNavigateForward() { return recipeHistory.canGoForward(); }
+    public static boolean canNavigateBack() {
+        return recipeHistory.canGoBack();
+    }
+
+    public static boolean canNavigateForward() {
+        return recipeHistory.canGoForward();
+    }
 
     public static boolean navigateBack() {
         var prev = recipeHistory.back();
@@ -491,8 +716,12 @@ public final class ItemListFeature {
         String id = (neuId != null && !neuId.isEmpty()) ? neuId : ItemIdentity.neuId(stack);
         if (id.isEmpty()) return;
         var item = data != null ? data.items.get(id) : null;
-        String displayName = item != null ? item.cleanName()
-            : (stack != null && !stack.isEmpty() ? NeuData.stripFormatting(stack.getHoverName().getString()) : id);
+        String displayName =
+                item != null
+                        ? item.cleanName()
+                        : (stack != null && !stack.isEmpty()
+                                ? NeuData.stripFormatting(stack.getHoverName().getString())
+                                : id);
         String cleanName = displayName.replaceFirst("^\\[Lvl?\\s*[^\\]]+]\\s*", "").trim();
         if (cleanName.endsWith("Enchanted Book") && item != null && !item.lore().isEmpty()) {
             String firstLore = NeuData.stripFormatting(item.lore().getFirst()).trim();
@@ -524,11 +753,17 @@ public final class ItemListFeature {
         // Avoid double-appending if tooltip already has our NEU price lines
         for (var c : tooltip) {
             String s = c.getString();
-            if (s.startsWith("Bazaar Buy:") || s.startsWith("BZ: ") || s.startsWith("BZ Insta: ")
-                || s.startsWith("Lowest BIN") || s.startsWith("AVG Lowest BIN")
-                || s.startsWith("AH Price") || s.startsWith("Raw Craft Cost:")
-                || s.startsWith("Modifiers:") || s.startsWith("词条总价:")
-                || s.startsWith("Total Value:") || s.startsWith("装备总价:")) {
+            if (s.startsWith("Bazaar Buy:")
+                    || s.startsWith("BZ: ")
+                    || s.startsWith("BZ Insta: ")
+                    || s.startsWith("Lowest BIN")
+                    || s.startsWith("AVG Lowest BIN")
+                    || s.startsWith("AH Price")
+                    || s.startsWith("Raw Craft Cost:")
+                    || s.startsWith("Modifiers:")
+                    || s.startsWith("词条总价:")
+                    || s.startsWith("Total Value:")
+                    || s.startsWith("装备总价:")) {
                 return;
             }
         }
@@ -538,9 +773,13 @@ public final class ItemListFeature {
         boolean shiftHeld = mc != null && mc.hasShiftDown();
         boolean gear = GearModifierValuation.isGear(stack, cleanLore, id, data);
         if (gear) {
-            var lines = prices.formatTooltipLines(id, data, 1, false, false, config.compactTooltipPrices);
+            var lines =
+                    prices.formatTooltipLines(
+                            id, data, 1, false, false, config.compactTooltipPrices);
             var modResult = GearModifierValuation.evaluate(stack, id, data, prices);
-            var modLines = GearModifierValuation.formatLines(modResult, shiftHeld, isZh(), config.compactTooltipPrices);
+            var modLines =
+                    GearModifierValuation.formatLines(
+                            modResult, shiftHeld, isZh(), config.compactTooltipPrices);
             if (!lines.isEmpty()) {
                 for (String line : lines) {
                     tooltip.add(line.isEmpty() ? Component.empty() : NeuItemBuilder.legacy(line));
@@ -553,12 +792,16 @@ public final class ItemListFeature {
             }
             return;
         }
-        boolean enchantedBook = stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)
-            || (!cleanLore.isEmpty() && cleanLore.getFirst().trim().equalsIgnoreCase("Enchanted Book"));
+        boolean enchantedBook =
+                stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)
+                        || (!cleanLore.isEmpty()
+                                && cleanLore.getFirst().trim().equalsIgnoreCase("Enchanted Book"));
         int maxStack = enchantedBook ? 1 : stack.getOrDefault(DataComponents.MAX_STACK_SIZE, 64);
         int effectiveCount = enchantedBook ? 1 : stack.getCount();
         int shiftMult = MarketPrices.detectStoredMultiplier(cleanLore, effectiveCount, maxStack);
-        var lines = prices.formatTooltipLines(id, data, shiftMult, shiftHeld, false, config.compactTooltipPrices);
+        var lines =
+                prices.formatTooltipLines(
+                        id, data, shiftMult, shiftHeld, false, config.compactTooltipPrices);
         for (String line : lines) {
             tooltip.add(line.isEmpty() ? Component.empty() : NeuItemBuilder.legacy(line));
         }
@@ -593,9 +836,14 @@ public final class ItemListFeature {
 
     private static String wikiSearchFallback(String neuId, String displayName) {
         if (neuId == null || neuId.isEmpty() || displayName == null) return "";
-        String clean = NeuData.stripFormatting(displayName).replaceFirst("^\\[Lvl?\\s*[^\\]]+]\\s*", "").trim();
+        String clean =
+                NeuData.stripFormatting(displayName)
+                        .replaceFirst("^\\[Lvl?\\s*[^\\]]+]\\s*", "")
+                        .trim();
         if (clean.isEmpty()) return "";
-        String url = "https://hypixelskyblock.minecraft.wiki/w/Special:Search?search=" + URLEncoder.encode(clean, StandardCharsets.UTF_8);
+        String url =
+                "https://hypixelskyblock.minecraft.wiki/w/Special:Search?search="
+                        + URLEncoder.encode(clean, StandardCharsets.UTF_8);
         return validWiki(url) ? url : "";
     }
 
@@ -609,27 +857,41 @@ public final class ItemListFeature {
         String url = wiki(item);
         if (url.isEmpty()) {
             if (mc != null && mc.player != null) {
-                mc.player.sendSystemMessage(Component.literal("[LUS] ").append(label("未找到该物品对应的 Wiki 页面", "No Wiki page found for this item")));
+                mc.player.sendSystemMessage(
+                        Component.literal("[LUS] ")
+                                .append(
+                                        label(
+                                                "未找到该物品对应的 Wiki 页面",
+                                                "No Wiki page found for this item")));
             }
             return false;
         }
-        if (mc != null) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        CompletableFuture.runAsync(() -> com.mojang.blaze3d.Blaze3D.openUri(URI.create(url))).exceptionally(err -> {
-            LOG.warn("Could not open Wiki link: {}", url, err);
-            if (mc != null) mc.execute(() -> {
-                if (mc.player != null) {
-                    mc.player.sendSystemMessage(Component.literal("[LUS] ").append(label("无法打开浏览器链接", "Could not open browser link")));
-                }
-            });
-            return null;
-        });
+        if (mc != null)
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        CompletableFuture.runAsync(() -> com.mojang.blaze3d.Blaze3D.openUri(URI.create(url)))
+                .exceptionally(err -> {
+                    LOG.warn("Could not open Wiki link: {}", url, err);
+                    if (mc != null)
+                        mc.execute(() -> {
+                            if (mc.player != null) {
+                                mc.player.sendSystemMessage(
+                                        Component.literal("[LUS] ")
+                                                .append(
+                                                        label(
+                                                                "无法打开浏览器链接",
+                                                                "Could not open browser link")));
+                            }
+                        });
+                    return null;
+                });
         return true;
     }
 
     public static boolean validWiki(String url) {
         try {
             var uri = URI.create(url);
-            return "https".equals(uri.getScheme()) && "hypixelskyblock.minecraft.wiki".equals(uri.getHost());
+            return "https".equals(uri.getScheme())
+                    && "hypixelskyblock.minecraft.wiki".equals(uri.getHost());
         } catch (RuntimeException e) {
             return false;
         }
@@ -637,13 +899,17 @@ public final class ItemListFeature {
 
     public static void installFixture(NeuData fixture, Map<String, ItemStack> items) {
         data = fixture;
-        MarketPriceService.setBazaarAliases(fixture == null ? Map.of() : fixture.shardBazaarByNeuId);
+        MarketPriceService.setBazaarAliases(
+                fixture == null ? Map.of() : fixture.shardBazaarByNeuId);
         searchIndex = NeuSearchIndex.build(fixture);
         stacks = Map.copyOf(items);
         attempted = true;
         config.enabled = true;
         syncFavourites();
-        registryOwner = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.registryAccess();
+        registryOwner =
+                Minecraft.getInstance().level == null
+                        ? null
+                        : Minecraft.getInstance().level.registryAccess();
         bumpCatalog();
     }
 }

@@ -4,7 +4,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemListSearchStateTest {
-    @Test void defaultsOnAndHighlightsNonBlankQueries() {
+    @Test
+    void defaultsOnAndHighlightsNonBlankQueries() {
         var state = new ItemListSearchState();
         assertTrue(state.isEnabled());
         assertTrue(state.isEffectivelyOn("", false, 1_000L));
@@ -20,7 +21,8 @@ class ItemListSearchStateTest {
         assertTrue(state.isEffectivelyOn("", false, 1_000_000L));
     }
 
-    @Test void autoTurnOffOnlyPausesStaleNonBlankQueriesAndResumesOnInputOrToggle() {
+    @Test
+    void autoTurnOffOnlyPausesStaleNonBlankQueriesAndResumesOnInputOrToggle() {
         var state = new ItemListSearchState();
         assertTrue(state.isEffectivelyOn("", true, 500_000L));
         assertFalse(state.isHighlightActive("", true, 500_000L));
@@ -44,7 +46,8 @@ class ItemListSearchStateTest {
         assertTrue(state.isHighlightActive("bow", true, 470_000L));
     }
 
-    @Test void manualToggleOffSuppressesUntilReenabledOrActivated() {
+    @Test
+    void manualToggleOffSuppressesUntilReenabledOrActivated() {
         var state = new ItemListSearchState();
         assertFalse(state.toggle("sword", false, 1_000L));
         assertFalse(state.isEnabled());

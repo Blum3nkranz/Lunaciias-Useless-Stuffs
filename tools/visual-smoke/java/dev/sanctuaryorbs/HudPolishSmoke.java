@@ -7,6 +7,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
+import dev.sanctuaryorbs.hud.HudComponent;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.hud.InventoryHudRenderer;
+import dev.sanctuaryorbs.hud.OrbRenderer;
+import dev.sanctuaryorbs.ui.GuiItemOpacity;
+import dev.sanctuaryorbs.ui.UiOpacity;
 
 /** Tests actual native model compositing, including alpha after extraction scopes have ended. */
 final class HudPolishSmoke {

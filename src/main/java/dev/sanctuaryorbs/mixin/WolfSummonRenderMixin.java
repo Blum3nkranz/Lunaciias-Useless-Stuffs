@@ -4,8 +4,8 @@
 package dev.sanctuaryorbs.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.sanctuaryorbs.WolfEntityStateDuck;
-import dev.sanctuaryorbs.WolfSlayerHelper;
+import dev.sanctuaryorbs.slayer.WolfEntityStateDuck;
+import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -21,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class WolfSummonRenderMixin {
     @Inject(method = "extractEntity", at = @At("RETURN"), require = 0)
-    private <E extends Entity> void lus$rememberEntity(E entity, float partialTick,
-                                                       CallbackInfoReturnable<EntityRenderState> cir) {
+    private <E extends Entity> void lus$rememberEntity(
+            E entity, float partialTick, CallbackInfoReturnable<EntityRenderState> cir) {
         EntityRenderState state = cir.getReturnValue();
         if (state instanceof WolfEntityStateDuck duck) {
             duck.lus$setSourceEntity(entity);
@@ -36,11 +36,15 @@ public abstract class WolfSummonRenderMixin {
     }
 
     @Inject(method = "submit", at = @At("HEAD"), cancellable = true, require = 0)
-    private <S extends EntityRenderState> void lus$hideWolfSummon(S state, CameraRenderState camera,
-                                                                  double x, double y, double z,
-                                                                  PoseStack poseStack,
-                                                                  SubmitNodeCollector collector,
-                                                                  CallbackInfo ci) {
+    private <S extends EntityRenderState> void lus$hideWolfSummon(
+            S state,
+            CameraRenderState camera,
+            double x,
+            double y,
+            double z,
+            PoseStack poseStack,
+            SubmitNodeCollector collector,
+            CallbackInfo ci) {
         if (!(state instanceof WolfEntityStateDuck duck)) return;
         Entity entity = duck.lus$sourceEntity();
         if (entity != null && WolfSlayerHelper.shouldHide(entity)) {

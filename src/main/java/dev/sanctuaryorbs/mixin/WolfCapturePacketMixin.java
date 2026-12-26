@@ -1,8 +1,8 @@
 package dev.sanctuaryorbs.mixin;
 
-import dev.sanctuaryorbs.HoppityEggs;
-import dev.sanctuaryorbs.WolfSlayerCapture;
-import dev.sanctuaryorbs.WolfSlayerHelper;
+import dev.sanctuaryorbs.adventure.HoppityEggs;
+import dev.sanctuaryorbs.slayer.WolfSlayerCapture;
+import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,11 +32,23 @@ public abstract class WolfCapturePacketMixin {
             HoppityEggs.onCritParticle(packet.x(), packet.y(), packet.z(), packet.count());
         }
         if (!WolfSlayerCapture.active()) return;
-        String type = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().getType()));
-        float speed = Math.max(Math.abs(packet.xMaxSpeed()),
-                Math.max(Math.abs(packet.yMaxSpeed()), Math.abs(packet.zMaxSpeed())));
-        WolfSlayerCapture.onParticle(type, packet.x(), packet.y(), packet.z(),
-                packet.count(), packet.xDist(), packet.yDist(), packet.zDist(), speed, packet.particle());
+        String type =
+                String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(packet.particle().getType()));
+        float speed =
+                Math.max(
+                        Math.abs(packet.xMaxSpeed()),
+                        Math.max(Math.abs(packet.yMaxSpeed()), Math.abs(packet.zMaxSpeed())));
+        WolfSlayerCapture.onParticle(
+                type,
+                packet.x(),
+                packet.y(),
+                packet.z(),
+                packet.count(),
+                packet.xDist(),
+                packet.yDist(),
+                packet.zDist(),
+                speed,
+                packet.particle());
     }
 
     @Inject(method = "handleSoundEvent", at = @At("TAIL"), require = 0)
@@ -64,7 +76,8 @@ public abstract class WolfCapturePacketMixin {
     }
 
     @Inject(method = "handleEntityPositionSync", at = @At("HEAD"), require = 0)
-    private void lus$captureWolfPosSync(ClientboundEntityPositionSyncPacket packet, CallbackInfo ci) {
+    private void lus$captureWolfPosSync(
+            ClientboundEntityPositionSyncPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;
         Vec3 pos = packet.position().endPosition();
         if (WolfSlayerHelper.isActive()) {

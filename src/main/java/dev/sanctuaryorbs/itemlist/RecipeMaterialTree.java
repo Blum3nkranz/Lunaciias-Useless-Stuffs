@@ -3,31 +3,29 @@ package dev.sanctuaryorbs.itemlist;
 import java.util.*;
 
 /**
- * Pure recursive crafting/shopping material tree planner combining NEU recipes,
- * live MarketPrices, and owned inventory + storage counts. Zero Minecraft client dependencies.
+ * Pure recursive crafting/shopping material tree planner combining NEU recipes, live MarketPrices,
+ * and owned inventory + storage counts. Zero Minecraft client dependencies.
  */
 public final class RecipeMaterialTree {
     private static final int MAX_DEPTH = 6;
 
     public record MaterialRow(
-        String neuId,
-        double required,
-        int owned,
-        int missing,
-        double unitPrice,
-        double missingCost,
-        boolean bazaar
-    ) {}
+            String neuId,
+            double required,
+            int owned,
+            int missing,
+            double unitPrice,
+            double missingCost,
+            boolean bazaar) {}
 
     public record Plan(
-        List<MaterialRow> rows,
-        double totalCost,
-        double totalMissingCost,
-        double directCoins,
-        double outputMarketValue,
-        double profit,
-        double marginPct
-    ) {
+            List<MaterialRow> rows,
+            double totalCost,
+            double totalMissingCost,
+            double directCoins,
+            double outputMarketValue,
+            double profit,
+            double marginPct) {
         public static final Plan EMPTY = new Plan(List.of(), 0.0, 0.0, 0.0, -1.0, 0.0, 0.0);
 
         public boolean isSatisfied() {
@@ -46,8 +44,12 @@ public final class RecipeMaterialTree {
         };
     }
 
-    public static Plan build(NeuData.Recipe recipe, NeuData data, MarketPrices prices,
-                             Map<String, Integer> ownedCounts, boolean expandRaw) {
+    public static Plan build(
+            NeuData.Recipe recipe,
+            NeuData data,
+            MarketPrices prices,
+            Map<String, Integer> ownedCounts,
+            boolean expandRaw) {
         if (!supportsMaterials(recipe)) return Plan.EMPTY;
 
         Map<String, Integer> pool = new HashMap<>();
@@ -70,7 +72,17 @@ public final class RecipeMaterialTree {
             mergedInputs.merge(ing.id(), ing.amount(), Double::sum);
         }
         for (var entry : mergedInputs.entrySet()) {
-            accumulate(entry.getKey(), entry.getValue(), data, pool, leafRequired, leafOwnedConsumed, coins, visiting, expandRaw, 0);
+            accumulate(
+                    entry.getKey(),
+                    entry.getValue(),
+                    data,
+                    pool,
+                    leafRequired,
+                    leafOwnedConsumed,
+                    coins,
+                    visiting,
+                    expandRaw,
+                    0);
         }
 
         List<MaterialRow> rows = new ArrayList<>(leafRequired.size());
@@ -81,10 +93,14 @@ public final class RecipeMaterialTree {
         for (var e : leafRequired.entrySet()) {
             String id = e.getKey();
             double req = e.getValue();
-            int reqCeil = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, (long) Math.ceil(req - 1e-9)));
-            int owned = expandRaw
-                ? leafOwnedConsumed.getOrDefault(id, 0)
-                : (ownedCounts == null ? 0 : Math.max(0, ownedCounts.getOrDefault(id, 0)));
+            int reqCeil =
+                    (int) Math.min(Integer.MAX_VALUE, Math.max(1L, (long) Math.ceil(req - 1e-9)));
+            int owned =
+                    expandRaw
+                            ? leafOwnedConsumed.getOrDefault(id, 0)
+                            : (ownedCounts == null
+                                    ? 0
+                                    : Math.max(0, ownedCounts.getOrDefault(id, 0)));
             int missing = Math.max(0, reqCeil - owned);
             double unitPrice = hasPrices ? Math.max(0.0, prices.value(id)) : 0.0;
             if (!Double.isFinite(unitPrice)) unitPrice = 0.0;
@@ -108,30 +124,36 @@ public final class RecipeMaterialTree {
 
         double totalCost = totalLeafCost + coins[0];
         double outCount = recipe.output().amount() > 0 ? recipe.output().amount() : 1.0;
-        double unitMarket = hasPrices && !recipe.output().id().isEmpty() ? prices.value(recipe.output().id()) : -1.0;
-        double marketVal = unitMarket > 0.0 && Double.isFinite(unitMarket) ? unitMarket * outCount : -1.0;
+        double unitMarket =
+                hasPrices && !recipe.output().id().isEmpty()
+                        ? prices.value(recipe.output().id())
+                        : -1.0;
+        double marketVal =
+                unitMarket > 0.0 && Double.isFinite(unitMarket) ? unitMarket * outCount : -1.0;
         double profit = (marketVal > 0.0 && totalCost > 0.0) ? (marketVal - totalCost) : 0.0;
         double margin = (marketVal > 0.0 && totalCost > 0.0) ? (profit / totalCost) * 100.0 : 0.0;
 
         return new Plan(
-            Collections.unmodifiableList(rows),
-            totalCost,
-            totalMissingCost,
-            coins[0],
-            marketVal,
-            profit,
-            margin
-        );
+                Collections.unmodifiableList(rows),
+                totalCost,
+                totalMissingCost,
+                coins[0],
+                marketVal,
+                profit,
+                margin);
     }
 
-    private static void accumulate(String id, double amount, NeuData data,
-                                   Map<String, Integer> pool,
-                                   Map<String, Double> leafRequired,
-                                   Map<String, Integer> leafOwnedConsumed,
-                                   double[] coins,
-                                   Set<String> visiting,
-                                   boolean expandRaw,
-                                   int depth) {
+    private static void accumulate(
+            String id,
+            double amount,
+            NeuData data,
+            Map<String, Integer> pool,
+            Map<String, Double> leafRequired,
+            Map<String, Integer> leafOwnedConsumed,
+            double[] coins,
+            Set<String> visiting,
+            boolean expandRaw,
+            int depth) {
         if ("SKYBLOCK_COIN".equals(id)) {
             coins[0] += amount;
             return;
@@ -141,7 +163,8 @@ public final class RecipeMaterialTree {
             return;
         }
 
-        int needInt = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, (long) Math.ceil(amount - 1e-9)));
+        int needInt =
+                (int) Math.min(Integer.MAX_VALUE, Math.max(1L, (long) Math.ceil(amount - 1e-9)));
         int available = pool.getOrDefault(id, 0);
         int used = Math.min(available, needInt);
         if (used > 0) {
@@ -161,7 +184,17 @@ public final class RecipeMaterialTree {
                     childMerged.merge(child.id(), child.amount() * batches, Double::sum);
                 }
                 for (var child : childMerged.entrySet()) {
-                    accumulate(child.getKey(), child.getValue(), data, pool, leafRequired, leafOwnedConsumed, coins, visiting, true, depth + 1);
+                    accumulate(
+                            child.getKey(),
+                            child.getValue(),
+                            data,
+                            pool,
+                            leafRequired,
+                            leafOwnedConsumed,
+                            coins,
+                            visiting,
+                            true,
+                            depth + 1);
                 }
                 visiting.remove(id);
                 return;
@@ -182,7 +215,8 @@ public final class RecipeMaterialTree {
         if (list == null || list.isEmpty()) return null;
         for (var r : list) {
             if ((r.kind() == NeuData.Kind.CRAFTING || r.kind() == NeuData.Kind.FORGE)
-                && !r.hasVariableCost() && !r.inputs().isEmpty()) {
+                    && !r.hasVariableCost()
+                    && !r.inputs().isEmpty()) {
                 return r;
             }
         }

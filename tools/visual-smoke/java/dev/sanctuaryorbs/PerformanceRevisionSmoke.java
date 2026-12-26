@@ -10,6 +10,18 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemLore;
+import dev.sanctuaryorbs.core.LocalWrites;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.esp.CustomEsp;
+import dev.sanctuaryorbs.esp.EspConfig;
+import dev.sanctuaryorbs.hud.EquipmentPetCache;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.hud.NotificationHud;
+import dev.sanctuaryorbs.storage.InventorySearch;
+import dev.sanctuaryorbs.ui.FontSizing;
+import dev.sanctuaryorbs.ui.MotionBlur;
+import dev.sanctuaryorbs.ui.NvgUi;
+import dev.sanctuaryorbs.ui.UiTheme;
 
 /** Native cache invalidation/retention checks; no remote server or normal-client cache access. */
 final class PerformanceRevisionSmoke {
@@ -80,16 +92,16 @@ final class PerformanceRevisionSmoke {
             for(int i=0;i<54;i++)menu.getSlot(i).set(new ItemStack(Items.STAINED_GLASS_PANE.black()));
             for(int slot:new int[]{10,19,28,37})menu.getSlot(slot).set(new ItemStack(Items.EMERALD));
             s.mc.player.containerMenu=menu;s.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Stats & Equipment")));
-            for(int i=0;i<5;i++)EquipmentPetCache.tick(s.mc);long menus=EquipmentPetCache.menuParses;
+            for(int i=0;i<5;i++)EquipmentPetCache.tick();long menus=EquipmentPetCache.menuParses;
             s.check(EquipmentPetCache.equipment(0).is(Items.EMERALD),"native tick observes equipment menu");
-            for(int i=0;i<100;i++)EquipmentPetCache.tick(s.mc);
+            for(int i=0;i<100;i++)EquipmentPetCache.tick();
             s.check(menus==EquipmentPetCache.menuParses,"unchanged menu avoids equipment and pet reparsing");
-            menu.getSlot(10).set(new ItemStack(Items.DIAMOND));for(int i=0;i<5;i++)EquipmentPetCache.tick(s.mc);
+            menu.getSlot(10).set(new ItemStack(Items.DIAMOND));for(int i=0;i<5;i++)EquipmentPetCache.tick();
             s.check(EquipmentPetCache.equipment(0).is(Items.DIAMOND)&&EquipmentPetCache.menuParses==menus+1,"changed equipment slot updates retained cache");
             s.mc.gui.setScreen(null);s.mc.player.containerMenu=s.mc.player.inventoryMenu;
             EquipmentPetCache.flush();LocalWrites.await();EquipmentPetCache.disconnected();
             s.check(EquipmentPetCache.equipment(0).is(Items.DIAMOND),"async save and disconnect do not clear retained equipment");
-            EquipmentPetCache.joined(s.mc);
+            EquipmentPetCache.joined();
         });
         s.steps.add(()->{
             var c=OrbHudClient.config;c.motionBlur.enabled=true;c.motionBlur.strength=50;MotionBlur.reset();MotionBlur.render(true);
@@ -104,7 +116,7 @@ final class PerformanceRevisionSmoke {
             InventorySearch.reset();NotificationHud.clear();LocalWrites.await();
         });
     }
-    private static void scan(VisualSmoke s){for(int i=0;i<5;i++)CustomEsp.tick(s.mc);}
+    private static void scan(VisualSmoke s){for(int i=0;i<5;i++)CustomEsp.tick();}
     private static void vector(VisualSmoke s,int x){
         var g=graphics(s);NvgUi.begin(g);
         try{NvgUi.rounded(g,x+10,10,80,24,5,0xff20232b);NvgUi.border(g,10,40,80,24,0xffee55ff);}finally{NvgUi.end();}

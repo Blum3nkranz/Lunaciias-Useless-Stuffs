@@ -14,6 +14,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
+import dev.sanctuaryorbs.core.LocalWrites;
+import dev.sanctuaryorbs.hud.EquipmentPetCache;
+import dev.sanctuaryorbs.hud.EquipmentPetData;
 
 /** Native ItemStack fixtures; no network requests, commands, menu clicks or resource downloads. */
 public final class EquipmentPetSmoke {
@@ -21,7 +24,7 @@ public final class EquipmentPetSmoke {
 
     public static void run(BiConsumer<Boolean, String> check) {
         EquipmentPetCache.disconnected();
-        EquipmentPetCache.joined(net.minecraft.client.Minecraft.getInstance());
+        EquipmentPetCache.joined();
         try {
             if(EquipmentPetCache.petKnown())check.accept(EquipmentPetCache.pet().is(Items.PLAYER_HEAD),"startup restores a persisted real pet head");
             List<ItemStack> equipment = fillers();
@@ -71,7 +74,7 @@ public final class EquipmentPetSmoke {
                     var join=OrbHudClient.class.getDeclaredMethod("reset",boolean.class);join.setAccessible(true);join.invoke(null,false);
                 }catch(ReflectiveOperationException e){throw new RuntimeException(e);}
                 // This isolated world has no multiplayer SkyBlock sidebar, just like the gap during a warp.
-                EquipmentPetCache.tick(net.minecraft.client.Minecraft.getInstance());
+                EquipmentPetCache.tick();
                 check.accept(EquipmentPetCache.equipment(0).is(Items.EMERALD)&&EquipmentPetCache.petKnown()
                     &&EquipmentPetCache.pet().get(DataComponents.CUSTOM_DATA).copyTag().getStringOr("petInfo", "").contains("SHEEP_BLACK"),
                     "production world JOIN retains equipment and exact pet snapshot "+warp);
@@ -93,7 +96,7 @@ public final class EquipmentPetSmoke {
                 var previous=EquipmentPetCache.pet();
                 for(String key:List.of("accounts","profileEpochs")){var f=EquipmentPetCache.class.getDeclaredField(key);f.setAccessible(true);((java.util.Map<?,?>)f.get(null)).clear();}
                 var loaded=EquipmentPetCache.class.getDeclaredField("loaded");loaded.setAccessible(true);loaded.setBoolean(null,false);
-                EquipmentPetCache.joined(net.minecraft.client.Minecraft.getInstance());
+                EquipmentPetCache.joined();
                 check.accept(previous!=EquipmentPetCache.pet()&&ItemStack.matches(previous,EquipmentPetCache.pet()),"fresh startup restores exact pet components including UUID skin and lore from disk");
                 check.accept(EquipmentPetCache.equipment(0).is(Items.EMERALD),"fresh startup restores selected equipment without reopening a menu");
             }catch(ReflectiveOperationException e){throw new RuntimeException(e);}

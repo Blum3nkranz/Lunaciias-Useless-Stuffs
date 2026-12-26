@@ -17,6 +17,10 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
+import dev.sanctuaryorbs.storage.StorageOverlay;
+import dev.sanctuaryorbs.ui.ClickGuiConfig;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.UiLanguage;
 
 /** Visual and interaction smoke test for native Inventory Buttons. */
 final class InvButtonsSmoke {

@@ -1,9 +1,9 @@
 package dev.sanctuaryorbs.itemlist;
 
 /**
- * Pure state machine for Item List's embedded search-bar inventory highlight.
- * Starts enabled by default (highlighting activates whenever the query is non-blank),
- * while still supporting explicit [S] / double-click toggle and optional inactivity pause.
+ * Pure state machine for Item List's embedded search-bar inventory highlight. Starts enabled by
+ * default (highlighting activates whenever the query is non-blank), while still supporting explicit
+ * [S] / double-click toggle and optional inactivity pause.
  */
 public final class ItemListSearchState {
     public static final long DEFAULT_TIMEOUT_MS = 120_000L;

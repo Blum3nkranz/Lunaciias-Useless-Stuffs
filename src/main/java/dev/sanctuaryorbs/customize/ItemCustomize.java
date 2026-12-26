@@ -28,15 +28,23 @@ import net.minecraft.world.item.component.ResolvableProfile;
 
 /**
  * Client-only item appearance override coordinator (custom hover names, animated rainbow &
- * gradients, glint override, leather armor dye override, custom item model & skull textures).
- * Never mutates inventory ItemStacks.
+ * gradients, glint override, leather armor dye override, custom item model & skull textures). Never
+ * mutates inventory ItemStacks.
  */
 public final class ItemCustomize {
     public record Target(String key, boolean isUuid, String itemId, String originalName) {}
 
-    private record ProxyKey(String ruleKey, long revision, long catalogRevision, Object modelSnapshot, boolean originalFoil) {}
+    private record ProxyKey(
+            String ruleKey,
+            long revision,
+            long catalogRevision,
+            Object modelSnapshot,
+            boolean originalFoil) {}
+
     private record NameKey(String ruleKey, long revision, String suffix, String baseFallback) {}
+
     private record CachedName(long bucket, Component component) {}
+
     private record CustomDataMeta(boolean isProxy, String proxyKey, String uuid, String id) {}
 
     private static final String PROXY_FLAG = "lus_visual_proxy";
@@ -47,11 +55,16 @@ public final class ItemCustomize {
 
     private static volatile ItemCustomizeConfig config = new ItemCustomizeConfig();
     private static volatile long revision = 1L;
-    private static final ConcurrentHashMap<ProxyKey, ItemStack> proxyCache = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<NameKey, CachedName> nameCache = new ConcurrentHashMap<>();
-    // IdentityHashMap avoids CustomData.equals() deep CompoundTag comparisons on every rendered item.
-    private static final java.util.IdentityHashMap<CustomData, CustomDataMeta> metaCache = new java.util.IdentityHashMap<>();
-    private static final java.util.IdentityHashMap<Component, String> suffixCache = new java.util.IdentityHashMap<>();
+    private static final ConcurrentHashMap<ProxyKey, ItemStack> proxyCache =
+            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<NameKey, CachedName> nameCache =
+            new ConcurrentHashMap<>();
+    // IdentityHashMap avoids CustomData.equals() deep CompoundTag comparisons on every rendered
+    // item.
+    private static final java.util.IdentityHashMap<CustomData, CustomDataMeta> metaCache =
+            new java.util.IdentityHashMap<>();
+    private static final java.util.IdentityHashMap<Component, String> suffixCache =
+            new java.util.IdentityHashMap<>();
 
     private static CustomDataMeta metaOf(CustomData cd) {
         if (cd == null || cd.isEmpty()) return null;
@@ -60,12 +73,12 @@ public final class ItemCustomize {
             if (cached != null) return cached;
         }
         CompoundTag tag = cd.copyTag();
-        var meta = new CustomDataMeta(
-            tag.getBooleanOr(PROXY_FLAG, false),
-            tag.getStringOr(PROXY_KEY, ""),
-            tag.getStringOr("uuid", ""),
-            tag.getStringOr("id", "")
-        );
+        var meta =
+                new CustomDataMeta(
+                        tag.getBooleanOr(PROXY_FLAG, false),
+                        tag.getStringOr(PROXY_KEY, ""),
+                        tag.getStringOr("uuid", ""),
+                        tag.getStringOr("id", ""));
         synchronized (metaCache) {
             if (metaCache.size() >= MAX_META_CACHE) metaCache.clear();
             metaCache.put(cd, meta);
@@ -121,7 +134,9 @@ public final class ItemCustomize {
         revision++;
         proxyCache.clear();
         nameCache.clear();
-        synchronized (suffixCache) { suffixCache.clear(); }
+        synchronized (suffixCache) {
+            suffixCache.clear();
+        }
     }
 
     public static <T> T withoutOverrides(Supplier<T> action) {
@@ -155,14 +170,19 @@ public final class ItemCustomize {
 
     private static String resolveKey(ItemStack stack) {
         var cfg = config;
-        if (!cfg.enabled || cfg.isEmpty() || stack == null || stack.isEmpty() || BYPASS.get()) return null;
+        if (!cfg.enabled || cfg.isEmpty() || stack == null || stack.isEmpty() || BYPASS.get())
+            return null;
         var meta = metaOf(stack.get(DataComponents.CUSTOM_DATA));
         if (meta == null) return null;
         if (!meta.proxyKey().isEmpty()) {
-            return cfg.items.containsKey(meta.proxyKey()) || cfg.byItemId.containsKey(meta.proxyKey()) ? meta.proxyKey() : null;
+            return cfg.items.containsKey(meta.proxyKey())
+                            || cfg.byItemId.containsKey(meta.proxyKey())
+                    ? meta.proxyKey()
+                    : null;
         }
         if (!meta.uuid().isEmpty() && cfg.items.containsKey(meta.uuid())) return meta.uuid();
-        if (!cfg.byItemId.isEmpty() && !meta.id().isEmpty() && cfg.byItemId.containsKey(meta.id())) return meta.id();
+        if (!cfg.byItemId.isEmpty() && !meta.id().isEmpty() && cfg.byItemId.containsKey(meta.id()))
+            return meta.id();
         return null;
     }
 
@@ -186,7 +206,8 @@ public final class ItemCustomize {
         if (target == null) return null;
         var map = target.isUuid() ? config.items : config.byItemId;
         var rule = map.computeIfAbsent(target.key(), k -> new ItemCustomizeConfig.Rule());
-        if (!target.originalName().isEmpty() && rule.lastOriginalName.isEmpty()) rule.lastOriginalName = target.originalName();
+        if (!target.originalName().isEmpty() && rule.lastOriginalName.isEmpty())
+            rule.lastOriginalName = target.originalName();
         if (!target.itemId().isEmpty()) rule.lastItemId = target.itemId();
         return rule;
     }
@@ -257,14 +278,17 @@ public final class ItemCustomize {
         boolean animated = ItemCustomizeFormat.hasAnimation(baseText, rule.animatedRainbowName);
         long bucket = animated ? (System.currentTimeMillis() / 33L) : 0L;
 
-        var cacheKey = new NameKey(key, revision, suffix, rule.customName.isBlank() ? baseText : "");
+        var cacheKey =
+                new NameKey(key, revision, suffix, rule.customName.isBlank() ? baseText : "");
         var cached = nameCache.get(cacheKey);
         if (cached != null && cached.bucket == bucket) {
             return cached.component;
         }
 
         long now = animated ? bucket * 33L : 0L;
-        var segments = ItemCustomizeFormat.parse(baseText, rule.animatedRainbowName, now, rule.rainbowSpeed);
+        var segments =
+                ItemCustomizeFormat.parse(
+                        baseText, rule.animatedRainbowName, now, rule.rainbowSpeed);
         var built = ItemCustomizeFormat.toComponent(segments);
         if (!suffix.isEmpty()) {
             built.append(Component.literal(" "));
@@ -291,31 +315,45 @@ public final class ItemCustomize {
         if (rule == null || rule.dyeMode == null) return null;
         return switch (rule.dyeMode) {
             case SOLID -> 0xFF000000 | (rule.dyeColor & 0xFFFFFF);
-            case RAINBOW -> 0xFF000000 | ItemCustomizeFormat.rainbowRgb(System.currentTimeMillis(), rule.rainbowSpeed, 0);
+            case RAINBOW ->
+                    0xFF000000
+                            | ItemCustomizeFormat.rainbowRgb(
+                                    System.currentTimeMillis(), rule.rainbowSpeed, 0);
             case DEFAULT -> null;
         };
     }
 
     public static ItemStack visualStack(ItemStack original) {
         var cfg = config;
-        if (!cfg.enabled || cfg.isEmpty() || original == null || original.isEmpty() || BYPASS.get()) return original;
+        if (!cfg.enabled || cfg.isEmpty() || original == null || original.isEmpty() || BYPASS.get())
+            return original;
         var meta = metaOf(original.get(DataComponents.CUSTOM_DATA));
         if (meta == null || meta.isProxy()) return original;
         String key = null;
         if (!meta.proxyKey().isEmpty()) {
-            key = cfg.items.containsKey(meta.proxyKey()) || cfg.byItemId.containsKey(meta.proxyKey()) ? meta.proxyKey() : null;
+            key =
+                    cfg.items.containsKey(meta.proxyKey())
+                                    || cfg.byItemId.containsKey(meta.proxyKey())
+                            ? meta.proxyKey()
+                            : null;
         } else if (!meta.uuid().isEmpty() && cfg.items.containsKey(meta.uuid())) {
             key = meta.uuid();
-        } else if (!cfg.byItemId.isEmpty() && !meta.id().isEmpty() && cfg.byItemId.containsKey(meta.id())) {
+        } else if (!cfg.byItemId.isEmpty()
+                && !meta.id().isEmpty()
+                && cfg.byItemId.containsKey(meta.id())) {
             key = meta.id();
         }
         if (key == null) return original;
         var rule = lookupByKey(key);
-        if (rule == null || (rule.customItem.isBlank() && rule.customSkullTexture.isBlank())) return original;
+        if (rule == null || (rule.customItem.isBlank() && rule.customSkullTexture.isBlank()))
+            return original;
 
-        boolean originalFoil = rule.glint == ItemCustomizeConfig.GlintMode.DEFAULT && withoutOverrides(original::hasFoil);
+        boolean originalFoil =
+                rule.glint == ItemCustomizeConfig.GlintMode.DEFAULT
+                        && withoutOverrides(original::hasFoil);
         var snap = HypixelItemModels.snapshot();
-        var cacheKey = new ProxyKey(key, revision, ItemListFeature.catalogRevision(), snap, originalFoil);
+        var cacheKey =
+                new ProxyKey(key, revision, ItemListFeature.catalogRevision(), snap, originalFoil);
         var cached = proxyCache.get(cacheKey);
         if (cached != null) return cached;
 
@@ -326,23 +364,30 @@ public final class ItemCustomize {
         return proxy;
     }
 
-    private static ItemStack buildProxy(String key, ItemCustomizeConfig.Rule rule, HypixelItemModels.Snapshot snap, boolean originalFoil) {
+    private static ItemStack buildProxy(
+            String key,
+            ItemCustomizeConfig.Rule rule,
+            HypixelItemModels.Snapshot snap,
+            boolean originalFoil) {
         ItemStack proxy = ItemStack.EMPTY;
         if (!rule.customSkullTexture.isBlank()) {
             String b64 = ItemCustomizeFormat.normalizeSkullBase64(rule.customSkullTexture);
             if (!b64.isEmpty()) {
                 proxy = new ItemStack(Items.PLAYER_HEAD);
-                var profile = new GameProfile(
-                    UUID.nameUUIDFromBytes(b64.getBytes(StandardCharsets.UTF_8)),
-                    "LUS",
-                    new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", b64)))
-                );
+                var profile =
+                        new GameProfile(
+                                UUID.nameUUIDFromBytes(b64.getBytes(StandardCharsets.UTF_8)),
+                                "LUS",
+                                new PropertyMap(
+                                        ImmutableMultimap.of(
+                                                "textures", new Property("textures", b64))));
                 proxy.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
             } else {
                 String playerName = ItemCustomizeFormat.extractPlayerName(rule.customSkullTexture);
                 if (!playerName.isEmpty()) {
                     proxy = new ItemStack(Items.PLAYER_HEAD);
-                    proxy.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(playerName));
+                    proxy.set(
+                            DataComponents.PROFILE, ResolvableProfile.createUnresolved(playerName));
                 }
             }
         } else if (!rule.customItem.isBlank()) {
@@ -351,7 +396,9 @@ public final class ItemCustomize {
             if (neuStack != null && !neuStack.isEmpty()) {
                 proxy = neuStack.copyWithCount(1);
                 if (snap != null && !snap.loadedModels().isEmpty()) {
-                    var srcCd = proxy.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+                    var srcCd =
+                            proxy.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                                    .copyTag();
                     String skin = srcCd.getStringOr("skin", "");
                     String sbId = srcCd.getStringOr("id", "");
                     Identifier resolved = HypixelItemModels.resolve(skin, sbId, spec, snap);
@@ -371,14 +418,16 @@ public final class ItemCustomize {
                 }
             } else {
                 String upper = spec.toUpperCase(Locale.ROOT);
-                Identifier resolved = snap != null && !snap.loadedModels().isEmpty()
-                    ? HypixelItemModels.resolve("", upper, upper, snap)
-                    : null;
+                Identifier resolved =
+                        snap != null && !snap.loadedModels().isEmpty()
+                                ? HypixelItemModels.resolve("", upper, upper, snap)
+                                : null;
                 if (resolved != null) {
                     proxy = new ItemStack(Items.STONE);
                     proxy.set(DataComponents.ITEM_MODEL, resolved);
                 } else {
-                    Identifier vanillaId = Identifier.tryParse("minecraft:" + spec.toLowerCase(Locale.ROOT));
+                    Identifier vanillaId =
+                            Identifier.tryParse("minecraft:" + spec.toLowerCase(Locale.ROOT));
                     if (vanillaId != null && BuiltInRegistries.ITEM.containsKey(vanillaId)) {
                         proxy = new ItemStack(BuiltInRegistries.ITEM.getValue(vanillaId));
                     }
@@ -387,8 +436,10 @@ public final class ItemCustomize {
         }
         if (proxy.isEmpty()) return ItemStack.EMPTY;
 
-        // Replace custom_data with minimal LUS proxy markers so PackDisabler's MixinItemModelResolver,
-        // MixinPlayerHeadSpecialRenderer, and MixinDyedItemColor do not revert customized models back to vanilla.
+        // Replace custom_data with minimal LUS proxy markers so PackDisabler's
+        // MixinItemModelResolver,
+        // MixinPlayerHeadSpecialRenderer, and MixinDyedItemColor do not revert customized models
+        // back to vanilla.
         proxy.set(DataComponents.CUSTOM_DATA, CustomData.of(makeVisualProxyTag(key)));
 
         if (rule.glint == ItemCustomizeConfig.GlintMode.FORCE_ON) {
@@ -434,19 +485,25 @@ public final class ItemCustomize {
     private static String toLegacy(Component component) {
         if (component == null) return "";
         var sb = new StringBuilder();
-        component.visit((style, text) -> {
-            if (text.isEmpty()) return Optional.empty();
-            if (style.getColor() != null) {
-                sb.append(String.format(Locale.ROOT, "§#%06x", style.getColor().getValue() & 0xFFFFFF));
-            }
-            if (style.isBold()) sb.append("§l");
-            if (style.isItalic()) sb.append("§o");
-            if (style.isUnderlined()) sb.append("§n");
-            if (style.isStrikethrough()) sb.append("§m");
-            if (style.isObfuscated()) sb.append("§k");
-            sb.append(text);
-            return Optional.empty();
-        }, Style.EMPTY);
+        component.visit(
+                (style, text) -> {
+                    if (text.isEmpty()) return Optional.empty();
+                    if (style.getColor() != null) {
+                        sb.append(
+                                String.format(
+                                        Locale.ROOT,
+                                        "§#%06x",
+                                        style.getColor().getValue() & 0xFFFFFF));
+                    }
+                    if (style.isBold()) sb.append("§l");
+                    if (style.isItalic()) sb.append("§o");
+                    if (style.isUnderlined()) sb.append("§n");
+                    if (style.isStrikethrough()) sb.append("§m");
+                    if (style.isObfuscated()) sb.append("§k");
+                    sb.append(text);
+                    return Optional.empty();
+                },
+                Style.EMPTY);
         return sb.toString();
     }
 }

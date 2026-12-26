@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
+import dev.sanctuaryorbs.core.RarityBackgroundBridge;
 
 /** Optional-mod tests run only inside the muted isolated client; all provider state is restored. */
 public final class RarityBridgeSmoke {

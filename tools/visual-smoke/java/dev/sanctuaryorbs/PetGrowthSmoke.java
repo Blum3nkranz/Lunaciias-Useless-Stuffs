@@ -27,6 +27,17 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.core.RarityBackgroundBridge;
+import dev.sanctuaryorbs.hud.EquipmentPetCache;
+import dev.sanctuaryorbs.hud.EquipmentPetData;
+import dev.sanctuaryorbs.hud.HudComponent;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.hud.InventoryHudRenderer;
+import dev.sanctuaryorbs.hud.PetGrowthHud;
+import dev.sanctuaryorbs.storage.StorageOverlay;
+import dev.sanctuaryorbs.ui.UiLanguage;
+import dev.sanctuaryorbs.ui.UiText;
 
 /** Isolated native rendering/input checks. Swaps only an in-memory fixture cache and restores it. */
 final class PetGrowthSmoke {

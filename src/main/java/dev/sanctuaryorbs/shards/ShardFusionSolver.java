@@ -16,9 +16,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Pure-Java port of SkyShards {@code fusionMath.ts}, {@code minCostSolver.ts}, and
- * {@code recipeTree.ts} (MIT, Copyright (c) 2026 Campion).
- * Zero Minecraft client dependencies.
+ * Pure-Java port of SkyShards {@code fusionMath.ts}, {@code minCostSolver.ts}, and {@code
+ * recipeTree.ts} (MIT, Copyright (c) 2026 Campion). Zero Minecraft client dependencies.
  */
 public final class ShardFusionSolver {
     private static final double INTEGER_EPSILON = 1e-12;
@@ -29,16 +28,15 @@ public final class ShardFusionSolver {
 
     public sealed interface FusionNode permits DirectNode, RecipeNode, CycleNode {
         ShardDefinition shard();
+
         int quantity();
+
         double totalCost();
     }
 
     public record DirectNode(
-        ShardDefinition shard,
-        int quantity,
-        double unitPrice,
-        double totalPrice
-    ) implements FusionNode {
+            ShardDefinition shard, int quantity, double unitPrice, double totalPrice)
+            implements FusionNode {
         @Override
         public double totalCost() {
             return totalPrice;
@@ -46,75 +44,68 @@ public final class ShardFusionSolver {
     }
 
     public record RecipeNode(
-        ShardDefinition shard,
-        int quantity,
-        int craftsNeeded,
-        FusionRecipe recipe,
-        FusionNode input1,
-        FusionNode input2,
-        double unitCost,
-        double totalCost
-    ) implements FusionNode {}
+            ShardDefinition shard,
+            int quantity,
+            int craftsNeeded,
+            FusionRecipe recipe,
+            FusionNode input1,
+            FusionNode input2,
+            double unitCost,
+            double totalCost)
+            implements FusionNode {}
 
     public record CycleStep(ShardDefinition outputShard, FusionRecipe recipe) {}
 
     public record CycleNode(
-        ShardDefinition shard,
-        int quantity,
-        int craftsNeeded,
-        double multiplier,
-        List<CycleStep> steps,
-        FusionNode entryTree,
-        List<FusionNode> externalInputs,
-        double unitCost,
-        double totalCost
-    ) implements FusionNode {}
+            ShardDefinition shard,
+            int quantity,
+            int craftsNeeded,
+            double multiplier,
+            List<CycleStep> steps,
+            FusionNode entryTree,
+            List<FusionNode> externalInputs,
+            double unitCost,
+            double totalCost)
+            implements FusionNode {}
 
     public record ShoppingItem(
-        ShardDefinition shard,
-        int quantity,
-        double unitPrice,
-        double totalPrice
-    ) {}
+            ShardDefinition shard, int quantity, double unitPrice, double totalPrice) {}
 
     public record FusionPlan(
-        ShardDefinition target,
-        int requestedQuantity,
-        double producedQuantity,
-        double unitCost,
-        double totalCost,
-        double directMarketUnitPrice,
-        double directMarketTotalPrice,
-        double savingsCoins,
-        double savingsPercent,
-        int totalFusions,
-        double craftPenaltyTotal,
-        boolean direct,
-        FusionNode tree,
-        List<ShoppingItem> shoppingList
-    ) {}
+            ShardDefinition target,
+            int requestedQuantity,
+            double producedQuantity,
+            double unitCost,
+            double totalCost,
+            double directMarketUnitPrice,
+            double directMarketTotalPrice,
+            double savingsCoins,
+            double savingsPercent,
+            int totalFusions,
+            double craftPenaltyTotal,
+            boolean direct,
+            FusionNode tree,
+            List<ShoppingItem> shoppingList) {}
 
     public record AlternativeRoute(
-        FusionRecipe recipe,
-        boolean direct,
-        boolean optimal,
-        double unitCost,
-        double savingsVsDirectCoins,
-        double savingsVsDirectPercent
-    ) {}
+            FusionRecipe recipe,
+            boolean direct,
+            boolean optimal,
+            double unitCost,
+            double savingsVsDirectCoins,
+            double savingsVsDirectPercent) {}
 
     public record ShardFlipOpportunity(
-        ShardDefinition shard,
-        double craftUnitCost,
-        double grossSellPrice,
-        double netSellPrice,
-        double profitPerUnit,
-        double profitPerFusion,
-        double roiPercent,
-        double weeklyBuyVolume,
-        double weeklySellVolume,
-        FusionPlan plan
-    ) {}
+            ShardDefinition shard,
+            double craftUnitCost,
+            double grossSellPrice,
+            double netSellPrice,
+            double profitPerUnit,
+            double profitPerFusion,
+            double roiPercent,
+            double weeklyBuyVolume,
+            double weeklySellVolume,
+            FusionPlan plan) {}
 
     public static final class SolveTable {
         private final ShardCatalog catalog;
@@ -127,14 +118,13 @@ public final class ShardFusionSolver {
         private SolveTable noCrocTable;
 
         SolveTable(
-            ShardCatalog catalog,
-            MarketPrices prices,
-            ShardFusionParams params,
-            Map<String, Double> minCosts,
-            Map<String, FusionRecipe> bestChoices,
-            Map<String, Double> directCosts,
-            List<List<String>> cycles
-        ) {
+                ShardCatalog catalog,
+                MarketPrices prices,
+                ShardFusionParams params,
+                Map<String, Double> minCosts,
+                Map<String, FusionRecipe> bestChoices,
+                Map<String, Double> directCosts,
+                List<List<String>> cycles) {
             this.catalog = catalog;
             this.prices = prices;
             this.params = params;
@@ -185,10 +175,8 @@ public final class ShardFusionSolver {
                 return this;
             }
             if (noCrocTable == null) {
-                ShardFusionParams baseParams = params.toBuilder()
-                    .crocodileLevel(0)
-                    .recipeOverrides(Map.of())
-                    .build();
+                ShardFusionParams baseParams =
+                        params.toBuilder().crocodileLevel(0).recipeOverrides(Map.of()).build();
                 noCrocTable = solveAll(catalog, prices, baseParams);
             }
             return noCrocTable;
@@ -199,20 +187,24 @@ public final class ShardFusionSolver {
     public static double snapToInteger(double value) {
         if (!Double.isFinite(value)) return value;
         double rounded = Math.floor(value + 0.5);
-        return Math.abs(value - rounded) <= INTEGER_EPSILON * Math.max(1.0, Math.abs(value)) ? rounded : value;
+        return Math.abs(value - rounded) <= INTEGER_EPSILON * Math.max(1.0, Math.abs(value))
+                ? rounded
+                : value;
     }
 
-    /** Crafts needed to make {@code quantity}, robust to e.g. {@code 12 / 1.2} landing a hair above 10. */
+    /**
+     * Crafts needed to make {@code quantity}, robust to e.g. {@code 12 / 1.2} landing a hair above
+     * 10.
+     */
     public static int craftsForQuantity(double quantity, double effectiveOutput) {
         if (quantity <= 0.0) return 0;
         if (effectiveOutput <= 0.0 || !Double.isFinite(effectiveOutput)) return 0;
         return (int) Math.ceil(snapToInteger(quantity / effectiveOutput));
     }
 
-    /**
-     * Bellman-Ford / SPFA minimum-cost relaxation over the shard fusion graph.
-     */
-    public static SolveTable solveAll(ShardCatalog catalog, MarketPrices prices, ShardFusionParams params) {
+    /** Bellman-Ford / SPFA minimum-cost relaxation over the shard fusion graph. */
+    public static SolveTable solveAll(
+            ShardCatalog catalog, MarketPrices prices, ShardFusionParams params) {
         if (catalog == null) throw new IllegalArgumentException("ShardCatalog must not be null");
         MarketPrices effectivePrices = prices == null ? MarketPrices.EMPTY : prices;
         ShardFusionParams effectiveParams = params == null ? ShardFusionParams.DEFAULT : params;
@@ -264,18 +256,23 @@ public final class ShardFusionSolver {
             if (overrides.containsKey(outputId)) {
                 Optional<FusionRecipe> overrideOpt = overrides.get(outputId);
                 if (overrideOpt == null || overrideOpt.isEmpty()) {
-                    double directCost = directCosts.getOrDefault(outputId, Double.POSITIVE_INFINITY);
+                    double directCost =
+                            directCosts.getOrDefault(outputId, Double.POSITIVE_INFINITY);
                     if (Double.isFinite(directCost) != Double.isFinite(currentCost)
-                        || (Double.isFinite(directCost) && Math.abs(directCost - currentCost) > TOLERANCE)
-                        || currentRecipe != null) {
+                            || (Double.isFinite(directCost)
+                                    && Math.abs(directCost - currentCost) > TOLERANCE)
+                            || currentRecipe != null) {
                         minCosts.put(outputId, directCost);
                         choices.put(outputId, null);
                         enqueueDependents(catalog, outputId, queue, inQueue);
                     }
                 } else {
                     FusionRecipe overrideRecipe = overrideOpt.get();
-                    double newCost = recipeUnitCost(catalog, overrideRecipe, minCosts, craftPenalty, crocMult);
-                    if (newCost < currentCost - TOLERANCE || !overrideRecipe.sameRecipe(currentRecipe)) {
+                    double newCost =
+                            recipeUnitCost(
+                                    catalog, overrideRecipe, minCosts, craftPenalty, crocMult);
+                    if (newCost < currentCost - TOLERANCE
+                            || !overrideRecipe.sameRecipe(currentRecipe)) {
                         minCosts.put(outputId, newCost);
                         choices.put(outputId, overrideRecipe);
                         enqueueDependents(catalog, outputId, queue, inQueue);
@@ -302,19 +299,17 @@ public final class ShardFusionSolver {
             }
         }
 
-        List<List<String>> cycles = (effectiveParams.crocodileLevel() > 0 || !overrides.isEmpty())
-            ? findCycles(choices)
-            : List.of();
+        List<List<String>> cycles =
+                (effectiveParams.crocodileLevel() > 0 || !overrides.isEmpty())
+                        ? findCycles(choices)
+                        : List.of();
 
-        return new SolveTable(catalog, effectivePrices, effectiveParams, minCosts, choices, directCosts, cycles);
+        return new SolveTable(
+                catalog, effectivePrices, effectiveParams, minCosts, choices, directCosts, cycles);
     }
 
     private static void enqueueDependents(
-        ShardCatalog catalog,
-        String shardId,
-        Deque<String> queue,
-        Set<String> inQueue
-    ) {
+            ShardCatalog catalog, String shardId, Deque<String> queue, Set<String> inQueue) {
         for (String dep : catalog.dependentsOf(shardId)) {
             if (inQueue.add(dep)) {
                 queue.addLast(dep);
@@ -323,12 +318,11 @@ public final class ShardFusionSolver {
     }
 
     private static double recipeUnitCost(
-        ShardCatalog catalog,
-        FusionRecipe recipe,
-        Map<String, Double> minCosts,
-        double craftPenalty,
-        double crocMult
-    ) {
+            ShardCatalog catalog,
+            FusionRecipe recipe,
+            Map<String, Double> minCosts,
+            double craftPenalty,
+            double crocMult) {
         if (recipe == null) return Double.POSITIVE_INFINITY;
         ShardDefinition s1 = catalog.shard(recipe.input1());
         ShardDefinition s2 = catalog.shard(recipe.input2());
@@ -341,7 +335,8 @@ public final class ShardFusionSolver {
         return (c1 * s1.fuseAmount() + c2 * s2.fuseAmount() + craftPenalty) / effOut;
     }
 
-    private static void seedOverrideCycles(Map<String, FusionRecipe> choices, Map<String, Double> minCosts) {
+    private static void seedOverrideCycles(
+            Map<String, FusionRecipe> choices, Map<String, Double> minCosts) {
         for (List<String> cycle : findCycles(choices)) {
             boolean allInfinite = true;
             for (String shardId : cycle) {
@@ -384,15 +379,14 @@ public final class ShardFusionSolver {
     }
 
     private static void strongConnect(
-        String node,
-        Map<String, List<String>> graph,
-        int[] indexCounter,
-        Map<String, Integer> indices,
-        Map<String, Integer> lowLinks,
-        Set<String> onStack,
-        Deque<String> stack,
-        List<List<String>> cycles
-    ) {
+            String node,
+            Map<String, List<String>> graph,
+            int[] indexCounter,
+            Map<String, Integer> indices,
+            Map<String, Integer> lowLinks,
+            Set<String> onStack,
+            Deque<String> stack,
+            List<List<String>> cycles) {
         int idx = indexCounter[0]++;
         indices.put(node, idx);
         lowLinks.put(node, idx);
@@ -402,7 +396,8 @@ public final class ShardFusionSolver {
         for (String neighbor : graph.getOrDefault(node, List.of())) {
             if (!graph.containsKey(neighbor)) continue;
             if (!indices.containsKey(neighbor)) {
-                strongConnect(neighbor, graph, indexCounter, indices, lowLinks, onStack, stack, cycles);
+                strongConnect(
+                        neighbor, graph, indexCounter, indices, lowLinks, onStack, stack, cycles);
                 lowLinks.put(node, Math.min(lowLinks.get(node), lowLinks.get(neighbor)));
             } else if (onStack.contains(neighbor)) {
                 lowLinks.put(node, Math.min(lowLinks.get(node), indices.get(neighbor)));
@@ -437,17 +432,17 @@ public final class ShardFusionSolver {
         int[] craftCounter = {0};
         var shoppingQuantities = new LinkedHashMap<String, Integer>();
 
-        FusionNode tree = buildQuantifiedNode(
-            table,
-            shardId,
-            reqQty,
-            table.cycles(),
-            crocMult,
-            penalty,
-            craftCounter,
-            shoppingQuantities,
-            new HashSet<>()
-        );
+        FusionNode tree =
+                buildQuantifiedNode(
+                        table,
+                        shardId,
+                        reqQty,
+                        table.cycles(),
+                        crocMult,
+                        penalty,
+                        craftCounter,
+                        shoppingQuantities,
+                        new HashSet<>());
 
         FusionRecipe targetRecipe = table.bestChoice(shardId);
         double producedQuantity;
@@ -465,12 +460,15 @@ public final class ShardFusionSolver {
             int q = e.getValue();
             if (s == null || q <= 0) continue;
             double unitPrice = table.directUnitCost(s.id());
-            double itemTotal = Double.isFinite(unitPrice) ? unitPrice * q : Double.POSITIVE_INFINITY;
+            double itemTotal =
+                    Double.isFinite(unitPrice) ? unitPrice * q : Double.POSITIVE_INFINITY;
             shoppingList.add(new ShoppingItem(s, q, unitPrice, itemTotal));
             materialTotal += itemTotal;
         }
-        shoppingList.sort(Comparator.comparingDouble(ShoppingItem::totalPrice).reversed()
-            .thenComparing(item -> item.shard().id()));
+        shoppingList.sort(
+                Comparator.comparingDouble(ShoppingItem::totalPrice)
+                        .reversed()
+                        .thenComparing(item -> item.shard().id()));
 
         int totalFusions = craftCounter[0];
         double craftPenaltyTotal = totalFusions * penalty;
@@ -478,59 +476,71 @@ public final class ShardFusionSolver {
         double unitCost = producedQuantity > 0.0 ? totalCost / producedQuantity : 0.0;
 
         double directUnit = table.directUnitCost(shardId);
-        double directTotal = Double.isFinite(directUnit) ? directUnit * producedQuantity : Double.POSITIVE_INFINITY;
+        double directTotal =
+                Double.isFinite(directUnit)
+                        ? directUnit * producedQuantity
+                        : Double.POSITIVE_INFINITY;
         double savingsCoins = 0.0;
         if (Double.isFinite(directTotal) && Double.isFinite(totalCost)) {
             double diff = directTotal - totalCost;
             savingsCoins = Math.abs(diff) <= 1e-9 ? 0.0 : diff;
         }
-        double savingsPercent = (Double.isFinite(directTotal) && directTotal > 0.0 && Double.isFinite(totalCost))
-            ? (savingsCoins / directTotal) * 100.0
-            : 0.0;
+        double savingsPercent =
+                (Double.isFinite(directTotal) && directTotal > 0.0 && Double.isFinite(totalCost))
+                        ? (savingsCoins / directTotal) * 100.0
+                        : 0.0;
 
         boolean direct = tree instanceof DirectNode;
 
         return new FusionPlan(
-            target,
-            reqQty,
-            producedQuantity,
-            unitCost,
-            totalCost,
-            directUnit,
-            directTotal,
-            savingsCoins,
-            savingsPercent,
-            totalFusions,
-            craftPenaltyTotal,
-            direct,
-            tree,
-            List.copyOf(shoppingList)
-        );
+                target,
+                reqQty,
+                producedQuantity,
+                unitCost,
+                totalCost,
+                directUnit,
+                directTotal,
+                savingsCoins,
+                savingsPercent,
+                totalFusions,
+                craftPenaltyTotal,
+                direct,
+                tree,
+                List.copyOf(shoppingList));
     }
 
     private static FusionNode buildQuantifiedNode(
-        SolveTable table,
-        String shardId,
-        double requiredQuantity,
-        List<List<String>> cycleNodes,
-        double crocMult,
-        double penalty,
-        int[] craftCounter,
-        Map<String, Integer> shoppingQuantities,
-        Set<String> activePath
-    ) {
+            SolveTable table,
+            String shardId,
+            double requiredQuantity,
+            List<List<String>> cycleNodes,
+            double crocMult,
+            double penalty,
+            int[] craftCounter,
+            Map<String, Integer> shoppingQuantities,
+            Set<String> activePath) {
         ShardDefinition shard = table.catalog().shard(shardId);
         int intQty = toRoundedInt(requiredQuantity);
 
         List<String> cycle = findContainingCycle(cycleNodes, shardId);
         if (cycle != null) {
-            return buildCycleNode(table, shard, intQty, requiredQuantity, cycle, crocMult, penalty, craftCounter, shoppingQuantities);
+            return buildCycleNode(
+                    table,
+                    shard,
+                    intQty,
+                    requiredQuantity,
+                    cycle,
+                    crocMult,
+                    penalty,
+                    craftCounter,
+                    shoppingQuantities);
         }
 
         FusionRecipe recipe = table.bestChoice(shardId);
         if (recipe == null || !activePath.add(shardId)) {
             double unitPrice = table.directUnitCost(shardId);
-            double totalPrice = Double.isFinite(unitPrice) ? unitPrice * intQty : Double.POSITIVE_INFINITY;
+            double totalPrice =
+                    Double.isFinite(unitPrice) ? unitPrice * intQty : Double.POSITIVE_INFINITY;
             if (intQty > 0) {
                 shoppingQuantities.merge(shardId, intQty, Integer::sum);
             }
@@ -547,8 +557,28 @@ public final class ShardFusionSolver {
             double qty1 = craftsNeeded * (double) s1.fuseAmount();
             double qty2 = craftsNeeded * (double) s2.fuseAmount();
 
-            FusionNode n1 = buildQuantifiedNode(table, recipe.input1(), qty1, cycleNodes, crocMult, penalty, craftCounter, shoppingQuantities, activePath);
-            FusionNode n2 = buildQuantifiedNode(table, recipe.input2(), qty2, cycleNodes, crocMult, penalty, craftCounter, shoppingQuantities, activePath);
+            FusionNode n1 =
+                    buildQuantifiedNode(
+                            table,
+                            recipe.input1(),
+                            qty1,
+                            cycleNodes,
+                            crocMult,
+                            penalty,
+                            craftCounter,
+                            shoppingQuantities,
+                            activePath);
+            FusionNode n2 =
+                    buildQuantifiedNode(
+                            table,
+                            recipe.input2(),
+                            qty2,
+                            cycleNodes,
+                            crocMult,
+                            penalty,
+                            craftCounter,
+                            shoppingQuantities,
+                            activePath);
 
             double totalCost = n1.totalCost() + n2.totalCost() + craftsNeeded * penalty;
             double produced = snapToInteger(craftsNeeded * effOut);
@@ -560,16 +590,15 @@ public final class ShardFusionSolver {
     }
 
     private static FusionNode buildCycleNode(
-        SolveTable table,
-        ShardDefinition targetShard,
-        int intQty,
-        double requiredQuantity,
-        List<String> cycle,
-        double crocMult,
-        double penalty,
-        int[] craftCounter,
-        Map<String, Integer> shoppingQuantities
-    ) {
+            SolveTable table,
+            ShardDefinition targetShard,
+            int intQty,
+            double requiredQuantity,
+            List<String> cycle,
+            double crocMult,
+            double penalty,
+            int[] craftCounter,
+            Map<String, Integer> shoppingQuantities) {
         var steps = new ArrayList<CycleStep>(cycle.size());
         CycleStep outputStep = null;
         for (String nodeId : cycle) {
@@ -585,7 +614,8 @@ public final class ShardFusionSolver {
         }
         if (outputStep == null || steps.isEmpty()) {
             double unitPrice = table.directUnitCost(targetShard.id());
-            double totalPrice = Double.isFinite(unitPrice) ? unitPrice * intQty : Double.POSITIVE_INFINITY;
+            double totalPrice =
+                    Double.isFinite(unitPrice) ? unitPrice * intQty : Double.POSITIVE_INFINITY;
             if (intQty > 0) {
                 shoppingQuantities.merge(targetShard.id(), intQty, Integer::sum);
             }
@@ -602,7 +632,10 @@ public final class ShardFusionSolver {
             if (in2.equals(targetShard.id())) totalInputsConsumed += targetShard.fuseAmount();
         }
         double netOutputPerCycle = snapToInteger(expectedOutput - totalInputsConsumed);
-        int expectedCrafts = craftsForQuantity(requiredQuantity, netOutputPerCycle > 0.0 ? netOutputPerCycle : expectedOutput);
+        int expectedCrafts =
+                craftsForQuantity(
+                        requiredQuantity,
+                        netOutputPerCycle > 0.0 ? netOutputPerCycle : expectedOutput);
         int stepCount = steps.size();
         int roundedCrafts = ((expectedCrafts + stepCount - 1) / stepCount) * stepCount;
         int laps = roundedCrafts / stepCount;
@@ -638,17 +671,17 @@ public final class ShardFusionSolver {
         }
         // Entry tree is built with crocodileMultiplier = 1.0 (matches recipeTree.ts line 70)
         // and its materials + crafts count toward the plan totals (matches recipeTree.ts line 183).
-        FusionNode entryTree = buildQuantifiedNode(
-            noCroc,
-            entryShard.id(),
-            entryShard.fuseAmount(),
-            List.of(),
-            1.0,
-            penalty,
-            craftCounter,
-            shoppingQuantities,
-            new HashSet<>()
-        );
+        FusionNode entryTree =
+                buildQuantifiedNode(
+                        noCroc,
+                        entryShard.id(),
+                        entryShard.fuseAmount(),
+                        List.of(),
+                        1.0,
+                        penalty,
+                        craftCounter,
+                        shoppingQuantities,
+                        new HashSet<>());
 
         craftCounter[0] += roundedCrafts;
 
@@ -656,17 +689,17 @@ public final class ShardFusionSolver {
         double externalTotalCost = 0.0;
         for (var e : externalInputQuantities.entrySet()) {
             double extQty = (double) e.getValue() * laps;
-            FusionNode extNode = buildQuantifiedNode(
-                noCroc,
-                e.getKey(),
-                extQty,
-                List.of(),
-                crocMult,
-                penalty,
-                craftCounter,
-                shoppingQuantities,
-                new HashSet<>()
-            );
+            FusionNode extNode =
+                    buildQuantifiedNode(
+                            noCroc,
+                            e.getKey(),
+                            extQty,
+                            List.of(),
+                            crocMult,
+                            penalty,
+                            craftCounter,
+                            shoppingQuantities,
+                            new HashSet<>());
             externalNodes.add(extNode);
             externalTotalCost += extNode.totalCost();
         }
@@ -675,16 +708,15 @@ public final class ShardFusionSolver {
         double unitCost = intQty > 0 ? totalCost / intQty : 0.0;
 
         return new CycleNode(
-            targetShard,
-            intQty,
-            roundedCrafts,
-            crocMult,
-            List.copyOf(steps),
-            entryTree,
-            List.copyOf(externalNodes),
-            unitCost,
-            totalCost
-        );
+                targetShard,
+                intQty,
+                roundedCrafts,
+                crocMult,
+                List.copyOf(steps),
+                entryTree,
+                List.copyOf(externalNodes),
+                unitCost,
+                totalCost);
     }
 
     private static List<String> findContainingCycle(List<List<String>> cycles, String shardId) {
@@ -715,19 +747,23 @@ public final class ShardFusionSolver {
         }
 
         for (FusionRecipe recipe : table.catalog().recipesFor(shardId)) {
-            double cost = recipeUnitCost(table.catalog(), recipe, table.minCosts, penalty, crocMult);
+            double cost =
+                    recipeUnitCost(table.catalog(), recipe, table.minCosts, penalty, crocMult);
             if (!Double.isFinite(cost)) continue;
             boolean optimal = bestRecipe != null && bestRecipe.sameRecipe(recipe);
             double savingsCoins = Double.isFinite(directCost) ? directCost - cost : 0.0;
-            double savingsPct = (Double.isFinite(directCost) && directCost > 0.0)
-                ? (savingsCoins / directCost) * 100.0
-                : 0.0;
-            routes.add(new AlternativeRoute(recipe, false, optimal, cost, savingsCoins, savingsPct));
+            double savingsPct =
+                    (Double.isFinite(directCost) && directCost > 0.0)
+                            ? (savingsCoins / directCost) * 100.0
+                            : 0.0;
+            routes.add(
+                    new AlternativeRoute(recipe, false, optimal, cost, savingsCoins, savingsPct));
         }
 
-        routes.sort(Comparator.comparingDouble(AlternativeRoute::unitCost)
-            .thenComparing(r -> !r.optimal())
-            .thenComparing(r -> !r.direct()));
+        routes.sort(
+                Comparator.comparingDouble(AlternativeRoute::unitCost)
+                        .thenComparing(r -> !r.optimal())
+                        .thenComparing(r -> !r.direct()));
 
         if (routes.size() > limit) {
             return List.copyOf(routes.subList(0, limit));
@@ -736,7 +772,8 @@ public final class ShardFusionSolver {
     }
 
     /** Ranks profitable fusion-to-Bazaar flip opportunities above the weekly volume floor. */
-    public static List<ShardFlipOpportunity> topFlips(SolveTable table, int limit, double minWeeklyVolume) {
+    public static List<ShardFlipOpportunity> topFlips(
+            SolveTable table, int limit, double minWeeklyVolume) {
         if (table == null || limit <= 0) return List.of();
         double taxRate = table.params().bazaarTaxRate();
         double crocMult = table.params().crocodileMultiplier();
@@ -750,7 +787,8 @@ public final class ShardFusionSolver {
             double craftUnitCost = table.minUnitCost(shard.id());
             if (!Double.isFinite(craftUnitCost) || craftUnitCost <= 0.0) continue;
 
-            double grossSell = ShardPriceAdapter.sellUnitPrice(shard, table.prices(), table.params());
+            double grossSell =
+                    ShardPriceAdapter.sellUnitPrice(shard, table.prices(), table.params());
             if (!Double.isFinite(grossSell) || grossSell <= 0.0) continue;
 
             double weeklyBuy = ShardPriceAdapter.weeklyBuyVolume(shard, table.prices());
@@ -766,22 +804,26 @@ public final class ShardFusionSolver {
 
             double profitPerFusion = profitPerUnit * best.effectiveOutput(crocMult);
             double roiPercent = (profitPerUnit / craftUnitCost) * 100.0;
-            flips.add(new ShardFlipOpportunity(
-                shard,
-                craftUnitCost,
-                grossSell,
-                netSell,
-                profitPerUnit,
-                profitPerFusion,
-                roiPercent,
-                weeklyBuy,
-                weeklySell,
-                plan
-            ));
+            flips.add(
+                    new ShardFlipOpportunity(
+                            shard,
+                            craftUnitCost,
+                            grossSell,
+                            netSell,
+                            profitPerUnit,
+                            profitPerFusion,
+                            roiPercent,
+                            weeklyBuy,
+                            weeklySell,
+                            plan));
         }
 
-        flips.sort(Comparator.comparingDouble(ShardFlipOpportunity::profitPerUnit).reversed()
-            .thenComparing(Comparator.comparingDouble(ShardFlipOpportunity::roiPercent).reversed()));
+        flips.sort(
+                Comparator.comparingDouble(ShardFlipOpportunity::profitPerUnit)
+                        .reversed()
+                        .thenComparing(
+                                Comparator.comparingDouble(ShardFlipOpportunity::roiPercent)
+                                        .reversed()));
 
         if (flips.size() > limit) {
             return List.copyOf(flips.subList(0, limit));

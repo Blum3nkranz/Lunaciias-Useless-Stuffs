@@ -6,10 +6,11 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** Shared HTTP client and dynamic User-Agent for Item List and Market Price requests. */
 public final class ItemListHttp {
-    private static final HttpClient CLIENT = HttpClient.newBuilder()
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .connectTimeout(Duration.ofSeconds(15))
-        .build();
+    private static final HttpClient CLIENT =
+            HttpClient.newBuilder()
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .connectTimeout(Duration.ofSeconds(15))
+                    .build();
     private static final String USER_AGENT = resolveUserAgent();
 
     private ItemListHttp() {}
@@ -31,6 +32,6 @@ public final class ItemListHttp {
         } catch (Throwable ignored) {
             // Unit tests run without a FabricLoader runtime.
         }
-        return "LUS-ItemList/1.0.2";
+        return "LUS-ItemList/1.0.3";
     }
 }

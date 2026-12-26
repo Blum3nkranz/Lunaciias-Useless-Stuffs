@@ -22,12 +22,12 @@ import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Immutable catalog of Hypixel SkyBlock Attribute Shards and fusion recipes parsed from
- * SkyShards {@code fusion-data.json} (or gzipped equivalent).
- * Zero Minecraft client dependencies.
+ * Immutable catalog of Hypixel SkyBlock Attribute Shards and fusion recipes parsed from SkyShards
+ * {@code fusion-data.json} (or gzipped equivalent). Zero Minecraft client dependencies.
  */
 public final class ShardCatalog {
-    public static final String BUNDLED_RESOURCE = "/assets/sanctuary_orbs/data/shard-fusion-data.json.gz";
+    public static final String BUNDLED_RESOURCE =
+            "/assets/sanctuary_orbs/data/shard-fusion-data.json.gz";
 
     private final Map<String, ShardDefinition> byId;
     private final Map<String, ShardDefinition> byIdLower;
@@ -39,11 +39,10 @@ public final class ShardCatalog {
     private final int recipeCount;
 
     private ShardCatalog(
-        Map<String, ShardDefinition> byId,
-        Map<String, List<FusionRecipe>> recipesByOutput,
-        Map<String, Set<String>> dependentsByInput,
-        int recipeCount
-    ) {
+            Map<String, ShardDefinition> byId,
+            Map<String, List<FusionRecipe>> recipesByOutput,
+            Map<String, Set<String>> dependentsByInput,
+            int recipeCount) {
         this.byId = Collections.unmodifiableMap(new LinkedHashMap<>(byId));
         var idLower = new LinkedHashMap<String, ShardDefinition>(byId.size());
         var internal = new LinkedHashMap<String, ShardDefinition>(byId.size());
@@ -79,7 +78,8 @@ public final class ShardCatalog {
     public static ShardCatalog loadBundled() {
         try (InputStream raw = ShardCatalog.class.getResourceAsStream(BUNDLED_RESOURCE)) {
             if (raw == null) {
-                throw new IllegalStateException("Missing bundled shard fusion data resource: " + BUNDLED_RESOURCE);
+                throw new IllegalStateException(
+                        "Missing bundled shard fusion data resource: " + BUNDLED_RESOURCE);
             }
             return parse(raw);
         } catch (IOException e) {
@@ -96,7 +96,8 @@ public final class ShardCatalog {
             buffered.reset();
             boolean isGzip = (b1 == 0x1f && b2 == 0x8b);
             try (InputStream stream = isGzip ? new GZIPInputStream(buffered) : buffered;
-                 InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                    InputStreamReader reader =
+                            new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                 JsonElement el = JsonParser.parseReader(reader);
                 if (el == null || !el.isJsonObject()) {
                     throw new IOException("Expected JSON object for shard fusion data");
@@ -122,7 +123,10 @@ public final class ShardCatalog {
                 String rarity = NeuData.text(obj, "rarity", "");
                 int fuseAmount = Math.max(1, (int) NeuData.number(obj, "fuse_amount", 1));
                 String internalId = NeuData.text(obj, "internal_id", "");
-                shards.put(id, new ShardDefinition(id, name, family, type, rarity, fuseAmount, internalId));
+                shards.put(
+                        id,
+                        new ShardDefinition(
+                                id, name, family, type, rarity, fuseAmount, internalId));
             }
         }
 
@@ -140,7 +144,8 @@ public final class ShardCatalog {
                 String outputId = outEntry.getKey();
                 if (!shards.containsKey(outputId) || !outEntry.getValue().isJsonObject()) continue;
                 JsonObject byQty = outEntry.getValue().getAsJsonObject();
-                List<FusionRecipe> outList = recipesByOutput.computeIfAbsent(outputId, k -> new ArrayList<>());
+                List<FusionRecipe> outList =
+                        recipesByOutput.computeIfAbsent(outputId, k -> new ArrayList<>());
                 for (var qtyEntry : byQty.entrySet()) {
                     int outputQty;
                     try {
@@ -154,7 +159,8 @@ public final class ShardCatalog {
                         if (!pairEl.isJsonArray()) continue;
                         JsonArray pair = pairEl.getAsJsonArray();
                         if (pair.size() != 2) continue;
-                        if (!pair.get(0).isJsonPrimitive() || !pair.get(1).isJsonPrimitive()) continue;
+                        if (!pair.get(0).isJsonPrimitive() || !pair.get(1).isJsonPrimitive())
+                            continue;
                         String input1 = pair.get(0).getAsString();
                         String input2 = pair.get(1).getAsString();
                         ShardDefinition s1 = shards.get(input1);
@@ -162,8 +168,12 @@ public final class ShardCatalog {
                         if (s1 == null || s2 == null) continue;
                         boolean reptile = s1.isReptile() || s2.isReptile();
                         outList.add(new FusionRecipe(outputId, input1, input2, outputQty, reptile));
-                        dependentsByInput.computeIfAbsent(input1, k -> new LinkedHashSet<>()).add(outputId);
-                        dependentsByInput.computeIfAbsent(input2, k -> new LinkedHashSet<>()).add(outputId);
+                        dependentsByInput
+                                .computeIfAbsent(input1, k -> new LinkedHashSet<>())
+                                .add(outputId);
+                        dependentsByInput
+                                .computeIfAbsent(input2, k -> new LinkedHashSet<>())
+                                .add(outputId);
                         totalRecipes++;
                     }
                 }
@@ -198,9 +208,10 @@ public final class ShardCatalog {
         if (hit != null) return Optional.of(hit);
 
         // 4. Stripped trailing " shard"
-        String stripped = lower.endsWith(" shard")
-            ? lower.substring(0, lower.length() - " shard".length()).trim()
-            : lower;
+        String stripped =
+                lower.endsWith(" shard")
+                        ? lower.substring(0, lower.length() - " shard".length()).trim()
+                        : lower;
         if (!stripped.equals(lower) && !stripped.isEmpty()) {
             hit = byIdLower.get(stripped);
             if (hit != null) return Optional.of(hit);
@@ -243,7 +254,9 @@ public final class ShardCatalog {
         String trimmed = neuId.trim();
         if (neuData != null) {
             String bzId = neuData.shardBazaarByNeuId.get(trimmed);
-            if (bzId == null && trimmed.startsWith("ATTRIBUTE_SHARD_") && trimmed.indexOf(';') < 0) {
+            if (bzId == null
+                    && trimmed.startsWith("ATTRIBUTE_SHARD_")
+                    && trimmed.indexOf(';') < 0) {
                 bzId = neuData.shardBazaarByNeuId.get(trimmed + ";1");
             }
             if (bzId != null && !bzId.isEmpty()) {

@@ -31,8 +31,6 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 processResources {
-    // Superseded image-generated frames remain in source history, not the runtime.
-    exclude 'assets/sanctuary_orbs/textures/hud/selected/**'
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand 'version': project.version }
 }
@@ -43,6 +41,6 @@ tasks.register('collectLibrarySources', Copy) {
     from configurations.bundledLibrarySources
     into layout.buildDirectory.dir('third-party-sources')
 }
-jar { from('LICENSE'); from('REFERENCES.md'); from('ARTWORK.md'); from('LICENSE-MIT'); from('THIRD_PARTY_NOTICES.md'); from('SKYDIAO_PORT.md'); from('GREENHOUSE.md'); from('licenses') { into 'licenses' } }
+jar { from('LICENSE'); from('docs/REFERENCES.md'); from('docs/ARTWORK.md'); from('LICENSE-MIT'); from('THIRD_PARTY_NOTICES.md'); from('docs/SKYDIAO_PORT.md'); from('docs/GREENHOUSE.md'); from('licenses') { into 'licenses' } }
 
 apply from: 'gradle/editions.gradle'

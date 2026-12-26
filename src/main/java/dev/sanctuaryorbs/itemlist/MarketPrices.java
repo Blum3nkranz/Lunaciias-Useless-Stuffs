@@ -8,46 +8,70 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * Immutable market price snapshot (Lowest BIN, 1d Avg BIN, 3d AH Avg, Hypixel Bazaar)
- * and pure recursive cycle-safe raw craft cost calculator + NEU-style English tooltip formatter.
- * Adapted from NotEnoughUpdates APIManager & ItemPriceInformation (LGPL-3.0-or-later).
+ * Immutable market price snapshot (Lowest BIN, 1d Avg BIN, 3d AH Avg, Hypixel Bazaar) and pure
+ * recursive cycle-safe raw craft cost calculator + NEU-style English tooltip formatter. Adapted
+ * from NotEnoughUpdates APIManager & ItemPriceInformation (LGPL-3.0-or-later).
  */
 public final class MarketPrices {
     public record BazaarEntry(
-        double buyPrice,
-        double sellPrice,
-        double instaBuy,
-        double instaSell,
-        double buyVolumeWeek,
-        double sellVolumeWeek
-    ) {}
+            double buyPrice,
+            double sellPrice,
+            double instaBuy,
+            double instaSell,
+            double buyVolumeWeek,
+            double sellVolumeWeek) {}
 
     public record AuctionAvg(double price, double cleanPrice, double sales, double cleanSales) {}
 
     public record CraftCost(double cost, boolean fromRecipe) {}
 
-    public static final MarketPrices EMPTY = new MarketPrices(Map.of(), Map.of(), Map.of(), Map.of(), 0L, 0L);
+    public static final MarketPrices EMPTY =
+            new MarketPrices(Map.of(), Map.of(), Map.of(), Map.of(), 0L, 0L);
 
-    private static final Pattern BAZAAR_ENCHANT_PATTERN = Pattern.compile("ENCHANTMENT_(.+)_(\\d+)");
-    private static final Pattern AH_PET_PATTERN = Pattern.compile("^LVL_(\\d+)_(COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC)_([A-Z0-9_]+)$");
+    private static final Pattern BAZAAR_ENCHANT_PATTERN =
+            Pattern.compile("ENCHANTMENT_(.+)_(\\d+)");
+    private static final Pattern AH_PET_PATTERN =
+            Pattern.compile(
+                    "^LVL_(\\d+)_(COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC)_([A-Z0-9_]+)$");
     private static final Pattern AH_RUNE_PATTERN = Pattern.compile("^([A-Z0-9_]+_RUNE)_(\\d+)$");
-    private static final Pattern AH_POTION_PATTERN = Pattern.compile("^([A-Z0-9_]+)_POTION_(\\d+)((?:_(?:ENHANCED|EXTENDED|SPLASH))*)$");
-    private static final Pattern AH_CRAB_HAT_ANIMATED_PATTERN = Pattern.compile("^PARTY_HAT_CRAB_ANIMATED_([A-Z]+)$");
-    private static final Pattern AH_NEW_YEAR_CAKE_PATTERN = Pattern.compile("^NEW_YEAR_CAKE_(\\d+)$");
-    private static final List<String> PET_RARITIES = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
-    private static final Set<String> HARDCODED_VANILLA = Set.of(
-        "WOOD_AXE", "WOOD_HOE", "WOOD_PICKAXE", "WOOD_SPADE", "WOOD_SWORD",
-        "GOLD_AXE", "GOLD_HOE", "GOLD_PICKAXE", "GOLD_SPADE", "GOLD_SWORD",
-        "ROOKIE_HOE"
-    );
+    private static final Pattern AH_POTION_PATTERN =
+            Pattern.compile("^([A-Z0-9_]+)_POTION_(\\d+)((?:_(?:ENHANCED|EXTENDED|SPLASH))*)$");
+    private static final Pattern AH_CRAB_HAT_ANIMATED_PATTERN =
+            Pattern.compile("^PARTY_HAT_CRAB_ANIMATED_([A-Z]+)$");
+    private static final Pattern AH_NEW_YEAR_CAKE_PATTERN =
+            Pattern.compile("^NEW_YEAR_CAKE_(\\d+)$");
+    private static final List<String> PET_RARITIES =
+            List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
+    private static final Set<String> HARDCODED_VANILLA =
+            Set.of(
+                    "WOOD_AXE",
+                    "WOOD_HOE",
+                    "WOOD_PICKAXE",
+                    "WOOD_SPADE",
+                    "WOOD_SWORD",
+                    "GOLD_AXE",
+                    "GOLD_HOE",
+                    "GOLD_PICKAXE",
+                    "GOLD_SPADE",
+                    "GOLD_SWORD",
+                    "ROOKIE_HOE");
     private static final Pattern STORED_SACK = Pattern.compile(".*Stored:\\s*([\\d,]+)/.*");
     private static final Pattern STORED_AMOUNT = Pattern.compile(".*Amount:\\s*([\\d,]+).*");
-    private static final Pattern STORED_COMPOST = Pattern.compile(".*Compost Available:\\s*([\\d,]+).*");
-    private static final Pattern STORED_BAZAAR = Pattern.compile(".*(?:Offer|Order) amount:\\s*([\\d,]+)x.*");
-    private static final Pattern STORED_OWNED = Pattern.compile(".*Owned:\\s*([\\d,]+)(?:\\s+Shards?)?\\s*$");
-    private static final ThreadLocal<DecimalFormat> FMT_COINS = ThreadLocal.withInitial(() -> new DecimalFormat("#,##0.#", DecimalFormatSymbols.getInstance(Locale.US)));
-    private static final ThreadLocal<DecimalFormat> FMT_SHORT = ThreadLocal.withInitial(() -> new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.US)));
-    private static final ThreadLocal<DecimalFormat> FMT_INT = ThreadLocal.withInitial(() -> new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.US)));
+    private static final Pattern STORED_COMPOST =
+            Pattern.compile(".*Compost Available:\\s*([\\d,]+).*");
+    private static final Pattern STORED_BAZAAR =
+            Pattern.compile(".*(?:Offer|Order) amount:\\s*([\\d,]+)x.*");
+    private static final Pattern STORED_OWNED =
+            Pattern.compile(".*Owned:\\s*([\\d,]+)(?:\\s+Shards?)?\\s*$");
+    private static final ThreadLocal<DecimalFormat> FMT_COINS =
+            ThreadLocal.withInitial(() ->
+                    new DecimalFormat("#,##0.#", DecimalFormatSymbols.getInstance(Locale.US)));
+    private static final ThreadLocal<DecimalFormat> FMT_SHORT =
+            ThreadLocal.withInitial(
+                    () -> new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.US)));
+    private static final ThreadLocal<DecimalFormat> FMT_INT =
+            ThreadLocal.withInitial(
+                    () -> new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.US)));
 
     public final Map<String, Long> lowestBin;
     public final Map<String, Double> avgBin1d;
@@ -57,38 +81,43 @@ public final class MarketPrices {
     public final long lowestBinUpdatedAt;
     public final long bazaarUpdatedAt;
 
-    private final ConcurrentHashMap<String, Optional<CraftCost>> craftCostCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Optional<CraftCost>> craftCostCache =
+            new ConcurrentHashMap<>();
 
     public MarketPrices(
-        Map<String, Long> lowestBin,
-        Map<String, Double> avgBin1d,
-        Map<String, BazaarEntry> bazaar,
-        long lowestBinUpdatedAt,
-        long bazaarUpdatedAt
-    ) {
+            Map<String, Long> lowestBin,
+            Map<String, Double> avgBin1d,
+            Map<String, BazaarEntry> bazaar,
+            long lowestBinUpdatedAt,
+            long bazaarUpdatedAt) {
         this(lowestBin, avgBin1d, Map.of(), bazaar, lowestBinUpdatedAt, bazaarUpdatedAt, Map.of());
     }
 
     public MarketPrices(
-        Map<String, Long> lowestBin,
-        Map<String, Double> avgBin1d,
-        Map<String, AuctionAvg> auctionAvg3d,
-        Map<String, BazaarEntry> bazaar,
-        long lowestBinUpdatedAt,
-        long bazaarUpdatedAt
-    ) {
-        this(lowestBin, avgBin1d, auctionAvg3d, bazaar, lowestBinUpdatedAt, bazaarUpdatedAt, Map.of());
+            Map<String, Long> lowestBin,
+            Map<String, Double> avgBin1d,
+            Map<String, AuctionAvg> auctionAvg3d,
+            Map<String, BazaarEntry> bazaar,
+            long lowestBinUpdatedAt,
+            long bazaarUpdatedAt) {
+        this(
+                lowestBin,
+                avgBin1d,
+                auctionAvg3d,
+                bazaar,
+                lowestBinUpdatedAt,
+                bazaarUpdatedAt,
+                Map.of());
     }
 
     public MarketPrices(
-        Map<String, Long> lowestBin,
-        Map<String, Double> avgBin1d,
-        Map<String, AuctionAvg> auctionAvg3d,
-        Map<String, BazaarEntry> bazaar,
-        long lowestBinUpdatedAt,
-        long bazaarUpdatedAt,
-        Map<String, String> bazaarAliases
-    ) {
+            Map<String, Long> lowestBin,
+            Map<String, Double> avgBin1d,
+            Map<String, AuctionAvg> auctionAvg3d,
+            Map<String, BazaarEntry> bazaar,
+            long lowestBinUpdatedAt,
+            long bazaarUpdatedAt,
+            Map<String, String> bazaarAliases) {
         this.lowestBin = Map.copyOf(lowestBin);
         this.avgBin1d = Map.copyOf(avgBin1d);
         this.auctionAvg3d = Map.copyOf(auctionAvg3d);
@@ -99,7 +128,14 @@ public final class MarketPrices {
     }
 
     public MarketPrices withBazaarAliases(Map<String, String> aliases) {
-        return new MarketPrices(lowestBin, avgBin1d, auctionAvg3d, bazaar, lowestBinUpdatedAt, bazaarUpdatedAt, aliases);
+        return new MarketPrices(
+                lowestBin,
+                avgBin1d,
+                auctionAvg3d,
+                bazaar,
+                lowestBinUpdatedAt,
+                bazaarUpdatedAt,
+                aliases);
     }
 
     public boolean hasData() {
@@ -158,7 +194,10 @@ public final class MarketPrices {
         return null;
     }
 
-    /** Primary market value used for sorting and raw craft pricing: Bazaar insta-buy/buy, else Lowest BIN, else 3d AH. */
+    /**
+     * Primary market value used for sorting and raw craft pricing: Bazaar insta-buy/buy, else
+     * Lowest BIN, else 3d AH.
+     */
     public double value(String neuId) {
         var bz = bazaar(neuId);
         if (bz != null) {
@@ -224,7 +263,8 @@ public final class MarketPrices {
                 double v = val.getAsDouble();
                 if (Double.isFinite(v) && v > 0) {
                     double rounded = Math.rint(v);
-                    insertAuctionValue(map, fallback, e.getKey(), new AuctionAvg(rounded, 0, 0, 0), rounded);
+                    insertAuctionValue(
+                            map, fallback, e.getKey(), new AuctionAvg(rounded, 0, 0, 0), rounded);
                 }
             } else if (val.isJsonObject()) {
                 // Nested object format from moulberry.codes/auction_averages/3day.json.gz
@@ -237,7 +277,12 @@ public final class MarketPrices {
                 double cleanSales = NeuData.number(obj, "clean_sales", 0);
                 if (unitPrice > 0 || cleanPrice > 0) {
                     double cmp = cleanPrice > 0 ? cleanPrice : unitPrice;
-                    insertAuctionValue(map, fallback, e.getKey(), new AuctionAvg(unitPrice, cleanPrice, sales, cleanSales), cmp);
+                    insertAuctionValue(
+                            map,
+                            fallback,
+                            e.getKey(),
+                            new AuctionAvg(unitPrice, cleanPrice, sales, cleanSales),
+                            cmp);
                 }
             }
         }
@@ -245,7 +290,12 @@ public final class MarketPrices {
         return map;
     }
 
-    private static <T> void insertAuctionValue(Map<String, T> map, Map<String, T> fallback, String rawKey, T value, double numericPrice) {
+    private static <T> void insertAuctionValue(
+            Map<String, T> map,
+            Map<String, T> fallback,
+            String rawKey,
+            T value,
+            double numericPrice) {
         if (rawKey == null || rawKey.isEmpty()) return;
         map.put(rawKey, value);
 
@@ -299,7 +349,8 @@ public final class MarketPrices {
         }
     }
 
-    private static <T> void putMinFallback(Map<String, T> fallback, String key, T value, double candidatePrice) {
+    private static <T> void putMinFallback(
+            Map<String, T> fallback, String key, T value, double candidatePrice) {
         T prev = fallback.get(key);
         if (prev == null || candidatePrice < priceOf(prev)) {
             fallback.put(key, value);
@@ -314,7 +365,8 @@ public final class MarketPrices {
     }
 
     public static Map<String, BazaarEntry> parseBazaar(JsonObject root) {
-        if (root == null || !root.has("products") || !root.get("products").isJsonObject()) return Map.of();
+        if (root == null || !root.has("products") || !root.get("products").isJsonObject())
+            return Map.of();
         var products = root.getAsJsonObject("products");
         var map = new HashMap<String, BazaarEntry>(products.size() * 2);
         for (var e : products.entrySet()) {
@@ -329,7 +381,9 @@ public final class MarketPrices {
             double instaBuy = firstSummaryPrice(prod, "buy_summary");
             double instaSell = firstSummaryPrice(prod, "sell_summary");
             if (buyPrice <= 0 && sellPrice <= 0 && instaBuy <= 0 && instaSell <= 0) continue;
-            map.put(transformBazaarId(e.getKey()), new BazaarEntry(buyPrice, sellPrice, instaBuy, instaSell, buyWeek, sellWeek));
+            map.put(
+                    transformBazaarId(e.getKey()),
+                    new BazaarEntry(buyPrice, sellPrice, instaBuy, instaSell, buyWeek, sellWeek));
         }
         return map;
     }
@@ -376,7 +430,9 @@ public final class MarketPrices {
         if (recipes != null) {
             RECIPE_LOOP:
             for (var r : recipes) {
-                if (r.kind() != NeuData.Kind.CRAFTING && r.kind() != NeuData.Kind.FORGE && r.kind() != NeuData.Kind.NPC_SHOP) {
+                if (r.kind() != NeuData.Kind.CRAFTING
+                        && r.kind() != NeuData.Kind.FORGE
+                        && r.kind() != NeuData.Kind.NPC_SHOP) {
                     continue;
                 }
                 if (r.kind() == NeuData.Kind.NPC_SHOP && vanilla) continue;
@@ -415,16 +471,21 @@ public final class MarketPrices {
         return item != null && item.vanilla();
     }
 
-    public static int detectStoredMultiplier(List<String> cleanLore, int stackCount, int maxStackSize) {
+    public static int detectStoredMultiplier(
+            List<String> cleanLore, int stackCount, int maxStackSize) {
         if (cleanLore != null) {
             for (String line : cleanLore) {
-                for (Pattern p : new Pattern[]{ STORED_SACK, STORED_AMOUNT, STORED_COMPOST, STORED_BAZAAR, STORED_OWNED }) {
+                for (Pattern p :
+                        new Pattern[] {
+                            STORED_SACK, STORED_AMOUNT, STORED_COMPOST, STORED_BAZAAR, STORED_OWNED
+                        }) {
                     var m = p.matcher(line);
                     if (m.matches()) {
                         try {
                             int n = Integer.parseInt(m.group(1).replace(",", ""));
                             if (n > 0) return n;
-                        } catch (NumberFormatException ignored) {}
+                        } catch (NumberFormatException ignored) {
+                        }
                     }
                 }
             }
@@ -433,22 +494,38 @@ public final class MarketPrices {
     }
 
     /** Formats tooltip price lines in exact NotEnoughUpdates English style. */
-    public List<String> formatTooltipLines(String neuId, NeuData data, int shiftMultiplier, boolean shiftHeld) {
+    public List<String> formatTooltipLines(
+            String neuId, NeuData data, int shiftMultiplier, boolean shiftHeld) {
         return formatTooltipLines(neuId, data, shiftMultiplier, shiftHeld, false, false);
     }
 
-    public List<String> formatTooltipLines(String neuId, NeuData data, int shiftMultiplier, boolean shiftHeld, boolean ignoredLocale) {
+    public List<String> formatTooltipLines(
+            String neuId,
+            NeuData data,
+            int shiftMultiplier,
+            boolean shiftHeld,
+            boolean ignoredLocale) {
         return formatTooltipLines(neuId, data, shiftMultiplier, shiftHeld, ignoredLocale, false);
     }
 
-    public List<String> formatTooltipLines(String neuId, NeuData data, int shiftMultiplier, boolean shiftHeld, boolean ignoredLocale, boolean compact) {
+    public List<String> formatTooltipLines(
+            String neuId,
+            NeuData data,
+            int shiftMultiplier,
+            boolean shiftHeld,
+            boolean ignoredLocale,
+            boolean compact) {
         if (neuId == null || neuId.isEmpty() || "SKYBLOCK_MENU".equals(neuId)) return List.of();
         var bz = resolveBazaarEntry(neuId, data);
         long lbin = lowestBin(neuId);
         double avg1d = avgBin1d(neuId);
         var avg3d = auctionAvg3d(neuId);
         var craft = craftCost(neuId, data);
-        if (bz == null && lbin <= 0 && avg1d <= 0 && avg3d == null && (craft == null || !craft.fromRecipe())) {
+        if (bz == null
+                && lbin <= 0
+                && avg1d <= 0
+                && avg3d == null
+                && (craft == null || !craft.fromRecipe())) {
             return List.of();
         }
 
@@ -456,7 +533,8 @@ public final class MarketPrices {
         int plusIdx = neuId.indexOf('+');
         String basePetId = plusIdx > 0 ? neuId.substring(0, plusIdx) : "";
         String petLevelTag = plusIdx > 0 ? neuId.substring(plusIdx + 1) : "";
-        boolean hasPetLevel = !petLevelTag.isEmpty() && petLevelTag.chars().allMatch(Character::isDigit);
+        boolean hasPetLevel =
+                !petLevelTag.isEmpty() && petLevelTag.chars().allMatch(Character::isDigit);
         String levelSuffix = hasPetLevel ? " (Lv" + petLevelTag + ")" : "";
         long altPetBin = -1L;
         String altPetLabel = "";
@@ -485,19 +563,40 @@ public final class MarketPrices {
                 if (bz.buyPrice() > 0 || bz.sellPrice() > 0) {
                     String buy = bz.buyPrice() > 0 ? formatShort(bz.buyPrice() * mult) : "-";
                     String sell = bz.sellPrice() > 0 ? formatShort(bz.sellPrice() * mult) : "-";
-                    out.add("§e§lBZ: §6§lBuy " + buy + " §7/ §6§lSell " + sell + (mult > 1 ? " §8(x" + formatInteger(mult) + ")" : ""));
+                    out.add(
+                            "§e§lBZ: §6§lBuy "
+                                    + buy
+                                    + " §7/ §6§lSell "
+                                    + sell
+                                    + (mult > 1 ? " §8(x" + formatInteger(mult) + ")" : ""));
                 } else if (bz.instaBuy() > 0 || bz.instaSell() > 0) {
                     String buy = bz.instaBuy() > 0 ? formatShort(bz.instaBuy() * mult) : "-";
                     String sell = bz.instaSell() > 0 ? formatShort(bz.instaSell() * mult) : "-";
-                    out.add("§e§lBZ Insta: §6§l" + buy + " §7/ §6§l" + sell + (mult > 1 ? " §8(x" + formatInteger(mult) + ")" : ""));
+                    out.add(
+                            "§e§lBZ Insta: §6§l"
+                                    + buy
+                                    + " §7/ §6§l"
+                                    + sell
+                                    + (mult > 1 ? " §8(x" + formatInteger(mult) + ")" : ""));
                 }
             } else if (lbin > 0) {
-                String line = formatNeuPrice("Lowest BIN" + levelSuffix + ": ", lbin * (double) mult);
-                if (altPetBin > 0) line += " §7/ §6§l" + altPetLabel + " " + formatShort(altPetBin * (double) mult);
+                String line =
+                        formatNeuPrice("Lowest BIN" + levelSuffix + ": ", lbin * (double) mult);
+                if (altPetBin > 0)
+                    line +=
+                            " §7/ §6§l"
+                                    + altPetLabel
+                                    + " "
+                                    + formatShort(altPetBin * (double) mult);
                 out.add(line);
             } else if (avg3d != null && (avg3d.cleanPrice() > 0 || avg3d.price() > 0)) {
-                out.add(formatNeuPrice((avg3d.cleanPrice() > 0 ? "AH Price (Clean)" : "AH Price") + levelSuffix + ": ",
-                    (avg3d.cleanPrice() > 0 ? avg3d.cleanPrice() : avg3d.price()) * mult));
+                out.add(
+                        formatNeuPrice(
+                                (avg3d.cleanPrice() > 0 ? "AH Price (Clean)" : "AH Price")
+                                        + levelSuffix
+                                        + ": ",
+                                (avg3d.cleanPrice() > 0 ? avg3d.cleanPrice() : avg3d.price())
+                                        * mult));
             }
             if (craft != null && craft.fromRecipe() && craft.cost() > 0) {
                 out.add(formatNeuPrice("Raw Craft Cost: ", craft.cost() * mult));
@@ -510,8 +609,10 @@ public final class MarketPrices {
             }
             if (bz.buyPrice() > 0) out.add(formatNeuPrice("Bazaar Buy: ", bz.buyPrice() * mult));
             if (bz.sellPrice() > 0) out.add(formatNeuPrice("Bazaar Sell: ", bz.sellPrice() * mult));
-            if (bz.instaBuy() > 0) out.add(formatNeuPrice("Bazaar Insta-Buy: ", bz.instaBuy() * mult));
-            if (bz.instaSell() > 0) out.add(formatNeuPrice("Bazaar Insta-Sell: ", bz.instaSell() * mult));
+            if (bz.instaBuy() > 0)
+                out.add(formatNeuPrice("Bazaar Insta-Buy: ", bz.instaBuy() * mult));
+            if (bz.instaSell() > 0)
+                out.add(formatNeuPrice("Bazaar Insta-Sell: ", bz.instaSell() * mult));
             if (craft != null && craft.fromRecipe() && craft.cost() > 0) {
                 out.add(formatNeuPrice("Raw Craft Cost: ", craft.cost() * mult));
             }
@@ -519,12 +620,20 @@ public final class MarketPrices {
             if (!shiftHeld && shiftMultiplier > 1 && (lbin > 0 || avg1d > 0 || avg3d != null)) {
                 out.add("§8[SHIFT show x" + formatInteger(shiftMultiplier) + "]");
             }
-            if (lbin > 0) out.add(formatNeuPrice("Lowest BIN" + levelSuffix + ": ", lbin * (double) mult));
-            if (altPetBin > 0) out.add(formatNeuPrice("Lowest BIN (" + altPetLabel + "): ", altPetBin * (double) mult));
-            if (avg1d > 0) out.add(formatNeuPrice("AVG Lowest BIN" + levelSuffix + ": ", avg1d * mult));
+            if (lbin > 0)
+                out.add(formatNeuPrice("Lowest BIN" + levelSuffix + ": ", lbin * (double) mult));
+            if (altPetBin > 0)
+                out.add(
+                        formatNeuPrice(
+                                "Lowest BIN (" + altPetLabel + "): ", altPetBin * (double) mult));
+            if (avg1d > 0)
+                out.add(formatNeuPrice("AVG Lowest BIN" + levelSuffix + ": ", avg1d * mult));
             if (avg3d != null) {
                 if (avg3d.cleanPrice() > 0) {
-                    out.add(formatNeuPrice("AH Price (Clean)" + levelSuffix + ": ", avg3d.cleanPrice() * mult));
+                    out.add(
+                            formatNeuPrice(
+                                    "AH Price (Clean)" + levelSuffix + ": ",
+                                    avg3d.cleanPrice() * mult));
                 } else if (avg3d.price() > 0) {
                     out.add(formatNeuPrice("AH Price" + levelSuffix + ": ", avg3d.price() * mult));
                 }
@@ -538,7 +647,10 @@ public final class MarketPrices {
 
     public static String formatNeuPrice(String label, double price) {
         var fmt = FMT_COINS.get();
-        String number = (price > 5 && price < Integer.MAX_VALUE) ? fmt.format((int) price) : fmt.format(price);
+        String number =
+                (price > 5 && price < Integer.MAX_VALUE)
+                        ? fmt.format((int) price)
+                        : fmt.format(price);
         return "§e§l" + label + "§6§l" + number + " coins";
     }
 

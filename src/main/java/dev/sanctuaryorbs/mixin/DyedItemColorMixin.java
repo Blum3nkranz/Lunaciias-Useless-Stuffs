@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(DyedItemColor.class)
 public abstract class DyedItemColorMixin {
     @Inject(method = "getOrDefault", at = @At("HEAD"), cancellable = true)
-    private static void lus$customDyeColor(ItemStack stack, int defaultColor, CallbackInfoReturnable<Integer> cir) {
+    private static void lus$customDyeColor(
+            ItemStack stack, int defaultColor, CallbackInfoReturnable<Integer> cir) {
         Integer override = ItemCustomize.dyeColorOverride(stack);
         if (override != null) cir.setReturnValue(override);
     }

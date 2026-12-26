@@ -121,7 +121,7 @@ public final class PixelSmoke implements ClientModInitializer {
         action(()->{checks+=dev.sanctuaryorbs.NotificationSmoke.finish(mc);});
         action(()->{checks+=DiscoverySmoke.esp(mc);DiscoverySmoke.sevenCards();});
         action(()->{if(notifications().frames(System.nanoTime()).size()!=7)throw new AssertionError("seven visible notifications including persistent ESP");shot("76-seven-notifications.png");});
-        action(()->{mc.level.removeEntity(-29301,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);OrbHudClient.config.esp.enabled=false;CustomEsp.tick(mc);NotificationHud.clear();OrbHudClient.config.notifications.maxVisible=3;});
+        action(()->{mc.level.removeEntity(-29301,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);OrbHudClient.config.esp.enabled=false;CustomEsp.tick();NotificationHud.clear();OrbHudClient.config.notifications.maxVisible=3;});
         action(()->shot("13-in-game-toggle.png"));
         action(()->{mc.setScreen(null);keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);});
         action(()->shot("14-in-game-stacked.png"));

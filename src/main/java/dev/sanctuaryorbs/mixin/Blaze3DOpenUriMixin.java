@@ -1,7 +1,7 @@
 package dev.sanctuaryorbs.mixin;
 
 import com.mojang.blaze3d.Blaze3D;
-import dev.sanctuaryorbs.WindowsUriOpener;
+import dev.sanctuaryorbs.core.WindowsUriOpener;
 import java.net.URI;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -1,5 +1,11 @@
 package dev.sanctuaryorbs;
 import java.util.Arrays;
+import dev.sanctuaryorbs.hud.HdHudArt;
+import dev.sanctuaryorbs.hud.HudFrameCache;
+import dev.sanctuaryorbs.hud.HudOptions;
+import dev.sanctuaryorbs.hud.HudPainter;
+import dev.sanctuaryorbs.hud.HudRaster;
+import dev.sanctuaryorbs.hud.HudStyle;
 /** CPU raster only. Does not measure upload/GPU/frame time. Run against compiled main classes. */
 public final class HudOptimizationBenchmark {
     public static void main(String[] args){

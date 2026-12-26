@@ -6,6 +6,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(Minecraft.class)
 public interface MinecraftClickAccess {
-    @Invoker("startAttack") boolean lus$attack();
-    @Invoker("startUseItem") void lus$use();
+    @Invoker("startAttack")
+    boolean lus$attack();
+
+    @Invoker("startUseItem")
+    void lus$use();
 }

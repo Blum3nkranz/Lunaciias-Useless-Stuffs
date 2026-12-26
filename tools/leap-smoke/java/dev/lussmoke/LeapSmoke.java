@@ -73,7 +73,7 @@ public final class LeapSmoke implements ClientModInitializer {
         var config=OrbHudClient.config.leap;config.enabled=true;config.menuOnly=true;
         config.targets.get(LeapConfig.Context.S1).enabled=true;config.targets.get(LeapConfig.Context.S1).name="Ann";
         var binding=KeyMapping.get("key.sanctuary_orbs.leap");binding.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW_KEY_G));KeyMapping.resetMapping();
-        original=mc.gameMode;spy=new Spy();mc.gameMode=spy;ManualLeap.reset();ManualLeap.tick(mc);
+        original=mc.gameMode;spy=new Spy();mc.gameMode=spy;ManualLeap.reset();ManualLeap.tick();
         check(mc.getCurrentServer()!=null,"isolated fixture sidebar enabled");
     }
     NotificationStack notices()throws Exception{return (NotificationStack)field(NotificationHud.class,"STACK").get(null);}
@@ -85,10 +85,10 @@ public final class LeapSmoke implements ClientModInitializer {
         check(spy.uses==0&&spy.clicks==0,"menu-only key outside menu performs no action");
         menu("Chest",true);keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
         check(spy.clicks==0,"unrelated container untouched");
-        menu("Spirit Leap",true);ManualLeap.tick(mc);
+        menu("Spirit Leap",true);ManualLeap.tick();
         check(spy.clicks==0,"earlier key not queued until menu opens");
         for(String message:List.of("Ann opened a WITHER door!","[BOSS] Storm: Oof","The Energy Laser is charging up!","Ann completed a device!"))ManualLeap.chat(message);
-        for(int i=0;i<20;i++)ManualLeap.tick(mc);
+        for(int i=0;i<20;i++)ManualLeap.tick();
         check(spy.clicks==0&&spy.uses==0,"chat and ticks never initiate leap");check(targetNotices()==0,"no target notice before a real click");
         keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
         check(spy.clicks==1&&spy.slot==11&&spy.uses==0,"real keyboard mixin selects exact Ann head in existing menu");
@@ -96,7 +96,7 @@ public final class LeapSmoke implements ClientModInitializer {
         keyboard(GLFW_REPEAT);keyboard(GLFW_REPEAT);keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
         check(spy.clicks==1,"held key and repeated press cannot double-click same menu");check(targetNotices()==1,"repeated keys do not duplicate target notices");
         menu("Spirit Leap",false);keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
-        head(11,"Ann");ManualLeap.tick(mc);
+        head(11,"Ann");ManualLeap.tick();
         check(spy.clicks==1,"unloaded menu key is not replayed after heads arrive");
         keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);check(spy.clicks==2,"fresh press after load works");
         menu("Spirit Leap",false);head(11,"Anna");keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
@@ -115,22 +115,22 @@ public final class LeapSmoke implements ClientModInitializer {
         var config=OrbHudClient.config.leap;config.menuOnly=false;fresh();
         mouse(0,GLFW_PRESS);mouse(0,GLFW_RELEASE);
         check(spy.uses==1&&spy.clicks==3,"legacy left-click opens via held item and waits for contents");
-        head(11,"Ann");ManualLeap.tick(mc);ManualLeap.tick(mc);
+        head(11,"Ann");ManualLeap.tick();ManualLeap.tick();
         check(spy.clicks==4&&spy.slot==11,"legacy request selects once after menu fills");
         fresh();keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);check(spy.uses==2,"legacy bound key also opens held Leap");
-        close();menu("Spirit Leap",true);ManualLeap.tick(mc);
+        close();menu("Spirit Leap",true);ManualLeap.tick();
         check(spy.clicks==4,"closing empty menu cancels pending click permanently");
-        fresh();keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);config.menuOnly=true;head(11,"Ann");ManualLeap.tick(mc);
+        fresh();keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);config.menuOnly=true;head(11,"Ann");ManualLeap.tick();
         check(spy.clicks==4,"switching to menu-only cancels an old legacy request");
         config.menuOnly=false;fresh();keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
         Object request=field(ManualLeap.class,"pending").get(null);field(request,"deadline").setLong(request,System.nanoTime()-1);
-        head(11,"Ann");ManualLeap.tick(mc);check(spy.clicks==4,"expired request never clicks late-arriving target");
-        fresh();keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);ManualLeap.reset();head(11,"Ann");ManualLeap.tick(mc);
+        head(11,"Ann");ManualLeap.tick();check(spy.clicks==4,"expired request never clicks late-arriving target");
+        fresh();keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);ManualLeap.reset();head(11,"Ann");ManualLeap.tick();
         check(spy.clicks==4,"world/disconnect reset drops pending requests");
         menu("Spirit Leap",true);config.enabled=false;keyboard(GLFW_PRESS);keyboard(GLFW_RELEASE);
         check(spy.clicks==4,"disabled feature cannot select a target");config.enabled=true;
     }
-    void fresh(){close();heldLeap();ManualLeap.reset();ManualLeap.tick(mc);}
+    void fresh(){close();heldLeap();ManualLeap.reset();ManualLeap.tick();}
     void close(){mc.setScreen(null);mc.player.containerMenu=mc.player.inventoryMenu;}
     void heldLeap(){var stack=new ItemStack(Items.ENDER_PEARL);var tag=new CompoundTag();tag.putString("id","INFINITE_SPIRIT_LEAP");stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));mc.player.setItemInHand(InteractionHand.MAIN_HAND,stack);}
     void menu(String title,boolean loaded){var menu=ChestMenu.threeRows(51,mc.player.getInventory());mc.player.containerMenu=menu;mc.setScreen(new ContainerScreen(menu,mc.player.getInventory(),Component.literal(title)));if(loaded){head(10,"Anna");head(11,"[MVP+] Ann");}}

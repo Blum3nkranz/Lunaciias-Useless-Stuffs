@@ -3,8 +3,8 @@ package dev.sanctuaryorbs.itemlist;
 import java.util.*;
 
 /**
- * Pure 50-entry navigation history stack for Recipe / Usage viewer screens.
- * Adapted from NotEnoughUpdates RecipeHistory (LGPL-3.0-or-later).
+ * Pure 50-entry navigation history stack for Recipe / Usage viewer screens. Adapted from
+ * NotEnoughUpdates RecipeHistory (LGPL-3.0-or-later).
  */
 public final class RecipeHistory<T> {
     public static final int MAX_SIZE = 50;

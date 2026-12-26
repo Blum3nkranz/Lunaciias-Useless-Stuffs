@@ -4,7 +4,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeHistoryTest {
-    @Test void navigatesBackForwardTruncatesBranchesAndCapsAt50() {
+    @Test
+    void navigatesBackForwardTruncatesBranchesAndCapsAt50() {
         var h = new RecipeHistory<String>();
         assertFalse(h.canGoBack());
         assertFalse(h.canGoForward());

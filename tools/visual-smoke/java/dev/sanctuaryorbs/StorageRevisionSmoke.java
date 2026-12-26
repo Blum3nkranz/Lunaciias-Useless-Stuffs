@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
+import dev.sanctuaryorbs.core.LocalWrites;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.storage.StorageOverlay;
 
 /** Native container/input regression. All menus and commands belong to the isolated local fixture. */
 final class StorageRevisionSmoke {

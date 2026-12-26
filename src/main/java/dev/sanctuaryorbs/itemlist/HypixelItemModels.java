@@ -28,16 +28,18 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 /**
  * Matches SkyBlock ItemList stacks to Hypixel official resource pack item models using
  * PackDisabler-aligned rules (runtime PackDisabler table, bundled static map, and unique
- * resource-pack leaf names), verified against currently loaded client resources to avoid
- * missing purple-black textures.
+ * resource-pack leaf names), verified against currently loaded client resources to avoid missing
+ * purple-black textures.
  */
 public final class HypixelItemModels {
     public record Snapshot(Set<Identifier> loadedModels, Map<String, Identifier> uniqueLeafModels) {
         public static final Snapshot EMPTY = new Snapshot(Set.of(), Map.of());
     }
 
-    private static final String STATIC_RESOURCE = "/assets/sanctuary_orbs/itemlist/hypixel-item-models.json";
-    private static final Identifier LISTENER_ID = Identifier.fromNamespaceAndPath("sanctuary_orbs", "hypixel_item_models");
+    private static final String STATIC_RESOURCE =
+            "/assets/sanctuary_orbs/itemlist/hypixel-item-models.json";
+    private static final Identifier LISTENER_ID =
+            Identifier.fromNamespaceAndPath("sanctuary_orbs", "hypixel_item_models");
     private static final String HYPIXEL_NS = "hypixel_skyblock";
     private static final String MINECRAFT_NS = "minecraft";
     private static final long RUNTIME_RETRY_MS = 1_000L;
@@ -51,8 +53,7 @@ public final class HypixelItemModels {
     private static Method packDisablerGetModels;
     private static Object packDisablerCompanion;
 
-    private HypixelItemModels() {
-    }
+    private HypixelItemModels() {}
 
     /** Matches PackDisabler Utils.normalizedId: replaces ':' with '-'. */
     public static String normalizeId(String raw) {
@@ -67,26 +68,40 @@ public final class HypixelItemModels {
     public static synchronized void registerReloadListener() {
         if (listenerRegistered) return;
         listenerRegistered = true;
-        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(LISTENER_ID,
-                new SimpleReloadListener<Snapshot>() {
-                    @Override
-                    protected Snapshot prepare(PreparableReloadListener.SharedState state) {
-                        var keys = state.resourceManager().listResources("items",
-                                id -> HYPIXEL_NS.equals(id.getNamespace()) && id.getPath().endsWith(".json")).keySet();
-                        return scanResourceIds(keys);
-                    }
+        ResourceLoader.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(
+                        LISTENER_ID,
+                        new SimpleReloadListener<Snapshot>() {
+                            @Override
+                            protected Snapshot prepare(PreparableReloadListener.SharedState state) {
+                                var keys =
+                                        state.resourceManager()
+                                                .listResources(
+                                                        "items",
+                                                        id ->
+                                                                HYPIXEL_NS.equals(id.getNamespace())
+                                                                        && id.getPath()
+                                                                                .endsWith(".json"))
+                                                .keySet();
+                                return scanResourceIds(keys);
+                            }
 
-                    @Override
-                    protected void apply(Snapshot next, PreparableReloadListener.SharedState state) {
-                        boolean changed = !next.loadedModels().equals(snapshot.loadedModels());
-                        snapshot = next;
-                        if (changed) {
-                            ItemListFeature.LOG.info("Hypixel official pack index updated: {} models ({} unique item leaves)",
-                                    next.loadedModels().size(), next.uniqueLeafModels().size());
-                            ItemListFeature.onResourcesReloaded();
-                        }
-                    }
-                });
+                            @Override
+                            protected void apply(
+                                    Snapshot next, PreparableReloadListener.SharedState state) {
+                                boolean changed =
+                                        !next.loadedModels().equals(snapshot.loadedModels());
+                                snapshot = next;
+                                if (changed) {
+                                    ItemListFeature.LOG.info(
+                                            "Hypixel official pack index updated: {} models ({}"
+                                                + " unique item leaves)",
+                                            next.loadedModels().size(),
+                                            next.uniqueLeafModels().size());
+                                    ItemListFeature.onResourcesReloaded();
+                                }
+                            }
+                        });
     }
 
     /** Pure helper indexing loaded hypixel_skyblock item definition resource paths. */
@@ -104,7 +119,8 @@ public final class HypixelItemModels {
             Identifier modelId = Identifier.tryBuild(HYPIXEL_NS, modelPath);
             if (modelId == null) continue;
             loaded.add(modelId);
-            // Exclude entity/ definitions from leaf fallback so combat entity assets cannot hijack items.
+            // Exclude entity/ definitions from leaf fallback so combat entity assets cannot hijack
+            // items.
             if (modelPath.startsWith("item/")) {
                 int slash = modelPath.lastIndexOf('/');
                 String leaf = modelPath.substring(slash + 1).toUpperCase(Locale.ROOT);
@@ -118,7 +134,8 @@ public final class HypixelItemModels {
             }
         }
         if (loaded.isEmpty()) return Snapshot.EMPTY;
-        return new Snapshot(Collections.unmodifiableSet(loaded), Collections.unmodifiableMap(leaves));
+        return new Snapshot(
+                Collections.unmodifiableSet(loaded), Collections.unmodifiableMap(leaves));
     }
 
     static Map<String, Identifier> loadStaticMappings() {
@@ -149,7 +166,8 @@ public final class HypixelItemModels {
         var json = JsonParser.parseReader(reader).getAsJsonObject();
         Map<String, Identifier> out = new LinkedHashMap<>(json.size());
         for (var entry : json.entrySet()) {
-            if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isString()) continue;
+            if (!entry.getValue().isJsonPrimitive()
+                    || !entry.getValue().getAsJsonPrimitive().isString()) continue;
             String key = normalizeId(entry.getKey());
             String rawValue = entry.getValue().getAsString().trim();
             if (rawValue.indexOf(':') < 0) continue;
@@ -173,14 +191,16 @@ public final class HypixelItemModels {
                 packDisablerChecked = true;
                 Class<?> mainClass = Class.forName("com.github.noamm9.packdisabler.PackDisabler");
                 packDisablerCompanion = mainClass.getField("Companion").get(null);
-                packDisablerGetModels = packDisablerCompanion.getClass().getMethod("getIdToHypixelModel");
+                packDisablerGetModels =
+                        packDisablerCompanion.getClass().getMethod("getIdToHypixelModel");
             }
             if (packDisablerCompanion == null || packDisablerGetModels == null) return Map.of();
             Object raw = packDisablerGetModels.invoke(packDisablerCompanion);
             if (!(raw instanceof Map<?, ?> map) || map.isEmpty()) return Map.of();
             Map<String, Identifier> copy = new HashMap<>(map.size());
             for (var entry : map.entrySet()) {
-                if (entry.getKey() instanceof String key && entry.getValue() instanceof Identifier model) {
+                if (entry.getKey() instanceof String key
+                        && entry.getValue() instanceof Identifier model) {
                     String normalized = normalizeId(key);
                     if (!normalized.isEmpty()) copy.put(normalized, model);
                 }
@@ -190,39 +210,56 @@ public final class HypixelItemModels {
             }
             return runtimeCache;
         } catch (Throwable t) {
-            ItemListFeature.LOG.debug("PackDisabler runtime model table unavailable; using bundled map", t);
+            ItemListFeature.LOG.debug(
+                    "PackDisabler runtime model table unavailable; using bundled map", t);
             return Map.of();
         }
     }
 
-    public static Identifier resolve(String skinId, String skyblockId, String neuId, Snapshot snap) {
+    public static Identifier resolve(
+            String skinId, String skyblockId, String neuId, Snapshot snap) {
         if (snap == null || snap.loadedModels().isEmpty()) return null;
-        return resolve(skinId, skyblockId, neuId, snap,
+        return resolve(
+                skinId,
+                skyblockId,
+                neuId,
+                snap,
                 runtimePackDisablerMappings(),
                 loadStaticMappings(),
                 BuiltInRegistries.ITEM::containsKey);
     }
 
     /**
-     * Pure testable resolution obeying PackDisabler precedence:
-     * candidate order skin -> skyblockId -> neuId;
-     * table order runtime PackDisabler -> bundled static map -> unique resource-pack leaf name.
+     * Pure testable resolution obeying PackDisabler precedence: candidate order skin -> skyblockId
+     * -> neuId; table order runtime PackDisabler -> bundled static map -> unique resource-pack leaf
+     * name.
      */
-    static Identifier resolve(String skinId, String skyblockId, String neuId, Snapshot snap,
-                              Map<String, Identifier> runtimeMap,
-                              Map<String, Identifier> staticMap,
-                              Predicate<Identifier> vanillaItemExists) {
+    static Identifier resolve(
+            String skinId,
+            String skyblockId,
+            String neuId,
+            Snapshot snap,
+            Map<String, Identifier> runtimeMap,
+            Map<String, Identifier> staticMap,
+            Predicate<Identifier> vanillaItemExists) {
         if (snap == null || snap.loadedModels().isEmpty()) return null;
         Set<String> candidates = new LinkedHashSet<>(3);
         addCandidate(candidates, skinId);
         addCandidate(candidates, skyblockId);
         addCandidate(candidates, neuId);
         for (String id : candidates) {
-            Identifier runtimeHit = validModel(runtimeMap == null ? null : runtimeMap.get(id), snap, vanillaItemExists);
+            Identifier runtimeHit =
+                    validModel(
+                            runtimeMap == null ? null : runtimeMap.get(id),
+                            snap,
+                            vanillaItemExists);
             if (runtimeHit != null) return runtimeHit;
-            Identifier staticHit = validModel(staticMap == null ? null : staticMap.get(id), snap, vanillaItemExists);
+            Identifier staticHit =
+                    validModel(
+                            staticMap == null ? null : staticMap.get(id), snap, vanillaItemExists);
             if (staticHit != null) return staticHit;
-            Identifier leafHit = validModel(snap.uniqueLeafModels().get(id), snap, vanillaItemExists);
+            Identifier leafHit =
+                    validModel(snap.uniqueLeafModels().get(id), snap, vanillaItemExists);
             if (leafHit != null) return leafHit;
         }
         return null;
@@ -233,7 +270,8 @@ public final class HypixelItemModels {
         if (!normalized.isEmpty()) out.add(normalized);
     }
 
-    private static Identifier validModel(Identifier model, Snapshot snap, Predicate<Identifier> vanillaItemExists) {
+    private static Identifier validModel(
+            Identifier model, Snapshot snap, Predicate<Identifier> vanillaItemExists) {
         if (model == null) return null;
         if (HYPIXEL_NS.equals(model.getNamespace())) {
             return snap.loadedModels().contains(model) ? model : null;

@@ -3,7 +3,7 @@
 // licensed under GNU LGPL v3 or later (licenses/SkyPocket-LGPL-3.0.txt).
 package dev.sanctuaryorbs.mixin;
 
-import dev.sanctuaryorbs.WolfSlayerHelper;
+import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -25,15 +25,22 @@ public abstract class WolfSummonNameTagMixin {
     }
 
     @Inject(
-            method = "extractNameTags(Lnet/minecraft/world/entity/Entity;"
-                    + "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V",
+            method =
+                    "extractNameTags(Lnet/minecraft/world/entity/Entity;"
+                            + "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;FDD)V",
             at = @At("RETURN"),
             require = 0)
-    private void lus$dropBlankWolfSummonNameTag(Entity entity, EntityRenderState state,
-                                                float partialTick, double distanceToCameraSq,
-                                                double range, CallbackInfo ci) {
+    private void lus$dropBlankWolfSummonNameTag(
+            Entity entity,
+            EntityRenderState state,
+            float partialTick,
+            double distanceToCameraSq,
+            double range,
+            CallbackInfo ci) {
         Component nameTag = state.nameTag;
-        if (nameTag != null && nameTag.getString().isEmpty() && WolfSlayerHelper.shouldHideLabel(entity)) {
+        if (nameTag != null
+                && nameTag.getString().isEmpty()
+                && WolfSlayerHelper.shouldHideLabel(entity)) {
             state.nameTag = null;
         }
     }

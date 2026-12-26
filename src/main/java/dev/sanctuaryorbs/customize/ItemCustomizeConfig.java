@@ -3,8 +3,8 @@ package dev.sanctuaryorbs.customize;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParser;
-import dev.sanctuaryorbs.ConfigShareCodec;
-import dev.sanctuaryorbs.LocalWrites;
+import dev.sanctuaryorbs.core.ConfigShareCodec;
+import dev.sanctuaryorbs.core.LocalWrites;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -13,12 +13,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
 
 /**
- * Pure client-side item customization config (custom names, gradients, rainbow, glint,
- * leather dye, custom item model, and custom skull texture). Zero server mutations.
+ * Pure client-side item customization config (custom names, gradients, rainbow, glint, leather dye,
+ * custom item model, and custom skull texture). Zero server mutations.
  */
 public final class ItemCustomizeConfig {
     public enum GlintMode {
-        DEFAULT, FORCE_ON, FORCE_OFF;
+        DEFAULT,
+        FORCE_ON,
+        FORCE_OFF;
 
         public GlintMode next() {
             return switch (this) {
@@ -40,7 +42,9 @@ public final class ItemCustomizeConfig {
     }
 
     public enum DyeMode {
-        DEFAULT, SOLID, RAINBOW;
+        DEFAULT,
+        SOLID,
+        RAINBOW;
 
         public DyeMode next() {
             return switch (this) {
@@ -66,11 +70,11 @@ public final class ItemCustomizeConfig {
 
         public boolean isEmpty() {
             return (customName == null || customName.isBlank())
-                && !animatedRainbowName
-                && (glint == null || glint == GlintMode.DEFAULT)
-                && (dyeMode == null || dyeMode == DyeMode.DEFAULT)
-                && (customItem == null || customItem.isBlank())
-                && (customSkullTexture == null || customSkullTexture.isBlank());
+                    && !animatedRainbowName
+                    && (glint == null || glint == GlintMode.DEFAULT)
+                    && (dyeMode == null || dyeMode == DyeMode.DEFAULT)
+                    && (customItem == null || customItem.isBlank())
+                    && (customSkullTexture == null || customSkullTexture.isBlank());
         }
 
         public void normalize() {
@@ -86,9 +90,11 @@ public final class ItemCustomizeConfig {
             if (customItem.length() > 256) customItem = customItem.substring(0, 256);
             if (customSkullTexture == null) customSkullTexture = "";
             customSkullTexture = customSkullTexture.trim();
-            if (customSkullTexture.length() > 4096) customSkullTexture = customSkullTexture.substring(0, 4096);
+            if (customSkullTexture.length() > 4096)
+                customSkullTexture = customSkullTexture.substring(0, 4096);
             if (lastOriginalName == null) lastOriginalName = "";
-            if (lastOriginalName.length() > 256) lastOriginalName = lastOriginalName.substring(0, 256);
+            if (lastOriginalName.length() > 256)
+                lastOriginalName = lastOriginalName.substring(0, 256);
             if (lastItemId == null) lastItemId = "";
             if (lastItemId.length() > 128) lastItemId = lastItemId.substring(0, 128);
         }
@@ -136,7 +142,8 @@ public final class ItemCustomizeConfig {
                 }
             }
         } catch (Exception e) {
-            LoggerFactory.getLogger("lus-customize").warn("Cannot read item customize config; using defaults", e);
+            LoggerFactory.getLogger("lus-customize")
+                    .warn("Cannot read item customize config; using defaults", e);
         }
         return new ItemCustomizeConfig();
     }
@@ -198,8 +205,11 @@ public final class ItemCustomizeConfig {
     public static Rule importRule(String code) {
         if (code == null) throw new IllegalArgumentException("Empty share code");
         String trimmed = code.strip();
-        if (!trimmed.startsWith(SHARE_PREFIX)) throw new IllegalArgumentException("Invalid share code prefix");
-        String json = ConfigShareCodec.decompress(SHARE_PREFIX, trimmed, ConfigShareCodec.MAX_DECOMPRESSED_BYTES);
+        if (!trimmed.startsWith(SHARE_PREFIX))
+            throw new IllegalArgumentException("Invalid share code prefix");
+        String json =
+                ConfigShareCodec.decompress(
+                        SHARE_PREFIX, trimmed, ConfigShareCodec.MAX_DECOMPRESSED_BYTES);
         var obj = JsonParser.parseString(json).getAsJsonObject();
         var rule = COMPACT_GSON.fromJson(obj, Rule.class);
         if (rule == null) throw new IllegalArgumentException("Invalid rule payload");

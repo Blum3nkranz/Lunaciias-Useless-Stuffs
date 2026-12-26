@@ -12,6 +12,24 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import dev.sanctuaryorbs.adventure.AdventureFeatures;
+import dev.sanctuaryorbs.adventure.TargetVisibility;
+import dev.sanctuaryorbs.core.AdventureLocation;
+import dev.sanctuaryorbs.core.BuildEdition;
+import dev.sanctuaryorbs.core.DiscoveryChat;
+import dev.sanctuaryorbs.esp.CustomEsp;
+import dev.sanctuaryorbs.esp.EspConfig;
+import dev.sanctuaryorbs.esp.EspRenderer;
+import dev.sanctuaryorbs.fishing.FishingHelper;
+import dev.sanctuaryorbs.hud.NotificationHud;
+import dev.sanctuaryorbs.hud.NotificationStack;
+import dev.sanctuaryorbs.mining.CorpseIdentity;
+import dev.sanctuaryorbs.mining.MineshaftCorpses;
+import dev.sanctuaryorbs.ui.ClickGuiConfig;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.SettingsSearch;
+import dev.sanctuaryorbs.ui.UiLanguage;
+import dev.sanctuaryorbs.ui.UiText;
 
 /** Runs only against the packaged Legit JAR, in an offline muted fixture. */
 public final class EditionSmoke implements ClientModInitializer {
@@ -44,7 +62,7 @@ public final class EditionSmoke implements ClientModInitializer {
             var configDir=mc.gameDirectory.toPath().resolve("config");
             check(Files.exists(configDir.resolve("lus-legit.json")),"Legit owns separate config");
             check(Files.readString(configDir.resolve("sanctuary-orbs.json")).contains("\"autoFish\":true"),"Cheat config untouched");
-            for(String name:List.of("ManualLeap","LeapState","HollowsScanner","HollowsPatterns","FishingCycle"))check(getClass().getResource("/dev/sanctuaryorbs/"+name+".class")==null,"excluded "+name);
+            for(String name:List.of("dungeon/ManualLeap","dungeon/LeapState","mining/HollowsScanner","mining/HollowsPatterns","fishing/FishingCycle"))check(getClass().getResource("/dev/sanctuaryorbs/"+name+".class")==null,"excluded "+name);
             check(KeyMapping.get("key.sanctuary_orbs.leap")==null,"no Quick Leap binding");
             check(KeyMapping.get("key.sanctuary_orbs.hollows")==null,"no Crystal Hollows binding");
             check(KeyMapping.get("key.sanctuary_orbs.esp")!=null,"Custom ESP shortcut retained");
@@ -78,12 +96,12 @@ public final class EditionSmoke implements ClientModInitializer {
         action(()->{
             check(BuildEdition.espDepth(false),"depth enforced in world");
             OrbHudClient.config.fishing.enabled=true;OrbHudClient.config.corpses.enabled=true;
-            for(int i=0;i<10;i++)AdventureFeatures.tick(mc);
+            for(int i=0;i<10;i++)AdventureFeatures.tick();
             check(FishingHelper.status().equals(UiText.of("fishing.visual_only").getString()),"fishing remains display-only in world");
             var rule=new EspConfig.Rule();rule.nameContains="Zombie";OrbHudClient.config.esp.rules.add(rule);OrbHudClient.config.esp.enabled=true;
             var mob=net.minecraft.world.entity.EntityType.ZOMBIE.create(mc.level,net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             mob.setId(-29801);mob.setPos(mc.player.position().add(3,0,3));mc.level.addEntity(mob);
-            CustomEsp.invalidate();for(int i=0;i<10;i++)CustomEsp.tick(mc);
+            CustomEsp.invalidate();for(int i=0;i<10;i++)CustomEsp.tick();
             check(CustomEsp.targets().size()==1,"Custom ESP still finds loaded entities");
         });
         action(()->shot("legit-world-esp.png"));
@@ -101,9 +119,9 @@ public final class EditionSmoke implements ClientModInitializer {
     }
     void corpseVisibilityChecks(){
         action(()->{
-            OrbHudClient.config.esp.enabled=false;CustomEsp.tick(mc);OrbHudClient.config.fishing.enabled=false;
-            AdventureLocation.update("SkyBlock","mineshaft","edition-visibility-fixture");AdventureFeatures.tick(mc);
-            DiscoveryChat.begin(mc);NotificationHud.clear();localMessages.clear();commands.clear();
+            OrbHudClient.config.esp.enabled=false;CustomEsp.tick();OrbHudClient.config.fishing.enabled=false;
+            AdventureLocation.update("SkyBlock","mineshaft","edition-visibility-fixture");AdventureFeatures.tick();
+            DiscoveryChat.begin();NotificationHud.clear();localMessages.clear();commands.clear();
             mc.player.setYRot(0);mc.player.yRotO=0;mc.player.setXRot(0);mc.player.xRotO=0;
             corpseFront=mc.player.position().add(0,0,6);corpseBehind=mc.player.position().add(0,0,-6);
             corpse=new net.minecraft.world.entity.decoration.ArmorStand(mc.level,corpseBehind.x,corpseBehind.y,corpseBehind.z);corpse.setId(-29810);
@@ -114,7 +132,7 @@ public final class EditionSmoke implements ClientModInitializer {
             var config=OrbHudClient.config.corpses;config.enabled=true;config.discovery.localCoordinates=true;config.discovery.sendCoordinates=true;
         });
         action(()->{
-            check(!TargetVisibility.visible(mc,corpse),"corpse behind camera is not visible");
+            check(!TargetVisibility.visible(corpse),"corpse behind camera is not visible");
             check(MineshaftCorpses.waypoints().isEmpty()&&localMessages.isEmpty()&&commands.isEmpty(),"behind-camera corpse creates no marker or coordinate report");
             check(((NotificationStack)staticField(NotificationHud.class,"STACK")).frames(System.nanoTime()).isEmpty(),"no hidden-corpse toast");
             corpse.setPos(corpseFront);
@@ -124,12 +142,12 @@ public final class EditionSmoke implements ClientModInitializer {
             }
         });
         action(()->{
-            check(!TargetVisibility.visible(mc,corpse),"front corpse behind solid wall is not visible");
+            check(!TargetVisibility.visible(corpse),"front corpse behind solid wall is not visible");
             check(MineshaftCorpses.waypoints().isEmpty()&&localMessages.isEmpty()&&commands.isEmpty(),"wall prevents discovery and both outputs");
             for(var at:wall)mc.level.setBlock(at,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),3);
         });
         action(()->{
-            check(TargetVisibility.visible(mc,corpse),"front corpse becomes visible after removing wall");
+            check(TargetVisibility.visible(corpse),"front corpse becomes visible after removing wall");
             check(MineshaftCorpses.waypoints().size()==1,"visible corpse is located");
             check(localMessages.size()==1&&commands.size()==1,"visible corpse reports once locally and to channel sink");
             check(((NotificationStack)staticField(NotificationHud.class,"STACK")).frames(System.nanoTime()).size()==1,"visible corpse has one discovery toast");
@@ -137,8 +155,8 @@ public final class EditionSmoke implements ClientModInitializer {
         });
         action(()->{
             check(localMessages.size()==1&&commands.size()==1,"turning out of view does not repeat reports");
-            DiscoveryChat.reset();DiscoveryChat.begin(mc);localMessages.clear();commands.clear();
-            corpse.setPos(corpseFront);for(int i=0;i<5;i++)MineshaftCorpses.tick(mc);
+            DiscoveryChat.reset();DiscoveryChat.begin();localMessages.clear();commands.clear();
+            corpse.setPos(corpseFront);for(int i=0;i<5;i++)MineshaftCorpses.tick();
             corpse.setPos(corpseBehind);
             DiscoveryChat.messages.tick(System.nanoTime(),commands::add);
             check(commands.isEmpty(),"queued corpse coordinates cancelled if target leaves view before delivery");
@@ -147,7 +165,7 @@ public final class EditionSmoke implements ClientModInitializer {
         action(()->{
             check(commands.size()==1&&localMessages.size()==1,"reappearing corpse can deliver cancelled network output without duplicating local report");
             mc.setScreen(new LusScreen("corpses",null,false,""));
-            check(!TargetVisibility.visible(mc,corpse),"covered game view does not count as seeing a corpse");
+            check(!TargetVisibility.visible(corpse),"covered game view does not count as seeing a corpse");
             mc.setScreen(null);OrbHudClient.config.corpses.enabled=false;DiscoveryChat.reset();
         });
     }

@@ -3,10 +3,13 @@
 // Cursor behavior originates in nea89o/Firmament; protection in MoulberrysTweaks.
 // See THIRD_PARTY_NOTICES.md for attribution and adaptation details.
 package dev.sanctuaryorbs.mixin;
+
 import net.minecraft.client.gui.screens.multiplayer.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+
 @Mixin(JoinMultiplayerScreen.class)
 public interface JoinMultiplayerScreenAccessor {
-    @Accessor("serverSelectionList") ServerSelectionList lus$list();
+    @Accessor("serverSelectionList")
+    ServerSelectionList lus$list();
 }

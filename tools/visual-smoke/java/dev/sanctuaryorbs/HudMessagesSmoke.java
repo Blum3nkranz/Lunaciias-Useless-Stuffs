@@ -14,6 +14,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Vector2f;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.hud.HudComponent;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.hud.InventoryHudRenderer;
+import dev.sanctuaryorbs.hud.OrbRenderer;
 
 /** Calls the real vanilla label extractors with the shipped mixin enabled. */
 final class HudMessagesSmoke {

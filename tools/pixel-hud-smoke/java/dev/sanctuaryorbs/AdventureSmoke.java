@@ -9,6 +9,14 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import dev.sanctuaryorbs.adventure.AdventureFeatures;
+import dev.sanctuaryorbs.core.AdventureLocation;
+import dev.sanctuaryorbs.fishing.FishingHelper;
+import dev.sanctuaryorbs.mining.CorpseIdentity;
+import dev.sanctuaryorbs.mining.MineshaftCorpses;
+// #if CHEAT
+import dev.sanctuaryorbs.mining.HollowsScanner;
+// #endif
 
 /** Offline-only synthetic entities, never shipped in the production JAR. */
 public final class AdventureSmoke {
@@ -16,7 +24,7 @@ public final class AdventureSmoke {
     public static int install(Minecraft mc){
         check(mc.hasSingleplayerServer(),"fixture is an offline integrated server");
         mc.setScreen(null);OrbHudClient.config.corpses.enabled=true;OrbHudClient.config.corpses.tracers=true;
-        OrbHudClient.config.esp.enabled=false;AdventureLocation.update("SkyBlock","mineshaft","fixture-shaft-a");AdventureFeatures.tick(mc);
+        OrbHudClient.config.esp.enabled=false;AdventureLocation.update("SkyBlock","mineshaft","fixture-shaft-a");AdventureFeatures.tick();
         var forward=mc.player.getLookAngle().multiply(1,0,1).normalize();var center=mc.player.position().add(forward.scale(7));
         var side=new net.minecraft.world.phys.Vec3(-forward.z,0,forward.x);
         for(var type:CorpseIdentity.values()){
@@ -25,7 +33,7 @@ public final class AdventureSmoke {
             var helmet=new ItemStack(Items.LEATHER_HELMET);var tag=new CompoundTag();tag.putString("id",type.helmet);
             helmet.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));stand.setItemSlot(EquipmentSlot.HEAD,helmet);mc.level.addEntity(stand);
         }
-        for(int i=0;i<5;i++)MineshaftCorpses.tick(mc);
+        for(int i=0;i<5;i++)MineshaftCorpses.tick();
         check(MineshaftCorpses.waypoints().size()==4,"four equipped corpse fixtures located without Custom ESP");
         check(MineshaftCorpses.waypoints().stream().allMatch(w->w.tracer()),"corpse tracer setting reaches renderer");
         OrbHudClient.config.corpses.types.get("LAPIS").enabled=false;
@@ -33,7 +41,7 @@ public final class AdventureSmoke {
         return 4;
     }
     public static int finish(Minecraft mc){
-        mc.level.removeEntity(-28100,Entity.RemovalReason.DISCARDED);for(int i=0;i<5;i++)MineshaftCorpses.tick(mc);
+        mc.level.removeEntity(-28100,Entity.RemovalReason.DISCARDED);for(int i=0;i<5;i++)MineshaftCorpses.tick();
         check(MineshaftCorpses.waypoints().size()==4,"removed entity retains last observation, not fabricated absent state");
         AdventureLocation.update("SkyBlock","mineshaft","fixture-shaft-b");
         check(MineshaftCorpses.waypoints().isEmpty(),"new shaft clears coordinates immediately");
@@ -42,16 +50,16 @@ public final class AdventureSmoke {
         check(MineshaftCorpses.waypoints().isEmpty(),"disconnect clears all corpse markers");return 3;
     }
     public static int fishing(Minecraft mc){
-        AdventureLocation.update("SkyBlock","lotus_atoll","fixture-fishing");AdventureFeatures.tick(mc);
+        AdventureLocation.update("SkyBlock","lotus_atoll","fixture-fishing");AdventureFeatures.tick();
         var config=OrbHudClient.config.fishing;config.enabled=config.hotspots=true;
         var p=mc.player.position();
         var hot=new ArmorStand(mc.level,p.x+4,p.y,p.z);hot.setId(-28200);hot.setCustomName(net.minecraft.network.chat.Component.literal("HOTSPOT"));mc.level.addEntity(hot);
         var name=new ArmorStand(mc.level,p.x+5,p.y,p.z);name.setId(-28202);name.setCustomName(net.minecraft.network.chat.Component.literal("[Lv100] Jumper 1/2M❤"));mc.level.addEntity(name);
-        for(int i=0;i<5;i++)FishingHelper.tick(mc);
+        for(int i=0;i<5;i++)FishingHelper.tick();
         check(FishingHelper.waypoints().size()==1,"HOTSPOT only; creature labels ignored");
-        for(int i=0;i<10;i++)FishingHelper.tick(mc);check(FishingHelper.waypoints().size()==1,"HOTSPOT is deduplicated");
-        config.hotspots=false;FishingHelper.tick(mc);check(FishingHelper.waypoints().isEmpty(),"HOTSPOT off clears markers");
-        config.hotspots=true;FishingHelper.tick(mc);check(FishingHelper.waypoints().size()==1,"HOTSPOT on resumes observation");
+        for(int i=0;i<10;i++)FishingHelper.tick();check(FishingHelper.waypoints().size()==1,"HOTSPOT is deduplicated");
+        config.hotspots=false;FishingHelper.tick();check(FishingHelper.waypoints().isEmpty(),"HOTSPOT off clears markers");
+        config.hotspots=true;FishingHelper.tick();check(FishingHelper.waypoints().size()==1,"HOTSPOT on resumes observation");
         return 4;
     }
     public static void prepareHollows(Minecraft mc){
@@ -66,8 +74,8 @@ public final class AdventureSmoke {
         var config=OrbHudClient.config.hollows;config.enabled=true;config.tracers=true;
         config.targets.forEach((k,v)->v.enabled=k.equals("BLUE"));
         mc.level.setBlock(new net.minecraft.core.BlockPos(600,122,600),net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState(),3);
-        AdventureLocation.update("SkyBlock","crystal_hollows","fixture-hollows-a");AdventureFeatures.tick(mc);
-        for(int i=0;i<30&&HollowsScanner.waypoints().isEmpty();i++)HollowsScanner.tick(mc);
+        AdventureLocation.update("SkyBlock","crystal_hollows","fixture-hollows-a");AdventureFeatures.tick();
+        for(int i=0;i<30&&HollowsScanner.waypoints().isEmpty();i++)HollowsScanner.tick();
         check(HollowsScanner.waypoints().size()==1,"loaded client block pattern creates a coordinate waypoint");
         check(HollowsScanner.waypoints().getFirst().coordinates(),"coordinate setting reaches waypoint renderer");return 2;
     }
@@ -75,9 +83,9 @@ public final class AdventureSmoke {
         AdventureLocation.update("SkyBlock","crystal_hollows","fixture-hollows-b");
         check(HollowsScanner.waypoints().isEmpty(),"new lobby clears structure scan and waypoints");
         OrbHudClient.config.hollows.enabled=false;
-        var mc=Minecraft.getInstance();AdventureFeatures.tick(mc);
+        var mc=Minecraft.getInstance();AdventureFeatures.tick();
         var oldWorld=AdventureFeatures.class.getDeclaredField("level");oldWorld.setAccessible(true);oldWorld.set(null,new Object());
-        AdventureFeatures.tick(mc);
+        AdventureFeatures.tick();
         check(AdventureLocation.is("crystal_hollows")&&AdventureLocation.server().equals("fixture-hollows-b"),"location received before level replacement is retained");
         AdventureFeatures.disconnect();return 2;
     }

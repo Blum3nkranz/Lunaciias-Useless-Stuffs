@@ -12,7 +12,15 @@ import java.util.zip.ZipFile;
  * essencecosts and all 7 NEU recipe types). Zero Minecraft client/screen dependencies.
  */
 public final class NeuData {
-    public enum Kind { CRAFTING, FORGE, NPC_SHOP, KAT, TRADE, MOB_LOOT, ESSENCE }
+    public enum Kind {
+        CRAFTING,
+        FORGE,
+        NPC_SHOP,
+        KAT,
+        TRADE,
+        MOB_LOOT,
+        ESSENCE
+    }
 
     public record Ingredient(String id, double amount) {
         public static Ingredient of(String text) {
@@ -21,8 +29,10 @@ public final class NeuData {
             if (colon > 0) {
                 try {
                     double n = Double.parseDouble(text.substring(colon + 1));
-                    if (Double.isFinite(n) && n >= 0) return new Ingredient(text.substring(0, colon), n);
-                } catch (NumberFormatException ignored) {}
+                    if (Double.isFinite(n) && n >= 0)
+                        return new Ingredient(text.substring(0, colon), n);
+                } catch (NumberFormatException ignored) {
+                }
             }
             return new Ingredient(text, 1);
         }
@@ -36,72 +46,65 @@ public final class NeuData {
                 double pct = Double.parseDouble(chance.substring(0, chance.length() - 1).trim());
                 if (pct > 0 && pct <= 100) {
                     double oneIn = 100.0 / pct;
-                    var fmt = new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(Locale.ROOT));
+                    var fmt =
+                            new java.text.DecimalFormat(
+                                    "#,##0.##",
+                                    java.text.DecimalFormatSymbols.getInstance(Locale.ROOT));
                     return "1/" + fmt.format(oneIn) + " (" + chance + ")";
                 }
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
             return chance;
         }
     }
 
     public record MobLootInfo(
-        String mobName,
-        int level,
-        int coins,
-        int combatXp,
-        int fishingXp,
-        int xp,
-        List<String> extra,
-        List<MobDrop> drops
-    ) {}
+            String mobName,
+            int level,
+            int coins,
+            int combatXp,
+            int fishingXp,
+            int xp,
+            List<String> extra,
+            List<MobDrop> drops) {}
 
     public record EssenceTier(String label, int essenceCost, List<Ingredient> extraItems) {}
 
     public record EssenceInfo(String essenceType, List<EssenceTier> tiers) {
         public String essenceItemId() {
             return essenceType == null || essenceType.isBlank()
-                ? ""
-                : "ESSENCE_" + essenceType.trim().toUpperCase(Locale.ROOT);
+                    ? ""
+                    : "ESSENCE_" + essenceType.trim().toUpperCase(Locale.ROOT);
         }
     }
 
     public record Recipe(
-        Kind kind,
-        List<Ingredient> inputs,
-        Ingredient output,
-        String text,
-        int seconds,
-        String representative,
-        int minCost,
-        int maxCost,
-        MobLootInfo mobLoot,
-        EssenceInfo essence
-    ) {
-        public Recipe(Kind kind, List<Ingredient> inputs, Ingredient output, String text, int seconds, String representative) {
+            Kind kind,
+            List<Ingredient> inputs,
+            Ingredient output,
+            String text,
+            int seconds,
+            String representative,
+            int minCost,
+            int maxCost,
+            MobLootInfo mobLoot,
+            EssenceInfo essence) {
+        public Recipe(
+                Kind kind,
+                List<Ingredient> inputs,
+                Ingredient output,
+                String text,
+                int seconds,
+                String representative) {
             this(kind, inputs, output, text, seconds, representative, -1, -1, null, null);
         }
+
         public boolean hasVariableCost() {
             return minCost >= 0 && maxCost >= 0;
         }
     }
 
     public record Item(
-        String id,
-        String displayName,
-        String cleanName,
-        List<String> lore,
-        boolean vanilla,
-        String clickCommand,
-        String infoType,
-        List<String> info,
-        int rarity,
-        String itemId,
-        int damage,
-        String nbtTag,
-        int categoryMask,
-        int armorSlotOrder
-    ) {
-        public Item(
             String id,
             String displayName,
             String cleanName,
@@ -113,20 +116,49 @@ public final class NeuData {
             int rarity,
             String itemId,
             int damage,
-            String nbtTag
-        ) {
-            this(id, displayName, cleanName, lore, vanilla, clickCommand, infoType, info, rarity,
-                itemId, damage, nbtTag,
-                NeuCatalogFilter.computeCategoryMask(id, displayName, lore),
-                NeuCatalogFilter.computeArmorSlotOrder(lore));
+            String nbtTag,
+            int categoryMask,
+            int armorSlotOrder) {
+        public Item(
+                String id,
+                String displayName,
+                String cleanName,
+                List<String> lore,
+                boolean vanilla,
+                String clickCommand,
+                String infoType,
+                List<String> info,
+                int rarity,
+                String itemId,
+                int damage,
+                String nbtTag) {
+            this(
+                    id,
+                    displayName,
+                    cleanName,
+                    lore,
+                    vanilla,
+                    clickCommand,
+                    infoType,
+                    info,
+                    rarity,
+                    itemId,
+                    damage,
+                    nbtTag,
+                    NeuCatalogFilter.computeCategoryMask(id, displayName, lore),
+                    NeuCatalogFilter.computeArmorSlotOrder(lore));
         }
 
         public static Item fromJson(String id, JsonObject json) {
             String displayName = text(json, "displayname", id);
             String cleanName = stripFormatting(displayName);
             List<String> lore = stringList(json, "lore");
-            boolean vanilla = json != null && json.has("vanilla") && json.get("vanilla").isJsonPrimitive()
-                && json.get("vanilla").getAsJsonPrimitive().isBoolean() && json.get("vanilla").getAsBoolean();
+            boolean vanilla =
+                    json != null
+                            && json.has("vanilla")
+                            && json.get("vanilla").isJsonPrimitive()
+                            && json.get("vanilla").getAsJsonPrimitive().isBoolean()
+                            && json.get("vanilla").getAsBoolean();
             String clickCommand = text(json, "clickcommand", "");
             String infoType = text(json, "infoType", "");
             List<String> info = stringList(json, "info");
@@ -136,13 +168,36 @@ public final class NeuData {
             String nbtTag = text(json, "nbttag", "{}");
             int mask = NeuCatalogFilter.computeCategoryMask(id, displayName, lore);
             int armorSlot = NeuCatalogFilter.computeArmorSlotOrder(lore);
-            return new Item(id, displayName, cleanName, lore, vanilla, clickCommand, infoType, info, rarity, itemId, damage, nbtTag, mask, armorSlot);
+            return new Item(
+                    id,
+                    displayName,
+                    cleanName,
+                    lore,
+                    vanilla,
+                    clickCommand,
+                    infoType,
+                    info,
+                    rarity,
+                    itemId,
+                    damage,
+                    nbtTag,
+                    mask,
+                    armorSlot);
         }
     }
 
     public static final String[] RARITY_NAMES = {
-        "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC",
-        "DIVINE", "SPECIAL", "VERY SPECIAL", "ULTIMATE", "SUPREME"
+        "COMMON",
+        "UNCOMMON",
+        "RARE",
+        "EPIC",
+        "LEGENDARY",
+        "MYTHIC",
+        "DIVINE",
+        "SPECIAL",
+        "VERY SPECIAL",
+        "ULTIMATE",
+        "SUPREME"
     };
 
     public final Map<String, Item> items;
@@ -160,41 +215,42 @@ public final class NeuData {
     public final int skipped;
 
     private static final java.util.regex.Pattern SHARD_ID_CODE_PATTERN =
-        java.util.regex.Pattern.compile("\\((?:ID\\s+)?([CURLE]\\d{1,3})\\)", java.util.regex.Pattern.CASE_INSENSITIVE);
+            java.util.regex.Pattern.compile(
+                    "\\((?:ID\\s+)?([CURLE]\\d{1,3})\\)", java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final java.util.regex.Pattern TRAILING_COUNT_PATTERN =
-        java.util.regex.Pattern.compile("\\s+(?:x\\d+|\\(x?\\d+\\))$", java.util.regex.Pattern.CASE_INSENSITIVE);
+            java.util.regex.Pattern.compile(
+                    "\\s+(?:x\\d+|\\(x?\\d+\\))$", java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final java.util.regex.Pattern TRAILING_ROMAN_PATTERN =
-        java.util.regex.Pattern.compile("\\s+[IVX]+$");
-    private static final Map<String, String> SHARD_BAZAAR_EXCEPTIONS = Map.ofEntries(
-        Map.entry("bogged", "SHARD_SEA_ARCHER"),
-        Map.entry("lotusfish", "SHARD_LOTUS_FISH"),
-        Map.entry("inkling", "SHARD_NIGHT_SQUID"),
-        Map.entry("loch emperor", "SHARD_SEA_EMPEROR"),
-        Map.entry("inferno demonlord", "SHARD_BURNINGSOUL"),
-        Map.entry("end stone protector", "SHARD_ENDSTONE_PROTECTOR"),
-        Map.entry("cinderbat", "SHARD_CINDER_BAT"),
-        Map.entry("beetle", "SHARD_CROPEETLE"),
-        Map.entry("abyssal lanternfish", "SHARD_ABYSSAL_LANTERN"),
-        Map.entry("seashine", "SHARD_SEA_SHINE"),
-        Map.entry("wither spectre", "SHARD_WITHER_SPECTER"),
-        Map.entry("field mouse", "SHARD_PEST"),
-        Map.entry("zealot bruiser", "SHARD_BRUISER"),
-        Map.entry("stridersurfer", "SHARD_STRIDER_SURFER"),
-        Map.entry("earthworm", "SHARD_TERMITE"),
-        Map.entry("flipflopper", "SHARD_FLIP_FLOPPER"),
-        Map.entry("packrat", "SHARD_PACKRAT_SKULL")
-    );
+            java.util.regex.Pattern.compile("\\s+[IVX]+$");
+    private static final Map<String, String> SHARD_BAZAAR_EXCEPTIONS =
+            Map.ofEntries(
+                    Map.entry("bogged", "SHARD_SEA_ARCHER"),
+                    Map.entry("lotusfish", "SHARD_LOTUS_FISH"),
+                    Map.entry("inkling", "SHARD_NIGHT_SQUID"),
+                    Map.entry("loch emperor", "SHARD_SEA_EMPEROR"),
+                    Map.entry("inferno demonlord", "SHARD_BURNINGSOUL"),
+                    Map.entry("end stone protector", "SHARD_ENDSTONE_PROTECTOR"),
+                    Map.entry("cinderbat", "SHARD_CINDER_BAT"),
+                    Map.entry("beetle", "SHARD_CROPEETLE"),
+                    Map.entry("abyssal lanternfish", "SHARD_ABYSSAL_LANTERN"),
+                    Map.entry("seashine", "SHARD_SEA_SHINE"),
+                    Map.entry("wither spectre", "SHARD_WITHER_SPECTER"),
+                    Map.entry("field mouse", "SHARD_PEST"),
+                    Map.entry("zealot bruiser", "SHARD_BRUISER"),
+                    Map.entry("stridersurfer", "SHARD_STRIDER_SURFER"),
+                    Map.entry("earthworm", "SHARD_TERMITE"),
+                    Map.entry("flipflopper", "SHARD_FLIP_FLOPPER"),
+                    Map.entry("packrat", "SHARD_PACKRAT_SKULL"));
 
     private NeuData(
-        Map<String, Item> items,
-        List<Recipe> recipes,
-        Map<String, String> overlays,
-        JsonObject parents,
-        JsonObject pets,
-        JsonObject essenceCosts,
-        JsonObject attributeShards,
-        int skipped
-    ) {
+            Map<String, Item> items,
+            List<Recipe> recipes,
+            Map<String, String> overlays,
+            JsonObject parents,
+            JsonObject pets,
+            JsonObject essenceCosts,
+            JsonObject attributeShards,
+            int skipped) {
         this.items = Collections.unmodifiableMap(new LinkedHashMap<>(items));
         this.overlays = Map.copyOf(overlays);
         this.parents = parents == null ? new JsonObject() : parents;
@@ -224,7 +280,9 @@ public final class NeuData {
         var shardByCode = new HashMap<String, String>();
         var shardByAbilityLower = new HashMap<String, String>();
         var explicitlyListedInternalNames = new HashSet<String>();
-        if (attributeShards != null && attributeShards.has("attributes") && attributeShards.get("attributes").isJsonArray()) {
+        if (attributeShards != null
+                && attributeShards.has("attributes")
+                && attributeShards.get("attributes").isJsonArray()) {
             for (var el : attributeShards.getAsJsonArray("attributes")) {
                 if (!el.isJsonObject()) continue;
                 var obj = el.getAsJsonObject();
@@ -261,7 +319,8 @@ public final class NeuData {
                     shards.putIfAbsent(name, item.id());
                     shardsLower.putIfAbsent(name.toLowerCase(Locale.ROOT), item.id());
                 }
-                if (!explicitlyListedInternalNames.contains(item.id()) && !shardToBazaar.containsKey(item.id())) {
+                if (!explicitlyListedInternalNames.contains(item.id())
+                        && !shardToBazaar.containsKey(item.id())) {
                     String fallbackBz = fallbackShardBazaarId(item.displayName());
                     if (!fallbackBz.isEmpty()) {
                         shardToBazaar.putIfAbsent(item.id(), fallbackBz);
@@ -333,21 +392,32 @@ public final class NeuData {
                 if (slash < 0) continue;
                 String relative = name.substring(slash + 1);
                 boolean item = relative.startsWith("items/") && relative.endsWith(".json");
-                boolean overlay = relative.startsWith("itemsOverlay/4903/") && relative.endsWith(".snbt");
+                boolean overlay =
+                        relative.startsWith("itemsOverlay/4903/") && relative.endsWith(".snbt");
                 boolean isParent = relative.equals("constants/parents.json");
                 boolean isPets = relative.equals("constants/petnums.json");
                 boolean isEssence = relative.equals("constants/essencecosts.json");
                 boolean isAttributeShards = relative.equals("constants/attribute_shards.json");
-                if (!item && !overlay && !isParent && !isPets && !isEssence && !isAttributeShards) continue;
-                if (entry.getSize() > 8_000_000) throw new IOException("Oversized NEU entry: " + relative);
-                try (var reader = new InputStreamReader(zip.getInputStream(entry), StandardCharsets.UTF_8)) {
+                if (!item && !overlay && !isParent && !isPets && !isEssence && !isAttributeShards)
+                    continue;
+                if (entry.getSize() > 8_000_000)
+                    throw new IOException("Oversized NEU entry: " + relative);
+                try (var reader =
+                        new InputStreamReader(zip.getInputStream(entry), StandardCharsets.UTF_8)) {
                     if (overlay) {
-                        overlays.put(relative.substring(relative.lastIndexOf('/') + 1, relative.length() - 5), readText(reader));
+                        overlays.put(
+                                relative.substring(
+                                        relative.lastIndexOf('/') + 1, relative.length() - 5),
+                                readText(reader));
                         continue;
                     }
                     var json = JsonParser.parseReader(reader).getAsJsonObject();
                     if (item) {
-                        String id = text(json, "internalname", relative.substring(6, relative.length() - 5));
+                        String id =
+                                text(
+                                        json,
+                                        "internalname",
+                                        relative.substring(6, relative.length() - 5));
                         items.put(id, Item.fromJson(id, json));
                         recipes.addAll(parseRecipes(id, json));
                     } else if (isParent) {
@@ -365,7 +435,8 @@ public final class NeuData {
             }
         }
         if (items.isEmpty()) throw new IOException("Repository contains no readable item data");
-        return new NeuData(items, recipes, overlays, parents, pets, essenceCosts, attributeShards, skipped);
+        return new NeuData(
+                items, recipes, overlays, parents, pets, essenceCosts, attributeShards, skipped);
     }
 
     static String readText(Reader reader) throws IOException {
@@ -386,7 +457,10 @@ public final class NeuData {
         var overlays = new HashMap<String, String>();
         int skipped = 0;
         try (var files = Files.list(root.resolve("items"))) {
-            for (Path file : files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".json")).sorted().toList()) {
+            for (Path file :
+                    files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".json"))
+                            .sorted()
+                            .toList()) {
                 try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     var json = JsonParser.parseString(readText(reader)).getAsJsonObject();
                     String name = file.getFileName().toString();
@@ -401,7 +475,9 @@ public final class NeuData {
         Path overlayRoot = root.resolve("itemsOverlay/4903");
         if (Files.isDirectory(overlayRoot)) {
             try (var files = Files.list(overlayRoot)) {
-                for (Path file : files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".snbt")).toList()) {
+                for (Path file :
+                        files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".snbt"))
+                                .toList()) {
                     try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                         String name = file.getFileName().toString();
                         overlays.put(name.substring(0, name.length() - 5), readText(reader));
@@ -411,15 +487,14 @@ public final class NeuData {
         }
         if (items.isEmpty()) throw new IOException("Repository contains no readable item data");
         return new NeuData(
-            items,
-            recipes,
-            overlays,
-            constant(root, "parents"),
-            constant(root, "petnums"),
-            constantOptional(root, "essencecosts"),
-            constantOptional(root, "attribute_shards"),
-            skipped
-        );
+                items,
+                recipes,
+                overlays,
+                constant(root, "parents"),
+                constant(root, "petnums"),
+                constantOptional(root, "essencecosts"),
+                constantOptional(root, "attribute_shards"),
+                skipped);
     }
 
     private static JsonObject constant(Path root, String name) throws IOException {
@@ -452,36 +527,40 @@ public final class NeuData {
                 String type = text(r, "type", "");
                 switch (type) {
                     case "crafting" -> out.add(crafting(owner, r, r));
-                    case "forge" -> out.add(new Recipe(
-                        Kind.FORGE,
-                        ingredients(r, "inputs"),
-                        new Ingredient(text(r, "overrideOutputId", owner), number(r, "count", 1)),
-                        text(r, "crafttext", text(item, "crafttext", "")),
-                        (int) number(r, "duration", 0),
-                        ""
-                    ));
-                    case "npc_shop" -> out.add(new Recipe(
-                        Kind.NPC_SHOP,
-                        ingredients(r, "cost"),
-                        Ingredient.of(text(r, "result", "")),
-                        "",
-                        0,
-                        owner
-                    ));
+                    case "forge" ->
+                            out.add(
+                                    new Recipe(
+                                            Kind.FORGE,
+                                            ingredients(r, "inputs"),
+                                            new Ingredient(
+                                                    text(r, "overrideOutputId", owner),
+                                                    number(r, "count", 1)),
+                                            text(r, "crafttext", text(item, "crafttext", "")),
+                                            (int) number(r, "duration", 0),
+                                            ""));
+                    case "npc_shop" ->
+                            out.add(
+                                    new Recipe(
+                                            Kind.NPC_SHOP,
+                                            ingredients(r, "cost"),
+                                            Ingredient.of(text(r, "result", "")),
+                                            "",
+                                            0,
+                                            owner));
                     case "katgrade" -> {
                         var inputs = new ArrayList<Ingredient>();
                         inputs.add(Ingredient.of(text(r, "input", "")));
                         inputs.addAll(ingredients(r, "items"));
                         double coins = number(r, "coins", 0);
                         if (coins > 0) inputs.add(new Ingredient("SKYBLOCK_COIN", coins));
-                        out.add(new Recipe(
-                            Kind.KAT,
-                            List.copyOf(inputs),
-                            Ingredient.of(text(r, "output", owner)),
-                            "",
-                            (int) number(r, "time", 0),
-                            "KAT_NPC"
-                        ));
+                        out.add(
+                                new Recipe(
+                                        Kind.KAT,
+                                        List.copyOf(inputs),
+                                        Ingredient.of(text(r, "output", owner)),
+                                        "",
+                                        (int) number(r, "time", 0),
+                                        "KAT_NPC"));
                     }
                     case "trade" -> {
                         var cost = Ingredient.of(text(r, "cost", ""));
@@ -489,18 +568,18 @@ public final class NeuData {
                         int min = r.has("min") ? (int) number(r, "min", -1) : -1;
                         int max = r.has("max") ? (int) number(r, "max", -1) : -1;
                         if (!cost.id().isEmpty() && !result.id().isEmpty()) {
-                            out.add(new Recipe(
-                                Kind.TRADE,
-                                List.of(cost),
-                                result,
-                                "",
-                                0,
-                                "",
-                                min,
-                                max,
-                                null,
-                                null
-                            ));
+                            out.add(
+                                    new Recipe(
+                                            Kind.TRADE,
+                                            List.of(cost),
+                                            result,
+                                            "",
+                                            0,
+                                            "",
+                                            min,
+                                            max,
+                                            null,
+                                            null));
                         }
                     }
                     case "drops" -> {
@@ -531,28 +610,27 @@ public final class NeuData {
         }
         if (drops.isEmpty()) return null;
         String mobName = text(r, "name", text(item, "displayname", owner));
-        var info = new MobLootInfo(
-            mobName,
-            (int) number(r, "level", 0),
-            (int) number(r, "coins", 0),
-            (int) number(r, "combat_xp", 0),
-            (int) number(r, "fishing_xp", 0),
-            (int) number(r, "xp", 0),
-            stringList(r, "extra"),
-            List.copyOf(drops)
-        );
+        var info =
+                new MobLootInfo(
+                        mobName,
+                        (int) number(r, "level", 0),
+                        (int) number(r, "coins", 0),
+                        (int) number(r, "combat_xp", 0),
+                        (int) number(r, "fishing_xp", 0),
+                        (int) number(r, "xp", 0),
+                        stringList(r, "extra"),
+                        List.copyOf(drops));
         return new Recipe(
-            Kind.MOB_LOOT,
-            List.of(),
-            new Ingredient(owner, 1),
-            "",
-            0,
-            owner,
-            -1,
-            -1,
-            info,
-            null
-        );
+                Kind.MOB_LOOT,
+                List.of(),
+                new Ingredient(owner, 1),
+                "",
+                0,
+                owner,
+                -1,
+                -1,
+                info,
+                null);
     }
 
     public static List<Recipe> parseEssenceRecipes(JsonObject essenceCosts) {
@@ -564,8 +642,10 @@ public final class NeuData {
             var obj = entry.getValue().getAsJsonObject();
             String type = text(obj, "type", "");
             if (type.isBlank()) continue;
-            var itemsMap = obj.has("items") && obj.get("items").isJsonObject()
-                ? obj.getAsJsonObject("items") : new JsonObject();
+            var itemsMap =
+                    obj.has("items") && obj.get("items").isJsonObject()
+                            ? obj.getAsJsonObject("items")
+                            : new JsonObject();
             var tiers = new ArrayList<EssenceTier>();
             var allInputs = new ArrayList<Ingredient>();
             String essenceId = "ESSENCE_" + type.trim().toUpperCase(Locale.ROOT);
@@ -595,18 +675,18 @@ public final class NeuData {
             if (totalEssence > 0) {
                 allInputs.addFirst(new Ingredient(essenceId, totalEssence));
             }
-            out.add(new Recipe(
-                Kind.ESSENCE,
-                List.copyOf(allInputs),
-                new Ingredient(itemId, 1),
-                type,
-                0,
-                itemId,
-                -1,
-                -1,
-                null,
-                new EssenceInfo(type, List.copyOf(tiers))
-            ));
+            out.add(
+                    new Recipe(
+                            Kind.ESSENCE,
+                            List.copyOf(allInputs),
+                            new Ingredient(itemId, 1),
+                            type,
+                            0,
+                            itemId,
+                            -1,
+                            -1,
+                            null,
+                            new EssenceInfo(type, List.copyOf(tiers))));
         }
         return out;
     }
@@ -620,13 +700,12 @@ public final class NeuData {
         }
         String result = text(meta, "overrideOutputId", owner);
         return new Recipe(
-            Kind.CRAFTING,
-            List.copyOf(inputs),
-            new Ingredient(result, number(meta, "count", 1)),
-            text(meta, "crafttext", text(meta, "extraText", "")),
-            0,
-            ""
-        );
+                Kind.CRAFTING,
+                List.copyOf(inputs),
+                new Ingredient(result, number(meta, "count", 1)),
+                text(meta, "crafttext", text(meta, "extraText", "")),
+                0,
+                "");
     }
 
     private static List<Ingredient> ingredients(JsonObject o, String key) {
@@ -659,8 +738,10 @@ public final class NeuData {
             String trimmed = clean.replaceFirst("^[A-Z]\\s+", "");
             for (int r = RARITY_NAMES.length - 1; r >= 0; r--) {
                 String name = RARITY_NAMES[r];
-                if (clean.equals(name) || clean.startsWith(name + " ")
-                    || trimmed.equals(name) || trimmed.startsWith(name + " ")) {
+                if (clean.equals(name)
+                        || clean.startsWith(name + " ")
+                        || trimmed.equals(name)
+                        || trimmed.startsWith(name + " ")) {
                     return r;
                 }
             }
@@ -688,28 +769,24 @@ public final class NeuData {
     }
 
     public static String stripFormatting(String s) {
-        if (s == null || s.isEmpty()) return "";
-        var sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '§' && i + 1 < s.length()) {
-                i++;
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
+        return dev.sanctuaryorbs.core.SkyblockContext.stripFormatting(s);
     }
 
     public static String text(JsonObject o, String key, String fallback) {
-        return o != null && o.has(key) && o.get(key).isJsonPrimitive() && o.get(key).getAsJsonPrimitive().isString()
-            ? o.get(key).getAsString()
-            : fallback;
+        return o != null
+                        && o.has(key)
+                        && o.get(key).isJsonPrimitive()
+                        && o.get(key).getAsJsonPrimitive().isString()
+                ? o.get(key).getAsString()
+                : fallback;
     }
 
     public static double number(JsonObject o, String key, double fallback) {
         try {
-            double n = o != null && o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsDouble() : fallback;
+            double n =
+                    o != null && o.has(key) && o.get(key).isJsonPrimitive()
+                            ? o.get(key).getAsDouble()
+                            : fallback;
             return Double.isFinite(n) && n >= 0 ? n : fallback;
         } catch (RuntimeException e) {
             return fallback;
@@ -731,7 +808,8 @@ public final class NeuData {
         if (base.isEmpty()) return "";
         String exc = SHARD_BAZAAR_EXCEPTIONS.get(base.toLowerCase(Locale.ROOT));
         if (exc != null) return exc;
-        String token = base.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", "");
+        String token =
+                base.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", "");
         return token.isEmpty() ? "" : "SHARD_" + token;
     }
 
@@ -761,18 +839,27 @@ public final class NeuData {
                 String lower = trimmed.toLowerCase(Locale.ROOT);
                 if (lower.startsWith("source:")) {
                     hasShardContext = true;
-                    String after = shardName(trimmed.substring("source:".length())).toLowerCase(Locale.ROOT);
+                    String after =
+                            shardName(trimmed.substring("source:".length()))
+                                    .toLowerCase(Locale.ROOT);
                     if (!after.isEmpty()) {
                         String bySource = shardIdsByNameLower.get(after);
                         if (bySource != null) return bySource;
                     }
-                } else if (lower.contains("shard") || lower.contains("hunting box") || lower.contains("syphon")) {
+                } else if (lower.contains("shard")
+                        || lower.contains("hunting box")
+                        || lower.contains("syphon")) {
                     hasShardContext = true;
                 }
             }
         }
         if (hasShardContext && displayName != null && !displayName.isEmpty()) {
-            String ability = TRAILING_ROMAN_PATTERN.matcher(stripFormatting(displayName).trim()).replaceFirst("").trim().toLowerCase(Locale.ROOT);
+            String ability =
+                    TRAILING_ROMAN_PATTERN
+                            .matcher(stripFormatting(displayName).trim())
+                            .replaceFirst("")
+                            .trim()
+                            .toLowerCase(Locale.ROOT);
             if (!ability.isEmpty()) {
                 String byAbility = shardNeuIdByAbilityLower.get(ability);
                 if (byAbility != null) return byAbility;

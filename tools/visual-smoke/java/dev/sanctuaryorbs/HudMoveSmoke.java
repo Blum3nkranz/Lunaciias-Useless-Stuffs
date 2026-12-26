@@ -16,6 +16,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.hud.HudComponent;
+import dev.sanctuaryorbs.hud.HudEditorScreen;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.hud.HudSelection;
+import dev.sanctuaryorbs.hud.InventoryHudRenderer;
+import dev.sanctuaryorbs.hud.NotificationHud;
+import dev.sanctuaryorbs.hud.OrbRenderer;
+import dev.sanctuaryorbs.ui.ClickGuiConfig;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.UiLanguage;
+import dev.sanctuaryorbs.ui.UiText;
 
 /** Native editor/input and extraction fixtures. Runs exclusively after the isolated local world exists. */
 public final class HudMoveSmoke {

@@ -12,6 +12,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.ui.ClickGuiConfig;
+import dev.sanctuaryorbs.ui.FontSizing;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.UiLanguage;
+import dev.sanctuaryorbs.ui.UiMotion;
+import dev.sanctuaryorbs.ui.UiText;
+import dev.sanctuaryorbs.ui.UiTheme;
 
 /** Native navigation checks; opens only local feature pages in the isolated client. */
 final class DirectFeatureSmoke {
@@ -75,7 +83,7 @@ final class DirectFeatureSmoke {
 
     private static void checkPage(VisualSmoke s,LusScreen parent,String feature,String label)throws Exception {
         var page=s.mc.gui.screen();
-        String expected=feature.equals("chathistory")?"dev.sanctuaryorbs.ChatHistoryScreen":"ChatHistoryScreen";
+        String expected=feature.equals("chathistory")?"dev.sanctuaryorbs.chat.ChatHistoryScreen":"ChatHistoryScreen";
         s.check(page!=null&&page.getClass().getName().equals(expected),label+" opens its dedicated page immediately");
         s.check(page!=parent&&!(page instanceof LusScreen),label+" does not open an empty settings page");
         s.check(windowStates(parent).stream().noneMatch(w->w.section().equals("chathistory")||w.section().equals("itemlist")),label+" never creates an empty floating window");

@@ -10,6 +10,15 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import dev.sanctuaryorbs.core.ItemListHudBridge;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.hud.EquipmentPetCache;
+import dev.sanctuaryorbs.hud.EquipmentPetData;
+import dev.sanctuaryorbs.hud.HudComponent;
+import dev.sanctuaryorbs.hud.HudLayout;
+import dev.sanctuaryorbs.hud.InventoryHudRenderer;
+import dev.sanctuaryorbs.storage.InventorySearch;
+import dev.sanctuaryorbs.storage.StorageOverlay;
 
 /** Native optional-REI geometry checks; no REI API or network connection is required. */
 final class ItemListHudSmoke {

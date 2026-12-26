@@ -6,8 +6,8 @@ import java.util.*;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Shared Cheat/Legit native NEU-style Item List settings.
- * Preserves backward compatibility with older lus-item-list.json files missing new fields.
+ * Shared Cheat/Legit native NEU-style Item List settings. Preserves backward compatibility with
+ * older lus-item-list.json files missing new fields.
  */
 public final class ItemListConfig {
     public boolean enabled = false;
@@ -25,6 +25,8 @@ public final class ItemListConfig {
     public boolean compactTooltipPrices = false;
     public boolean tooltipHints = true;
     public boolean supercraftCalculator = true;
+    public int shardCrocodileLevel = 0;
+    public boolean shardBuyOrder = false;
     public boolean roundSlotStyle = true;
     public float paneWidthMult = 1.0f;
     public int panePadding = 8;
@@ -71,6 +73,7 @@ public final class ItemListConfig {
         paneWidthMult = Math.clamp(paneWidthMult, 0.6f, 1.5f);
         panePadding = Math.clamp(panePadding, 0, 20);
         itemSpacing = Math.clamp(itemSpacing, 0, 12);
+        shardCrocodileLevel = Math.clamp(shardCrocodileLevel, 0, 10);
         gridColumns = Math.clamp(gridColumns, 0, 20);
         gridRows = Math.clamp(gridRows, 0, 20);
         if (!Float.isFinite(backgroundOpacity)) backgroundOpacity = 0.78f;
@@ -106,16 +109,15 @@ public final class ItemListConfig {
 
     public NeuCatalogFilter.Options toFilterOptions() {
         return new NeuCatalogFilter.Options(
-            NeuCatalogFilter.SortMode.parse(sortMode),
-            sortAlphabeticalAsc,
-            sortRarityAsc,
-            sortValueAsc,
-            NeuCatalogFilter.FilterMode.parse(filterMode),
-            showVanillaItems,
-            alwaysShowMonsters,
-            collapseVariants,
-            favourites == null ? Set.of() : Set.copyOf(favourites)
-        );
+                NeuCatalogFilter.SortMode.parse(sortMode),
+                sortAlphabeticalAsc,
+                sortRarityAsc,
+                sortValueAsc,
+                NeuCatalogFilter.FilterMode.parse(filterMode),
+                showVanillaItems,
+                alwaysShowMonsters,
+                collapseVariants,
+                favourites == null ? Set.of() : Set.copyOf(favourites));
     }
 
     public boolean ascendingFor(NeuCatalogFilter.SortMode mode) {
@@ -136,6 +138,6 @@ public final class ItemListConfig {
 
     public void save() {
         normalize();
-        dev.sanctuaryorbs.LocalWrites.replace(path(), JSON.toJsonTree(this));
+        dev.sanctuaryorbs.core.LocalWrites.replace(path(), JSON.toJsonTree(this));
     }
 }

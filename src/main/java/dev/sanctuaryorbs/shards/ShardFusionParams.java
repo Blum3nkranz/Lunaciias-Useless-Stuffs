@@ -7,8 +7,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Immutable solver configuration parameters for shard fusion optimization.
- * Suitable for use as a cache key.
+ * Immutable solver configuration parameters for shard fusion optimization. Suitable for use as a
+ * cache key.
  */
 public final class ShardFusionParams {
     public enum PriceMode {
@@ -30,20 +30,25 @@ public final class ShardFusionParams {
     private final Map<String, Optional<FusionRecipe>> recipeOverrides;
 
     public ShardFusionParams(
-        PriceMode buyMode,
-        PriceMode sellMode,
-        int crocodileLevel,
-        double craftPenaltyCoins,
-        double bazaarTaxRate,
-        boolean excludeChameleon,
-        Map<String, Double> customPrices,
-        Map<String, Optional<FusionRecipe>> recipeOverrides
-    ) {
+            PriceMode buyMode,
+            PriceMode sellMode,
+            int crocodileLevel,
+            double craftPenaltyCoins,
+            double bazaarTaxRate,
+            boolean excludeChameleon,
+            Map<String, Double> customPrices,
+            Map<String, Optional<FusionRecipe>> recipeOverrides) {
         this.buyMode = buyMode == null ? PriceMode.INSTANT_BUY : buyMode;
         this.sellMode = sellMode == null ? PriceMode.SELL_OFFER : sellMode;
         this.crocodileLevel = Math.max(0, Math.min(10, crocodileLevel));
-        this.craftPenaltyCoins = Double.isFinite(craftPenaltyCoins) && craftPenaltyCoins >= 0.0 ? craftPenaltyCoins : 0.0;
-        this.bazaarTaxRate = Double.isFinite(bazaarTaxRate) ? Math.max(0.0, Math.min(0.5, bazaarTaxRate)) : 0.0125;
+        this.craftPenaltyCoins =
+                Double.isFinite(craftPenaltyCoins) && craftPenaltyCoins >= 0.0
+                        ? craftPenaltyCoins
+                        : 0.0;
+        this.bazaarTaxRate =
+                Double.isFinite(bazaarTaxRate)
+                        ? Math.max(0.0, Math.min(0.5, bazaarTaxRate))
+                        : 0.0125;
         this.excludeChameleon = excludeChameleon;
         this.customPrices = copyCustomPrices(customPrices);
         this.recipeOverrides = copyRecipeOverrides(recipeOverrides);
@@ -60,7 +65,8 @@ public final class ShardFusionParams {
         return map.isEmpty() ? Map.of() : Collections.unmodifiableMap(map);
     }
 
-    private static Map<String, Optional<FusionRecipe>> copyRecipeOverrides(Map<String, Optional<FusionRecipe>> source) {
+    private static Map<String, Optional<FusionRecipe>> copyRecipeOverrides(
+            Map<String, Optional<FusionRecipe>> source) {
         if (source == null || source.isEmpty()) return Map.of();
         var map = new LinkedHashMap<String, Optional<FusionRecipe>>(source.size());
         for (var e : source.entrySet()) {
@@ -120,41 +126,48 @@ public final class ShardFusionParams {
         if (this == o) return true;
         if (!(o instanceof ShardFusionParams that)) return false;
         return crocodileLevel == that.crocodileLevel
-            && Double.compare(craftPenaltyCoins, that.craftPenaltyCoins) == 0
-            && Double.compare(bazaarTaxRate, that.bazaarTaxRate) == 0
-            && excludeChameleon == that.excludeChameleon
-            && buyMode == that.buyMode
-            && sellMode == that.sellMode
-            && Objects.equals(customPrices, that.customPrices)
-            && Objects.equals(recipeOverrides, that.recipeOverrides);
+                && Double.compare(craftPenaltyCoins, that.craftPenaltyCoins) == 0
+                && Double.compare(bazaarTaxRate, that.bazaarTaxRate) == 0
+                && excludeChameleon == that.excludeChameleon
+                && buyMode == that.buyMode
+                && sellMode == that.sellMode
+                && Objects.equals(customPrices, that.customPrices)
+                && Objects.equals(recipeOverrides, that.recipeOverrides);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(
-            buyMode,
-            sellMode,
-            crocodileLevel,
-            craftPenaltyCoins,
-            bazaarTaxRate,
-            excludeChameleon,
-            customPrices,
-            recipeOverrides
-        );
+                buyMode,
+                sellMode,
+                crocodileLevel,
+                craftPenaltyCoins,
+                bazaarTaxRate,
+                excludeChameleon,
+                customPrices,
+                recipeOverrides);
     }
 
     @Override
     public String toString() {
         return "ShardFusionParams{"
-            + "buyMode=" + buyMode
-            + ", sellMode=" + sellMode
-            + ", crocodileLevel=" + crocodileLevel
-            + ", craftPenaltyCoins=" + craftPenaltyCoins
-            + ", bazaarTaxRate=" + bazaarTaxRate
-            + ", excludeChameleon=" + excludeChameleon
-            + ", customPrices=" + customPrices.size()
-            + ", recipeOverrides=" + recipeOverrides.size()
-            + '}';
+                + "buyMode="
+                + buyMode
+                + ", sellMode="
+                + sellMode
+                + ", crocodileLevel="
+                + crocodileLevel
+                + ", craftPenaltyCoins="
+                + craftPenaltyCoins
+                + ", bazaarTaxRate="
+                + bazaarTaxRate
+                + ", excludeChameleon="
+                + excludeChameleon
+                + ", customPrices="
+                + customPrices.size()
+                + ", recipeOverrides="
+                + recipeOverrides.size()
+                + '}';
     }
 
     public static final class Builder {
@@ -165,7 +178,8 @@ public final class ShardFusionParams {
         private double bazaarTaxRate = 0.0125;
         private boolean excludeChameleon = false;
         private final LinkedHashMap<String, Double> customPrices = new LinkedHashMap<>();
-        private final LinkedHashMap<String, Optional<FusionRecipe>> recipeOverrides = new LinkedHashMap<>();
+        private final LinkedHashMap<String, Optional<FusionRecipe>> recipeOverrides =
+                new LinkedHashMap<>();
 
         public Builder() {}
 
@@ -240,15 +254,14 @@ public final class ShardFusionParams {
 
         public ShardFusionParams build() {
             return new ShardFusionParams(
-                buyMode,
-                sellMode,
-                crocodileLevel,
-                craftPenaltyCoins,
-                bazaarTaxRate,
-                excludeChameleon,
-                customPrices,
-                recipeOverrides
-            );
+                    buyMode,
+                    sellMode,
+                    crocodileLevel,
+                    craftPenaltyCoins,
+                    bazaarTaxRate,
+                    excludeChameleon,
+                    customPrices,
+                    recipeOverrides);
         }
     }
 }

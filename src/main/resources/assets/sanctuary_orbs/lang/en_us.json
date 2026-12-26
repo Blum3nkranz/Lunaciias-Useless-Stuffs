@@ -1002,5 +1002,16 @@
   "betterinput.purse_unknown": "Purse: Unavailable",
   "betterinput.keep_1b_amount": "Keep 1B (Deposit %s)",
   "betterinput.keep_1b_insufficient": "Keep 1B (Purse ≤ 1B)",
-  "betterinput.quick_amount.hint": "Left-click: fill & confirm · Shift+Left: fill only"
+  "betterinput.quick_amount.hint": "Left-click: fill & confirm · Shift+Left: fill only",
+  "experiments.tab.general": "General",
+  "experiments.tab.superpairs": "Superpairs",
+  "experiments.tab.full_auto": "Full-Auto",
+  "experiments.group.addons": "Add-ons",
+  "experiments.group.strategy": "Strategy",
+  "experiments.group.rewards": "Rewards & XP",
+  "experiments.group.alerts": "Alerts & Pause",
+  "experiments.group.tiers": "Tiers",
+  "experiments.group.xp_refill": "XP Refill",
+  "itemlist.shard_crocodile": "Shard fusion Crocodile level",
+  "itemlist.shard_buy_order": "Use BZ buy order for Shard fusion"
 }

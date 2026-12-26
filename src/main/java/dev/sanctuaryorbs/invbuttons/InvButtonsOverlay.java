@@ -1,11 +1,11 @@
 package dev.sanctuaryorbs.invbuttons;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.sanctuaryorbs.NativeUi;
+import dev.sanctuaryorbs.ui.NativeUi;
 import dev.sanctuaryorbs.OrbHudClient;
-import dev.sanctuaryorbs.StorageOverlay;
-import dev.sanctuaryorbs.UiText;
-import dev.sanctuaryorbs.UiTheme;
+import dev.sanctuaryorbs.storage.StorageOverlay;
+import dev.sanctuaryorbs.ui.UiText;
+import dev.sanctuaryorbs.ui.UiTheme;
 import dev.sanctuaryorbs.mixin.ContainerAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,9 +19,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
-/** Renders configured inventory shortcut buttons (including expandable folders) and dispatches clicks. */
+/**
+ * Renders configured inventory shortcut buttons (including expandable folders) and dispatches
+ * clicks.
+ */
 public final class InvButtonsOverlay {
-    public static final Identifier BUTTONS_TEXTURE = OrbHudClient.id("textures/invbuttons/buttons.png");
+    public static final Identifier BUTTONS_TEXTURE =
+            OrbHudClient.id("textures/invbuttons/buttons.png");
     private static final long HOVER_CLOSE_GRACE_MS = 120L;
     private static InvButtonData expandedFolder;
     private static boolean expandedByHover;
@@ -47,7 +51,8 @@ public final class InvButtonsOverlay {
         return true;
     }
 
-    public static void render(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    public static void render(
+            AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (!shouldShow(screen)) {
             expandedFolder = null;
             return;
@@ -57,7 +62,8 @@ public final class InvButtonsOverlay {
             expandedFolder = null;
             return;
         }
-        if (expandedFolder != null && (!cfg.buttons.contains(expandedFolder) || !expandedFolder.folder)) {
+        if (expandedFolder != null
+                && (!cfg.buttons.contains(expandedFolder) || !expandedFolder.folder)) {
             expandedFolder = null;
         }
 
@@ -74,7 +80,9 @@ public final class InvButtonsOverlay {
         InvButtonLayout.Pos expandedAnchor = null;
 
         for (var btn : cfg.buttons) {
-            InvButtonLayout.Pos pos = InvButtonLayout.resolvePosition(btn, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
+            InvButtonLayout.Pos pos =
+                    InvButtonLayout.resolvePosition(
+                            btn, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
             if (pos == null) continue;
             boolean isExpanded = btn == expandedFolder;
             if (isExpanded) expandedAnchor = pos;
@@ -86,12 +94,20 @@ public final class InvButtonsOverlay {
             }
         }
 
-        if (hoveredBtn != null && hoveredBtn.folder && cfg.hoverExpandFolders && !expandedByHover && expandedFolder != hoveredBtn) {
+        if (hoveredBtn != null
+                && hoveredBtn.folder
+                && cfg.hoverExpandFolders
+                && !expandedByHover
+                && expandedFolder != hoveredBtn) {
             expandedFolder = hoveredBtn;
             expandedAnchor = hoveredPos;
             expandedByHover = true;
             hoverLeaveMs = 0L;
-        } else if (hoveredBtn != null && hoveredBtn.folder && cfg.hoverExpandFolders && expandedByHover && expandedFolder != hoveredBtn) {
+        } else if (hoveredBtn != null
+                && hoveredBtn.folder
+                && cfg.hoverExpandFolders
+                && expandedByHover
+                && expandedFolder != hoveredBtn) {
             expandedFolder = hoveredBtn;
             expandedAnchor = hoveredPos;
             hoverLeaveMs = 0L;
@@ -100,13 +116,26 @@ public final class InvButtonsOverlay {
         // Render expanded folder child tray on an elevated stratum
         InvButtonData hoveredChild = null;
         InvButtonLayout.Pos hoveredChildPos = null;
-        if (expandedFolder != null && expandedAnchor != null && expandedFolder.children != null && !expandedFolder.children.isEmpty()) {
-            var layout = InvButtonLayout.resolveFolderLayout(expandedFolder, expandedAnchor, guiLeft, guiTop, imageWidth, imageHeight, screen.width, screen.height);
+        if (expandedFolder != null
+                && expandedAnchor != null
+                && expandedFolder.children != null
+                && !expandedFolder.children.isEmpty()) {
+            var layout =
+                    InvButtonLayout.resolveFolderLayout(
+                            expandedFolder,
+                            expandedAnchor,
+                            guiLeft,
+                            guiTop,
+                            imageWidth,
+                            imageHeight,
+                            screen.width,
+                            screen.height);
             if (layout != null && !layout.childPositions().isEmpty()) {
                 if (expandedByHover) {
-                    boolean over = InvButtonLayout.contains(expandedAnchor, mouseX, mouseY)
-                        || layout.contains(mouseX, mouseY)
-                        || bridgeContains(expandedAnchor, layout, mouseX, mouseY);
+                    boolean over =
+                            InvButtonLayout.contains(expandedAnchor, mouseX, mouseY)
+                                    || layout.contains(mouseX, mouseY)
+                                    || bridgeContains(expandedAnchor, layout, mouseX, mouseY);
                     if (over) {
                         hoverLeaveMs = 0L;
                     } else {
@@ -124,9 +153,27 @@ public final class InvButtonsOverlay {
             if (layout != null && !layout.childPositions().isEmpty()) {
                 g.nextStratum();
                 UiTheme.apply();
-                NativeUi.rounded(g, layout.trayX(), layout.trayY(), layout.trayW(), layout.trayH(), 4, 0xd815171d, false);
-                NativeUi.rounded(g, layout.trayX(), layout.trayY(), layout.trayW(), layout.trayH(), 4, UiTheme.ACCENT, true);
-                for (int i = 0; i < layout.childPositions().size() && i < expandedFolder.children.size(); i++) {
+                NativeUi.rounded(
+                        g,
+                        layout.trayX(),
+                        layout.trayY(),
+                        layout.trayW(),
+                        layout.trayH(),
+                        4,
+                        0xd815171d,
+                        false);
+                NativeUi.rounded(
+                        g,
+                        layout.trayX(),
+                        layout.trayY(),
+                        layout.trayW(),
+                        layout.trayH(),
+                        4,
+                        UiTheme.ACCENT,
+                        true);
+                for (int i = 0;
+                        i < layout.childPositions().size() && i < expandedFolder.children.size();
+                        i++) {
                     var child = expandedFolder.children.get(i);
                     var cpos = layout.childPositions().get(i);
                     drawButtonVisual(g, font, child, cpos.x(), cpos.y(), false);
@@ -139,37 +186,82 @@ public final class InvButtonsOverlay {
         }
 
         if (hoveredChild != null && hoveredChildPos != null) {
-            drawBorder(g, hoveredChildPos.x(), hoveredChildPos.y(), InvButtonLayout.BUTTON_SIZE, InvButtonLayout.BUTTON_SIZE, 0xFFFFFFFF);
-            if (cfg.showTooltips && hoveredChild.command != null && !hoveredChild.command.isBlank()) {
-                g.setTooltipForNextFrame(font, Component.literal(hoveredChild.command), mouseX, mouseY);
+            drawBorder(
+                    g,
+                    hoveredChildPos.x(),
+                    hoveredChildPos.y(),
+                    InvButtonLayout.BUTTON_SIZE,
+                    InvButtonLayout.BUTTON_SIZE,
+                    0xFFFFFFFF);
+            if (cfg.showTooltips
+                    && hoveredChild.command != null
+                    && !hoveredChild.command.isBlank()) {
+                g.setTooltipForNextFrame(
+                        font, Component.literal(hoveredChild.command), mouseX, mouseY);
             }
         } else if (hoveredBtn != null && hoveredPos != null) {
-            drawBorder(g, hoveredPos.x(), hoveredPos.y(), InvButtonLayout.BUTTON_SIZE, InvButtonLayout.BUTTON_SIZE, 0xFFFFFFFF);
+            drawBorder(
+                    g,
+                    hoveredPos.x(),
+                    hoveredPos.y(),
+                    InvButtonLayout.BUTTON_SIZE,
+                    InvButtonLayout.BUTTON_SIZE,
+                    0xFFFFFFFF);
             if (cfg.showTooltips) {
                 if (hoveredBtn.folder) {
-                    String title = (hoveredBtn.folderName != null && !hoveredBtn.folderName.isBlank())
-                        ? hoveredBtn.folderName
-                        : UiText.of("invbuttons.folder.default_name").getString();
+                    String title =
+                            (hoveredBtn.folderName != null && !hoveredBtn.folderName.isBlank())
+                                    ? hoveredBtn.folderName
+                                    : UiText.of("invbuttons.folder.default_name").getString();
                     int n = hoveredBtn.children == null ? 0 : hoveredBtn.children.size();
-                    g.setTooltipForNextFrame(font, Component.literal(title + " (" + n + ")"), mouseX, mouseY);
+                    g.setTooltipForNextFrame(
+                            font, Component.literal(title + " (" + n + ")"), mouseX, mouseY);
                 } else if (hoveredBtn.command != null && !hoveredBtn.command.isBlank()) {
-                    g.setTooltipForNextFrame(font, Component.literal(hoveredBtn.command), mouseX, mouseY);
+                    g.setTooltipForNextFrame(
+                            font, Component.literal(hoveredBtn.command), mouseX, mouseY);
                 }
             }
         }
     }
 
-    static void drawButtonVisual(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, InvButtonData btn, int x, int y, boolean expanded) {
+    static void drawButtonVisual(
+            GuiGraphicsExtractor g,
+            net.minecraft.client.gui.Font font,
+            InvButtonData btn,
+            int x,
+            int y,
+            boolean expanded) {
         int bgIdx = Math.clamp(btn.backgroundIndex, 0, InvButtonLayout.BACKGROUND_COUNT - 1);
-        g.blit(RenderPipelines.GUI_TEXTURED, BUTTONS_TEXTURE, x, y, bgIdx * 18f, 18f, 18, 18, 90, 36);
+        g.blit(
+                RenderPipelines.GUI_TEXTURED,
+                BUTTONS_TEXTURE,
+                x,
+                y,
+                bgIdx * 18f,
+                18f,
+                18,
+                18,
+                90,
+                36);
 
         if (btn.folder && btn.usesDefaultFolderIcon()) {
-            Identifier tex = expanded ? InvButtonData.FOLDER_OPEN_TEX : InvButtonData.FOLDER_CLOSED_TEX;
+            Identifier tex =
+                    expanded ? InvButtonData.FOLDER_OPEN_TEX : InvButtonData.FOLDER_CLOSED_TEX;
             g.blit(RenderPipelines.GUI_TEXTURED, tex, x + 1, y + 1, 0f, 0f, 16, 16, 16, 16);
         } else {
             Identifier customTex = btn.getCustomTexture();
             if (customTex != null) {
-                g.blit(RenderPipelines.GUI_TEXTURED, customTex, x + 1, y + 1, 0f, 0f, 16, 16, 16, 16);
+                g.blit(
+                        RenderPipelines.GUI_TEXTURED,
+                        customTex,
+                        x + 1,
+                        y + 1,
+                        0f,
+                        0f,
+                        16,
+                        16,
+                        16,
+                        16);
             } else {
                 ItemStack stack = btn.getItemStack();
                 if (!stack.isEmpty()) {
@@ -186,7 +278,8 @@ public final class InvButtonsOverlay {
             }
         }
         if (expanded) {
-            drawBorder(g, x, y, InvButtonLayout.BUTTON_SIZE, InvButtonLayout.BUTTON_SIZE, 0xFFFFD54F);
+            drawBorder(
+                    g, x, y, InvButtonLayout.BUTTON_SIZE, InvButtonLayout.BUTTON_SIZE, 0xFFFFD54F);
         }
     }
 
@@ -199,13 +292,34 @@ public final class InvButtonsOverlay {
         int imageHeight = access.lus$imageHeight();
         boolean isPlayerInventory = screen instanceof InventoryScreen;
 
-        if (expandedFolder != null && expandedFolder.folder && expandedFolder.children != null && !expandedFolder.children.isEmpty()) {
-            var anchor = InvButtonLayout.resolvePosition(expandedFolder, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
-            var layout = InvButtonLayout.resolveFolderLayout(expandedFolder, anchor, guiLeft, guiTop, imageWidth, imageHeight, screen.width, screen.height);
+        if (expandedFolder != null
+                && expandedFolder.folder
+                && expandedFolder.children != null
+                && !expandedFolder.children.isEmpty()) {
+            var anchor =
+                    InvButtonLayout.resolvePosition(
+                            expandedFolder,
+                            guiLeft,
+                            guiTop,
+                            imageWidth,
+                            imageHeight,
+                            isPlayerInventory);
+            var layout =
+                    InvButtonLayout.resolveFolderLayout(
+                            expandedFolder,
+                            anchor,
+                            guiLeft,
+                            guiTop,
+                            imageWidth,
+                            imageHeight,
+                            screen.width,
+                            screen.height);
             if (layout != null && layout.contains(mouseX, mouseY)) return true;
         }
         for (var btn : InvButtonsConfig.get().buttons) {
-            InvButtonLayout.Pos pos = InvButtonLayout.resolvePosition(btn, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
+            InvButtonLayout.Pos pos =
+                    InvButtonLayout.resolvePosition(
+                            btn, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
             if (InvButtonLayout.contains(pos, mouseX, mouseY)) return true;
         }
         return false;
@@ -224,13 +338,36 @@ public final class InvButtonsOverlay {
         boolean isPlayerInventory = screen instanceof InventoryScreen;
 
         // 1. Check clicks inside expanded folder tray first
-        if (expandedFolder != null && expandedFolder.folder && expandedFolder.children != null && !expandedFolder.children.isEmpty()) {
-            var anchor = InvButtonLayout.resolvePosition(expandedFolder, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
-            var layout = InvButtonLayout.resolveFolderLayout(expandedFolder, anchor, guiLeft, guiTop, imageWidth, imageHeight, screen.width, screen.height);
+        if (expandedFolder != null
+                && expandedFolder.folder
+                && expandedFolder.children != null
+                && !expandedFolder.children.isEmpty()) {
+            var anchor =
+                    InvButtonLayout.resolvePosition(
+                            expandedFolder,
+                            guiLeft,
+                            guiTop,
+                            imageWidth,
+                            imageHeight,
+                            isPlayerInventory);
+            var layout =
+                    InvButtonLayout.resolveFolderLayout(
+                            expandedFolder,
+                            anchor,
+                            guiLeft,
+                            guiTop,
+                            imageWidth,
+                            imageHeight,
+                            screen.width,
+                            screen.height);
             if (layout != null && layout.contains(e.x(), e.y())) {
                 if (e.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-                    for (int i = 0; i < layout.childPositions().size() && i < expandedFolder.children.size(); i++) {
-                        if (InvButtonLayout.contains(layout.childPositions().get(i), e.x(), e.y())) {
+                    for (int i = 0;
+                            i < layout.childPositions().size()
+                                    && i < expandedFolder.children.size();
+                            i++) {
+                        if (InvButtonLayout.contains(
+                                layout.childPositions().get(i), e.x(), e.y())) {
                             dispatchCommand(expandedFolder.children.get(i));
                             if (InvButtonsConfig.get().closeFolderOnClick) {
                                 expandedFolder = null;
@@ -257,7 +394,9 @@ public final class InvButtonsOverlay {
         // 2. Check top-level buttons (folders toggle expand/collapse; normal buttons run command)
         for (int i = buttons.size() - 1; i >= 0; i--) {
             var btn = buttons.get(i);
-            InvButtonLayout.Pos pos = InvButtonLayout.resolvePosition(btn, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
+            InvButtonLayout.Pos pos =
+                    InvButtonLayout.resolvePosition(
+                            btn, guiLeft, guiTop, imageWidth, imageHeight, isPlayerInventory);
             if (!InvButtonLayout.contains(pos, e.x(), e.y())) continue;
 
             if (btn.folder) {
@@ -268,7 +407,9 @@ public final class InvButtonsOverlay {
                 }
                 expandedByHover = false;
                 hoverLeaveMs = 0L;
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                Minecraft.getInstance()
+                        .getSoundManager()
+                        .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 return true;
             }
             expandedFolder = null;
@@ -287,17 +428,40 @@ public final class InvButtonsOverlay {
         return false;
     }
 
-    private static boolean bridgeContains(InvButtonLayout.Pos anchor, InvButtonLayout.FolderLayout layout, double mx, double my) {
+    private static boolean bridgeContains(
+            InvButtonLayout.Pos anchor, InvButtonLayout.FolderLayout layout, double mx, double my) {
         if (anchor == null || layout == null) return false;
-        int ax1 = anchor.x(), ay1 = anchor.y(), ax2 = ax1 + InvButtonLayout.BUTTON_SIZE, ay2 = ay1 + InvButtonLayout.BUTTON_SIZE;
-        int tx1 = layout.trayX(), ty1 = layout.trayY(), tx2 = tx1 + layout.trayW(), ty2 = ty1 + layout.trayH();
+        int ax1 = anchor.x(),
+                ay1 = anchor.y(),
+                ax2 = ax1 + InvButtonLayout.BUTTON_SIZE,
+                ay2 = ay1 + InvButtonLayout.BUTTON_SIZE;
+        int tx1 = layout.trayX(),
+                ty1 = layout.trayY(),
+                tx2 = tx1 + layout.trayW(),
+                ty2 = ty1 + layout.trayH();
         int minX = Math.min(ax1, tx1), maxX = Math.max(ax2, tx2);
         int minY = Math.min(ay1, ty1), maxY = Math.max(ay2, ty2);
         return switch (layout.direction()) {
-            case "RIGHT" -> mx >= ax2 - 1 && mx <= tx1 + 1 && my >= Math.min(ay1, ty1) && my <= Math.max(ay2, ty2);
-            case "LEFT" -> mx >= tx2 - 1 && mx <= ax1 + 1 && my >= Math.min(ay1, ty1) && my <= Math.max(ay2, ty2);
-            case "DOWN" -> my >= ay2 - 1 && my <= ty1 + 1 && mx >= Math.min(ax1, tx1) && mx <= Math.max(ax2, tx2);
-            case "UP" -> my >= ty2 - 1 && my <= ay1 + 1 && mx >= Math.min(ax1, tx1) && mx <= Math.max(ax2, tx2);
+            case "RIGHT" ->
+                    mx >= ax2 - 1
+                            && mx <= tx1 + 1
+                            && my >= Math.min(ay1, ty1)
+                            && my <= Math.max(ay2, ty2);
+            case "LEFT" ->
+                    mx >= tx2 - 1
+                            && mx <= ax1 + 1
+                            && my >= Math.min(ay1, ty1)
+                            && my <= Math.max(ay2, ty2);
+            case "DOWN" ->
+                    my >= ay2 - 1
+                            && my <= ty1 + 1
+                            && mx >= Math.min(ax1, tx1)
+                            && mx <= Math.max(ax2, tx2);
+            case "UP" ->
+                    my >= ty2 - 1
+                            && my <= ay1 + 1
+                            && mx >= Math.min(ax1, tx1)
+                            && mx <= Math.max(ax2, tx2);
             default -> mx >= minX && mx <= maxX && my >= minY && my <= maxY;
         };
     }

@@ -1,9 +1,9 @@
 package dev.sanctuaryorbs.mixin;
 
 // #if CHEAT
-import dev.sanctuaryorbs.ManualLeap;
+import dev.sanctuaryorbs.dungeon.ManualLeap;
 // #endif
-import dev.sanctuaryorbs.EspShortcut;
+import dev.sanctuaryorbs.esp.EspShortcut;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
@@ -16,10 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LeapKeyboardMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void lus$leapKey(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (window == Minecraft.getInstance().getWindow().handle() && (dev.sanctuaryorbs.ContainerFeatures.key(event,action)||EspShortcut.key(event, action)
-// #if CHEAT
- || ManualLeap.key(event, action)
-// #endif
-)) ci.cancel();
+        if (window == Minecraft.getInstance().getWindow().handle()
+                && (dev.sanctuaryorbs.storage.ContainerFeatures.key(event, action)
+                        || EspShortcut.key(event, action)
+                        // #if CHEAT
+                        || ManualLeap.key(event, action)
+                // #endif
+                )) ci.cancel();
     }
 }

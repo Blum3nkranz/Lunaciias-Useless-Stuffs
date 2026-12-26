@@ -9,6 +9,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.CustomData;
+import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.storage.InventorySearch;
+import dev.sanctuaryorbs.ui.ClickGuiConfig;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.UiLanguage;
+// #if CHEAT
+import dev.sanctuaryorbs.automation.AutoClicker;
+import dev.sanctuaryorbs.automation.AutoExperiments;
+// #endif
 
 /** Native input/ItemStack/UI checks; never connects to Hypixel. */
 final class AutoClickerWhitelistSmoke {
@@ -25,14 +34,14 @@ final class AutoClickerWhitelistSmoke {
             spy.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
             s.mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(net.minecraft.world.phys.Vec3.ZERO,net.minecraft.core.Direction.UP,net.minecraft.core.BlockPos.ZERO);
             s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,b);s.mc.player.tickCount++;s.mc.missTime=7;
-            AutoClicker.tick(s.mc);s.check(s.mc.missTime==7&&!AutoClicker.suppresses(0),"unmatched UUID neither attacks nor suppresses manual attack");
+            AutoClicker.tick();s.check(s.mc.missTime==7&&!AutoClicker.suppresses(0),"unmatched UUID neither attacks nor suppresses manual attack");
             s.mc.missTime=0;((dev.sanctuaryorbs.mixin.MinecraftClickAccess)s.mc).lus$attack();s.check(s.mc.missTime==10,"actual native manual attack passes the mixin when whitelist mismatches");
-            s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick(s.mc);
+            s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick();
             s.check(s.mc.missTime==10&&AutoClicker.suppresses(0),"matching UUID permits automation and normal input suppression");
-            s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick(s.mc);s.check(s.mc.missTime==7,"12 CPS keeps a fractional tick without attacking");
+            s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick();s.check(s.mc.missTime==7,"12 CPS keeps a fractional tick without attacking");
             s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,b);s.check(!AutoClicker.suppresses(0),"item mismatch is observed before the next scheduler tick");
-            s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;AutoClicker.tick(s.mc);
-            s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick(s.mc);s.check(s.mc.missTime==7,"matching again starts fresh without old accumulated credit");
+            s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;AutoClicker.tick();
+            s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick();s.check(s.mc.missTime==7,"matching again starts fresh without old accumulated credit");
             var right=OrbHudClient.config.rightClicker;right.enabled=right.toggleMode=right.whitelistEnabled=true;right.addItem(AutoClicker.heldItem(b));
             s.check(AutoClicker.suppresses(0)&&!AutoClicker.suppresses(1),"left and right whitelist interception is independent");
 
@@ -43,9 +52,9 @@ final class AutoClickerWhitelistSmoke {
                 var access=(dev.sanctuaryorbs.mixin.ContainerAccess)screen;var slot=menu.getSlot(0);
                 xf.setDouble(mouse,(access.lus$left()+slot.x+8)*s.mc.getWindow().getScreenWidth()/(double)screen.width);yf.setDouble(mouse,(access.lus$top()+slot.y+8)*s.mc.getWindow().getScreenHeight()/(double)screen.height);
                 s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,item("third","TERMINATOR","Test Terminator"));menu.setCarried(a.copy());
-                int before=spy.clicks;s.mc.player.tickCount++;AutoClicker.tick(s.mc);s.check(spy.clicks==before,"matching cursor-carried item cannot bypass unmatched main hand in GUI");
-                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,b);s.mc.player.tickCount++;AutoClicker.tick(s.mc);s.check(spy.clicks==before+1&&spy.button==1,"only matching right whitelist injects the native container click");
-                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;AutoClicker.tick(s.mc);s.check(spy.clicks==before+2&&spy.button==0,"only matching left whitelist injects the native container click");
+                int before=spy.clicks;s.mc.player.tickCount++;AutoClicker.tick();s.check(spy.clicks==before,"matching cursor-carried item cannot bypass unmatched main hand in GUI");
+                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,b);s.mc.player.tickCount++;AutoClicker.tick();s.check(spy.clicks==before+1&&spy.button==1,"only matching right whitelist injects the native container click");
+                s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;AutoClicker.tick();s.check(spy.clicks==before+2&&spy.button==0,"only matching left whitelist injects the native container click");
             }finally{xf.setDouble(mouse,x);yf.setDouble(mouse,y);menu.setCarried(ItemStack.EMPTY);}
             c.enabled=right.enabled=false;s.mc.player.containerMenu=s.mc.player.inventoryMenu;
             for(var style:ClickGuiConfig.Style.values())for(var language:List.of(UiLanguage.ZH_CN,UiLanguage.EN_US))for(String section:List.of("leftclicker","rightclicker")){

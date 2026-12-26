@@ -12,7 +12,9 @@ import java.util.zip.ZipException;
 /** Geometry only. Never instantiates entities, applies block NBT, or interprets commands. */
 public final class LitePlan {
     public record State(String name, Map<String, String> properties) {
-        public State { properties = Map.copyOf(properties); }
+        public State {
+            properties = Map.copyOf(properties);
+        }
     }
 
     private static final int MAX_BLOCKS = 1_000_000;
@@ -23,15 +25,41 @@ public final class LitePlan {
     private final int[] blocks; // consecutive x, y, z, palette index
     private final List<State> palette;
 
-    public int width() { return width; }
-    public int height() { return height; }
-    public int length() { return length; }
-    public int size() { return count; }
-    public List<State> palette() { return palette; }
-    public int x(int i) { return blocks[4 * Objects.checkIndex(i, count)]; }
-    public int y(int i) { return blocks[4 * Objects.checkIndex(i, count) + 1]; }
-    public int z(int i) { return blocks[4 * Objects.checkIndex(i, count) + 2]; }
-    public int state(int i) { return blocks[4 * Objects.checkIndex(i, count) + 3]; }
+    public int width() {
+        return width;
+    }
+
+    public int height() {
+        return height;
+    }
+
+    public int length() {
+        return length;
+    }
+
+    public int size() {
+        return count;
+    }
+
+    public List<State> palette() {
+        return palette;
+    }
+
+    public int x(int i) {
+        return blocks[4 * Objects.checkIndex(i, count)];
+    }
+
+    public int y(int i) {
+        return blocks[4 * Objects.checkIndex(i, count) + 1];
+    }
+
+    public int z(int i) {
+        return blocks[4 * Objects.checkIndex(i, count) + 2];
+    }
+
+    public int state(int i) {
+        return blocks[4 * Objects.checkIndex(i, count) + 3];
+    }
 
     private LitePlan(Parser p) {
         width = p.max[0] - p.min[0] + 1;
@@ -53,13 +81,16 @@ public final class LitePlan {
         int[] slots = new int[Integer.highestOneBit(n) * 4];
         int mask = slots.length - 1, out = 0;
         for (int i = 0; i < n * 4; i += 4) {
-            long h = (blocks[i] * 0x9e3779b97f4a7c15L)
-                    ^ (blocks[i + 1] * 0xc2b2ae3d27d4eb4fL)
-                    ^ (blocks[i + 2] * 0x165667b19e3779f9L);
+            long h =
+                    (blocks[i] * 0x9e3779b97f4a7c15L)
+                            ^ (blocks[i + 1] * 0xc2b2ae3d27d4eb4fL)
+                            ^ (blocks[i + 2] * 0x165667b19e3779f9L);
             int s = (int) (h ^ (h >>> 32)) & mask;
             while (slots[s] != 0) {
                 int j = slots[s] - 1;
-                if (blocks[i] == blocks[j] && blocks[i + 1] == blocks[j + 1] && blocks[i + 2] == blocks[j + 2]) {
+                if (blocks[i] == blocks[j]
+                        && blocks[i + 1] == blocks[j + 1]
+                        && blocks[i + 2] == blocks[j + 2]) {
                     blocks[j + 3] = blocks[i + 3];
                     break;
                 }
@@ -75,7 +106,8 @@ public final class LitePlan {
     }
 
     public static LitePlan read(Path file) throws IOException {
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("找不到可读取的投影文件");
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("找不到可读取的投影文件");
         if (Files.size(file) > MAX_BYTES) throw new IOException("投影文件超过 96 MiB");
         return read(Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS));
     }
@@ -86,9 +118,12 @@ public final class LitePlan {
             raw.mark(2);
             int header = (raw.read() << 8) | raw.read();
             raw.reset();
-            if (header != 0x1f8b && (header >>> 8) != 10) throw new IOException("不是有效的 .litematic 文件");
+            if (header != 0x1f8b && (header >>> 8) != 10)
+                throw new IOException("不是有效的 .litematic 文件");
             try (InputStream source = header == 0x1f8b ? new GZIPInputStream(raw, 32768) : raw;
-                 DataInputStream data = new DataInputStream(new BufferedInputStream(new Bounded(source), 32768))) {
+                    DataInputStream data =
+                            new DataInputStream(
+                                    new BufferedInputStream(new Bounded(source), 32768))) {
                 return new Parser(data).parse();
             }
         } catch (EOFException | ZipException | UTFDataFormatException e) {
@@ -100,13 +135,20 @@ public final class LitePlan {
     private static final class Bounded extends InputStream {
         private final InputStream source;
         private int remaining = MAX_BYTES;
-        Bounded(InputStream source) { this.source = source; }
-        @Override public int read() throws IOException {
+
+        Bounded(InputStream source) {
+            this.source = source;
+        }
+
+        @Override
+        public int read() throws IOException {
             int b = source.read();
             if (b != -1 && --remaining < 0) throw new IOException("投影解压后超过 96 MiB");
             return b;
         }
-        @Override public int read(byte[] b, int off, int len) throws IOException {
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
             int n = source.read(b, off, Math.min(len, remaining + 1));
             if (n > 0 && (remaining -= n) < 0) throw new IOException("投影解压后超过 96 MiB");
             return n;
@@ -123,14 +165,16 @@ public final class LitePlan {
         private int used, regions, volume, paletteEntries, properties, textChars;
         private int budget = 2_000_000;
 
-        Parser(DataInputStream in) { this.in = in; }
+        Parser(DataInputStream in) {
+            this.in = in;
+        }
 
         LitePlan parse() throws IOException {
             require(in.readUnsignedByte() == 10, "NBT 根节点必须是复合标签");
             in.skipNBytes(in.readUnsignedShort());
             Integer version = null;
             boolean seenRegions = false;
-            for (int t; (t = tag()) != 0;) {
+            for (int t; (t = tag()) != 0; ) {
                 switch (in.readUTF()) {
                     case "Version" -> {
                         require(t == 3 && version == null, "投影版本字段无效");
@@ -140,7 +184,7 @@ public final class LitePlan {
                     case "Regions" -> {
                         require(t == 10 && !seenRegions, "区域列表无效或重复");
                         seenRegions = true;
-                        for (int r; (r = tag()) != 0;) {
+                        for (int r; (r = tag()) != 0; ) {
                             require(r == 10 && ++regions <= 4096, "区域无效或超过 4096 个");
                             in.skipNBytes(in.readUnsignedShort());
                             region();
@@ -157,7 +201,7 @@ public final class LitePlan {
         private void region() throws IOException {
             int[] pos = null, dims = null, ids = null;
             long[] data = null;
-            for (int t; (t = tag()) != 0;) {
+            for (int t; (t = tag()) != 0; ) {
                 switch (in.readUTF()) {
                     case "Position" -> {
                         require(t == 10 && pos == null, "区域位置无效");
@@ -183,7 +227,9 @@ public final class LitePlan {
                     default -> skip(t, 0);
                 }
             }
-            require(pos != null && dims != null && ids != null && data != null, "区域缺少位置、尺寸、方块表或方块数据");
+            require(
+                    pos != null && dims != null && ids != null && data != null,
+                    "区域缺少位置、尺寸、方块表或方块数据");
             int cells = 1;
             for (int axis = 0; axis < 3; axis++) {
                 int d = dims[axis];
@@ -213,7 +259,8 @@ public final class LitePlan {
                 int state = ids[local];
                 if (state < 0) continue;
                 require(used < 4 * MAX_BLOCKS, "非空气方块超过 1,000,000 个");
-                if (used == blocks.length) blocks = Arrays.copyOf(blocks, Math.min(used * 2, 4 * MAX_BLOCKS));
+                if (used == blocks.length)
+                    blocks = Arrays.copyOf(blocks, Math.min(used * 2, 4 * MAX_BLOCKS));
                 int row = i / dims[0];
                 blocks[used++] = pos[0] + i % dims[0];
                 blocks[used++] = pos[1] + row / dims[2];
@@ -225,10 +272,13 @@ public final class LitePlan {
         private int[] vector() throws IOException {
             int[] values = new int[3];
             int seen = 0;
-            for (int t; (t = tag()) != 0;) {
+            for (int t; (t = tag()) != 0; ) {
                 String key = in.readUTF();
                 int axis = key.length() == 1 ? "xyz".indexOf(key.charAt(0)) : -1;
-                if (axis < 0) { skip(t, 0); continue; }
+                if (axis < 0) {
+                    skip(t, 0);
+                    continue;
+                }
                 require(t == 3 && (seen & (1 << axis)) == 0, "无效的坐标分量");
                 seen |= 1 << axis;
                 values[axis] = in.readInt();
@@ -240,7 +290,7 @@ public final class LitePlan {
         private int entry() throws IOException {
             String name = null;
             Map<String, String> props = null;
-            for (int t; (t = tag()) != 0;) {
+            for (int t; (t = tag()) != 0; ) {
                 switch (in.readUTF()) {
                     case "Name", "id" -> {
                         require(t == 8 && name == null, "方块名称无效");
@@ -249,8 +299,10 @@ public final class LitePlan {
                     case "Properties", "properties" -> {
                         require(t == 10 && props == null, "方块属性格式无效");
                         props = new HashMap<>();
-                        for (int v; (v = tag()) != 0;) {
-                            require(v == 8 && props.size() < 64 && ++properties <= 196608, "方块属性无效或过多");
+                        for (int v; (v = tag()) != 0; ) {
+                            require(
+                                    v == 8 && props.size() < 64 && ++properties <= 196608,
+                                    "方块属性无效或过多");
                             require(props.put(text(), text()) == null, "方块属性重复");
                         }
                     }
@@ -260,14 +312,18 @@ public final class LitePlan {
             require(name != null, "方块缺少名称");
             if (!name.contains(":")) name = "minecraft:" + name;
             require(ID.matcher(name).matches(), "方块标识符无效");
-            if (name.equals("minecraft:air") || name.equals("minecraft:cave_air") || name.equals("minecraft:void_air")) return -1;
+            if (name.equals("minecraft:air")
+                    || name.equals("minecraft:cave_air")
+                    || name.equals("minecraft:void_air")) return -1;
             State state = new State(name, props == null ? Map.of() : props);
             return palette.computeIfAbsent(state, ignored -> palette.size());
         }
 
         private String text() throws IOException {
             String s = in.readUTF();
-            require(!s.isEmpty() && s.length() <= 512 && (textChars += s.length()) <= 8_388_608, "方块名称或属性过长");
+            require(
+                    !s.isEmpty() && s.length() <= 512 && (textChars += s.length()) <= 8_388_608,
+                    "方块名称或属性过长");
             return s;
         }
 
@@ -300,7 +356,7 @@ public final class LitePlan {
                     for (int i = 0; i < n; i++) skip(elem, depth + 1);
                 }
                 case 10 -> {
-                    for (int t; (t = tag()) != 0;) {
+                    for (int t; (t = tag()) != 0; ) {
                         in.skipNBytes(in.readUnsignedShort());
                         skip(t, depth + 1);
                     }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BetterInputSignMixin {
     @Inject(method = "openTextEdit", at = @At("HEAD"), cancellable = true)
     private void lus$openTextEdit(SignBlockEntity sign, SignTextSlot slot, CallbackInfo ci) {
-        if (dev.sanctuaryorbs.BetterInput.tryOpen(sign, slot)) {
+        if (dev.sanctuaryorbs.input.BetterInput.tryOpen(sign, slot)) {
             ci.cancel();
         }
     }

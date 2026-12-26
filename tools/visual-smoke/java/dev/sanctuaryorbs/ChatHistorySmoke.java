@@ -4,6 +4,12 @@ import java.util.*;
 import java.util.concurrent.*;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
+import dev.sanctuaryorbs.chat.ChatDateScreen;
+import dev.sanctuaryorbs.chat.ChatHistory;
+import dev.sanctuaryorbs.chat.ChatHistoryScreen;
+import dev.sanctuaryorbs.chat.ChatHistoryStore;
+import dev.sanctuaryorbs.ui.LusScreen;
+import dev.sanctuaryorbs.ui.UiLanguage;
 
 /** All chat sent here is local to the isolated integrated-server fixture. */
 final class ChatHistorySmoke {

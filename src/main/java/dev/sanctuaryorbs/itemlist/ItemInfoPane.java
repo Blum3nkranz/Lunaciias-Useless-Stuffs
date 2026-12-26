@@ -1,8 +1,8 @@
 package dev.sanctuaryorbs.itemlist;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.sanctuaryorbs.NativeUi;
-import dev.sanctuaryorbs.UiTheme;
+import dev.sanctuaryorbs.ui.NativeUi;
+import dev.sanctuaryorbs.ui.UiTheme;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,9 +15,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Left-side sliding in-game item information pane (NEU InfoPane counterpart).
- * Displays item identity, rarity, market prices, lore, repo info notes/Wiki URL,
- * and quick action buttons (Open Wiki, View Recipes, View Usages, Copy ID).
+ * Left-side sliding in-game item information pane (NEU InfoPane counterpart). Displays item
+ * identity, rarity, market prices, lore, repo info notes/Wiki URL, and quick action buttons (Open
+ * Wiki, View Recipes, View Usages, Copy ID).
  */
 public final class ItemInfoPane {
     private static String itemId;
@@ -79,7 +79,11 @@ public final class ItemInfoPane {
         slide = slide < target ? Math.min(target, slide + speed) : Math.max(target, slide - speed);
 
         int pad = ItemListFeature.config.panePadding;
-        paneW = Math.clamp(Math.round(screen.width / 3f * ItemListFeature.config.paneWidthMult), 140, Math.max(150, (int) (screen.width * 0.45f)));
+        paneW =
+                Math.clamp(
+                        Math.round(screen.width / 3f * ItemListFeature.config.paneWidthMult),
+                        140,
+                        Math.max(150, (int) (screen.width * 0.45f)));
         paneH = Math.max(120, screen.height - pad * 2);
         paneY = pad;
         paneX = Math.round(-paneW + (paneW + pad) * slide);
@@ -117,7 +121,15 @@ public final class ItemInfoPane {
 
         // Close button
         boolean closeHover = inside(mx, my, closeX, closeY, closeSize, closeSize);
-        NativeUi.rounded(g, closeX, closeY, closeSize, closeSize, 3, closeHover ? 0xccaa3344 : 0x802a2e39, false);
+        NativeUi.rounded(
+                g,
+                closeX,
+                closeY,
+                closeSize,
+                closeSize,
+                3,
+                closeHover ? 0xccaa3344 : 0x802a2e39,
+                false);
         g.centeredText(font, "×", closeX + closeSize / 2, closeY + 3, 0xffffffff);
 
         // Header: icon + name + ID
@@ -129,7 +141,13 @@ public final class ItemInfoPane {
         g.item(stack, contentX, y);
         String title = entry.cleanName();
         String clippedTitle = font.plainSubstrByWidth(title, Math.max(20, contentW - 40));
-        g.text(font, Component.literal(clippedTitle).withColor(NeuData.rarityColor(entry.rarity())), contentX + 20, y + 1, 0xffffffff, true);
+        g.text(
+                font,
+                Component.literal(clippedTitle).withColor(NeuData.rarityColor(entry.rarity())),
+                contentX + 20,
+                y + 1,
+                0xffffffff,
+                true);
 
         String idLabel = itemId;
         copyIdX = contentX + 20;
@@ -137,7 +155,13 @@ public final class ItemInfoPane {
         copyIdW = Math.min(contentW - 24, font.width(idLabel) + 6);
         copyIdH = 10;
         boolean idHover = inside(mx, my, copyIdX, copyIdY, copyIdW, copyIdH);
-        g.text(font, font.plainSubstrByWidth(idLabel, Math.max(20, contentW - 26)), copyIdX, copyIdY, idHover ? UiTheme.ACCENT : UiTheme.MUTED, false);
+        g.text(
+                font,
+                font.plainSubstrByWidth(idLabel, Math.max(20, contentW - 26)),
+                copyIdX,
+                copyIdY,
+                idHover ? UiTheme.ACCENT : UiTheme.MUTED,
+                false);
 
         y += 26;
 
@@ -156,34 +180,93 @@ public final class ItemInfoPane {
         int bx = contentX;
         if (hasWikiBtn) {
             String lbl = zh ? "打开 Wiki" : "Open Wiki";
-            wikiBtnX = bx; wikiBtnY = btnY; wikiBtnW = Math.min(contentW, font.width(lbl) + 12); wikiBtnH = btnH;
-            drawButton(g, font, wikiBtnX, wikiBtnY, wikiBtnW, wikiBtnH, lbl, inside(mx, my, wikiBtnX, wikiBtnY, wikiBtnW, wikiBtnH), UiTheme.ACCENT);
+            wikiBtnX = bx;
+            wikiBtnY = btnY;
+            wikiBtnW = Math.min(contentW, font.width(lbl) + 12);
+            wikiBtnH = btnH;
+            drawButton(
+                    g,
+                    font,
+                    wikiBtnX,
+                    wikiBtnY,
+                    wikiBtnW,
+                    wikiBtnH,
+                    lbl,
+                    inside(mx, my, wikiBtnX, wikiBtnY, wikiBtnW, wikiBtnH),
+                    UiTheme.ACCENT);
             bx += wikiBtnW + gap;
         }
         if (hasRecipeBtn) {
-            String lbl = fusion ? (zh ? "融合配方" : "Fusion")
-                : (zh ? "配方 " : "Recipes ") + "(" + recipeCount + ")";
+            String lbl =
+                    fusion
+                            ? (zh ? "融合配方" : "Fusion")
+                            : (zh ? "配方 " : "Recipes ") + "(" + recipeCount + ")";
             int w = font.width(lbl) + 10;
-            if (bx + w > paneX + paneW - 8) { bx = contentX; btnY += btnH + 3; }
-            recipeBtnX = bx; recipeBtnY = btnY; recipeBtnW = Math.min(contentW, w); recipeBtnH = btnH;
-            drawButton(g, font, recipeBtnX, recipeBtnY, recipeBtnW, recipeBtnH, lbl, inside(mx, my, recipeBtnX, recipeBtnY, recipeBtnW, recipeBtnH), UiTheme.CARD);
+            if (bx + w > paneX + paneW - 8) {
+                bx = contentX;
+                btnY += btnH + 3;
+            }
+            recipeBtnX = bx;
+            recipeBtnY = btnY;
+            recipeBtnW = Math.min(contentW, w);
+            recipeBtnH = btnH;
+            drawButton(
+                    g,
+                    font,
+                    recipeBtnX,
+                    recipeBtnY,
+                    recipeBtnW,
+                    recipeBtnH,
+                    lbl,
+                    inside(mx, my, recipeBtnX, recipeBtnY, recipeBtnW, recipeBtnH),
+                    UiTheme.CARD);
             bx += recipeBtnW + gap;
         }
         if (hasUsageBtn) {
             String lbl = (zh ? "用途 " : "Usages ") + "(" + usageCount + ")";
             int w = font.width(lbl) + 10;
-            if (bx + w > paneX + paneW - 8) { bx = contentX; btnY += btnH + 3; }
-            usageBtnX = bx; usageBtnY = btnY; usageBtnW = Math.min(contentW, w); usageBtnH = btnH;
-            drawButton(g, font, usageBtnX, usageBtnY, usageBtnW, usageBtnH, lbl, inside(mx, my, usageBtnX, usageBtnY, usageBtnW, usageBtnH), UiTheme.CARD);
+            if (bx + w > paneX + paneW - 8) {
+                bx = contentX;
+                btnY += btnH + 3;
+            }
+            usageBtnX = bx;
+            usageBtnY = btnY;
+            usageBtnW = Math.min(contentW, w);
+            usageBtnH = btnH;
+            drawButton(
+                    g,
+                    font,
+                    usageBtnX,
+                    usageBtnY,
+                    usageBtnW,
+                    usageBtnH,
+                    lbl,
+                    inside(mx, my, usageBtnX, usageBtnY, usageBtnW, usageBtnH),
+                    UiTheme.CARD);
             bx += usageBtnW + gap;
         }
         hasMarketBtn = !"SKYBLOCK_MENU".equals(itemId);
         if (hasMarketBtn) {
             String lbl = zh ? "查市价" : "AH/BZ";
             int w = font.width(lbl) + 10;
-            if (bx + w > paneX + paneW - 8) { bx = contentX; btnY += btnH + 3; }
-            marketBtnX = bx; marketBtnY = btnY; marketBtnW = Math.min(contentW, w); marketBtnH = btnH;
-            drawButton(g, font, marketBtnX, marketBtnY, marketBtnW, marketBtnH, lbl, inside(mx, my, marketBtnX, marketBtnY, marketBtnW, marketBtnH), UiTheme.CARD);
+            if (bx + w > paneX + paneW - 8) {
+                bx = contentX;
+                btnY += btnH + 3;
+            }
+            marketBtnX = bx;
+            marketBtnY = btnY;
+            marketBtnW = Math.min(contentW, w);
+            marketBtnH = btnH;
+            drawButton(
+                    g,
+                    font,
+                    marketBtnX,
+                    marketBtnY,
+                    marketBtnW,
+                    marketBtnH,
+                    lbl,
+                    inside(mx, my, marketBtnX, marketBtnY, marketBtnW, marketBtnH),
+                    UiTheme.CARD);
         }
 
         int bodyTop = btnY + btnH + 6;
@@ -193,20 +276,36 @@ public final class ItemInfoPane {
 
         // Cache wrapped lines unless item, width, prices, locale, font, or compact flag changed
         long priceRev = MarketPriceService.revision();
-        long fontRev = dev.sanctuaryorbs.FontSizing.revision();
+        long fontRev = dev.sanctuaryorbs.ui.FontSizing.revision();
         boolean compact = cfg.compactTooltipPrices;
-        if (!itemId.equals(cachedItemId) || contentW != cachedContentW || priceRev != cachedPriceRev
-            || zh != cachedZh || fontRev != cachedFontRev || compact != cachedCompact) {
+        if (!itemId.equals(cachedItemId)
+                || contentW != cachedContentW
+                || priceRev != cachedPriceRev
+                || zh != cachedZh
+                || fontRev != cachedFontRev
+                || compact != cachedCompact) {
             var lines = new ArrayList<FormattedCharSequence>();
             String rarity = NeuData.rarityLabel(entry.rarity());
             if (!rarity.isEmpty()) {
-                addWrapped(lines, font, Component.literal((zh ? "稀有度: " : "Rarity: ") + rarity).withColor(NeuData.rarityColor(entry.rarity())), contentW - 6);
+                addWrapped(
+                        lines,
+                        font,
+                        Component.literal((zh ? "稀有度: " : "Rarity: ") + rarity)
+                                .withColor(NeuData.rarityColor(entry.rarity())),
+                        contentW - 6);
             }
 
             // Market prices section
-            var priceLines = ItemListFeature.prices().formatTooltipLines(itemId, data, 1, false, zh, compact);
+            var priceLines =
+                    ItemListFeature.prices()
+                            .formatTooltipLines(itemId, data, 1, false, zh, compact);
             if (!priceLines.isEmpty()) {
-                addWrapped(lines, font, Component.literal(zh ? "── 市场参考价 ──" : "── Market Prices ──").withColor(UiTheme.ACCENT), contentW - 6);
+                addWrapped(
+                        lines,
+                        font,
+                        Component.literal(zh ? "── 市场参考价 ──" : "── Market Prices ──")
+                                .withColor(UiTheme.ACCENT),
+                        contentW - 6);
                 for (String pl : priceLines) {
                     if (pl.isEmpty()) continue;
                     addWrapped(lines, font, NeuItemBuilder.legacy(pl), contentW - 6);
@@ -216,7 +315,12 @@ public final class ItemInfoPane {
 
             // Extra info section (NEU info text or wiki URL)
             if (!entry.info().isEmpty()) {
-                addWrapped(lines, font, Component.literal(zh ? "── 百科信息 ──" : "── Information ──").withColor(UiTheme.ACCENT), contentW - 6);
+                addWrapped(
+                        lines,
+                        font,
+                        Component.literal(zh ? "── 百科信息 ──" : "── Information ──")
+                                .withColor(UiTheme.ACCENT),
+                        contentW - 6);
                 for (String line : entry.info()) {
                     addWrapped(lines, font, NeuItemBuilder.legacy(line), contentW - 6);
                 }
@@ -225,7 +329,12 @@ public final class ItemInfoPane {
 
             // Lore section
             if (!entry.lore().isEmpty()) {
-                addWrapped(lines, font, Component.literal(zh ? "── 物品描述 ──" : "── Item Lore ──").withColor(UiTheme.ACCENT), contentW - 6);
+                addWrapped(
+                        lines,
+                        font,
+                        Component.literal(zh ? "── 物品描述 ──" : "── Item Lore ──")
+                                .withColor(UiTheme.ACCENT),
+                        contentW - 6);
                 for (String line : entry.lore()) {
                     addWrapped(lines, font, NeuItemBuilder.legacy(line), contentW - 6);
                 }
@@ -259,17 +368,37 @@ public final class ItemInfoPane {
             int trackH = bodyHeight;
             int thumbH = Math.max(16, (int) (trackH * (bodyHeight / (double) totalHeight)));
             int thumbY = bodyTop + (int) Math.round((trackH - thumbH) * (scrollOffset / maxScroll));
-            NativeUi.scrollbar(g, paneX + paneW - 7, bodyTop, trackH, thumbY, thumbH, mx >= paneX + paneW - 10);
+            NativeUi.scrollbar(
+                    g,
+                    paneX + paneW - 7,
+                    bodyTop,
+                    trackH,
+                    thumbY,
+                    thumbH,
+                    mx >= paneX + paneW - 10);
         }
     }
 
-    private static void addWrapped(List<FormattedCharSequence> out, net.minecraft.client.gui.Font font, Component comp, int maxWidth) {
+    private static void addWrapped(
+            List<FormattedCharSequence> out,
+            net.minecraft.client.gui.Font font,
+            Component comp,
+            int maxWidth) {
         var split = font.split(comp, Math.max(40, maxWidth));
         if (split.isEmpty()) out.add(FormattedCharSequence.EMPTY);
         else out.addAll(split);
     }
 
-    private static void drawButton(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, int w, int h, String label, boolean hover, int base) {
+    private static void drawButton(
+            GuiGraphicsExtractor g,
+            net.minecraft.client.gui.Font font,
+            int x,
+            int y,
+            int w,
+            int h,
+            String label,
+            boolean hover,
+            int base) {
         int fill = hover ? UiTheme.mix(base, 0xffffffff, 0.2f) : base;
         NativeUi.rounded(g, x, y, w, h, 3, fill, false);
         NativeUi.rounded(g, x, y, w, h, 3, UiTheme.BORDER, true);
@@ -310,8 +439,12 @@ public final class ItemInfoPane {
             var mc = Minecraft.getInstance();
             mc.keyboardHandler.setClipboard(itemId);
             if (mc.player != null) {
-                mc.player.sendSystemMessage(Component.literal("[LUS] ")
-                    .append(ItemListFeature.label("已复制物品 ID: " + itemId, "Copied item ID: " + itemId)));
+                mc.player.sendSystemMessage(
+                        Component.literal("[LUS] ")
+                                .append(
+                                        ItemListFeature.label(
+                                                "已复制物品 ID: " + itemId,
+                                                "Copied item ID: " + itemId)));
             }
             return true;
         }
@@ -339,6 +472,7 @@ public final class ItemInfoPane {
 
     private static void playClick() {
         var mc = Minecraft.getInstance();
-        if (mc != null) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        if (mc != null)
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 }

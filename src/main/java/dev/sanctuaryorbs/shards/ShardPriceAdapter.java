@@ -11,7 +11,8 @@ public final class ShardPriceAdapter {
 
     private ShardPriceAdapter() {}
 
-    public static double buyUnitPrice(ShardDefinition shard, MarketPrices prices, ShardFusionParams params) {
+    public static double buyUnitPrice(
+            ShardDefinition shard, MarketPrices prices, ShardFusionParams params) {
         if (shard == null) return Double.POSITIVE_INFINITY;
         ShardFusionParams effective = params == null ? ShardFusionParams.DEFAULT : params;
 
@@ -30,7 +31,8 @@ public final class ShardPriceAdapter {
         return price > 0.0 && Double.isFinite(price) ? price : Double.POSITIVE_INFINITY;
     }
 
-    public static double sellUnitPrice(ShardDefinition shard, MarketPrices prices, ShardFusionParams params) {
+    public static double sellUnitPrice(
+            ShardDefinition shard, MarketPrices prices, ShardFusionParams params) {
         if (shard == null) return 0.0;
         ShardFusionParams effective = params == null ? ShardFusionParams.DEFAULT : params;
 
@@ -51,17 +53,21 @@ public final class ShardPriceAdapter {
 
     public static double weeklyBuyVolume(ShardDefinition shard, MarketPrices prices) {
         MarketPrices.BazaarEntry entry = bazaarEntry(shard, prices);
-        return entry != null && Double.isFinite(entry.buyVolumeWeek()) ? Math.max(0.0, entry.buyVolumeWeek()) : 0.0;
+        return entry != null && Double.isFinite(entry.buyVolumeWeek())
+                ? Math.max(0.0, entry.buyVolumeWeek())
+                : 0.0;
     }
 
     public static double weeklySellVolume(ShardDefinition shard, MarketPrices prices) {
         MarketPrices.BazaarEntry entry = bazaarEntry(shard, prices);
-        return entry != null && Double.isFinite(entry.sellVolumeWeek()) ? Math.max(0.0, entry.sellVolumeWeek()) : 0.0;
+        return entry != null && Double.isFinite(entry.sellVolumeWeek())
+                ? Math.max(0.0, entry.sellVolumeWeek())
+                : 0.0;
     }
 
     public static boolean isChameleon(ShardDefinition shard) {
         return CHAMELEON_ID.equalsIgnoreCase(shard.id())
-            || CHAMELEON_INTERNAL_ID.equalsIgnoreCase(shard.internalId());
+                || CHAMELEON_INTERNAL_ID.equalsIgnoreCase(shard.internalId());
     }
 
     private static Double lookupCustomPrice(ShardDefinition shard, ShardFusionParams params) {
@@ -78,17 +84,24 @@ public final class ShardPriceAdapter {
         return null;
     }
 
-    private static MarketPrices.BazaarEntry bazaarEntry(ShardDefinition shard, MarketPrices prices) {
-        if (shard == null || prices == null || shard.internalId() == null || shard.internalId().isEmpty()) {
+    private static MarketPrices.BazaarEntry bazaarEntry(
+            ShardDefinition shard, MarketPrices prices) {
+        if (shard == null
+                || prices == null
+                || shard.internalId() == null
+                || shard.internalId().isEmpty()) {
             return null;
         }
         return prices.bazaar(shard.internalId());
     }
 
-    private static double pickPrice(MarketPrices.BazaarEntry entry, ShardFusionParams.PriceMode mode) {
+    private static double pickPrice(
+            MarketPrices.BazaarEntry entry, ShardFusionParams.PriceMode mode) {
         return switch (mode) {
-            case INSTANT_BUY, SELL_OFFER -> entry.instaBuy() > 0.0 ? entry.instaBuy() : entry.buyPrice();
-            case BUY_ORDER, INSTANT_SELL -> entry.instaSell() > 0.0 ? entry.instaSell() : entry.sellPrice();
+            case INSTANT_BUY, SELL_OFFER ->
+                    entry.instaBuy() > 0.0 ? entry.instaBuy() : entry.buyPrice();
+            case BUY_ORDER, INSTANT_SELL ->
+                    entry.instaSell() > 0.0 ? entry.instaSell() : entry.sellPrice();
         };
     }
 }

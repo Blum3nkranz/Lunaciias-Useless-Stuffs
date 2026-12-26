@@ -4,8 +4,8 @@ import static dev.sanctuaryorbs.itemlist.ItemListFeature.text;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import dev.sanctuaryorbs.NativeUi;
-import dev.sanctuaryorbs.UiTheme;
+import dev.sanctuaryorbs.ui.NativeUi;
+import dev.sanctuaryorbs.ui.UiTheme;
 import dev.sanctuaryorbs.itemlist.ShardPlanner.Plan;
 import dev.sanctuaryorbs.itemlist.ShardRecipes.Result;
 import dev.sanctuaryorbs.shards.ShardDefinition;
@@ -32,12 +32,15 @@ final class ShardRecipePanel {
             DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
     private final DecimalFormat coins =
             new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US));
+    private final DecimalFormat qtyFmt =
+            new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.US));
     private final String id;
     private final boolean hasSources;
     private final List<Hit> hits = new ArrayList<>();
     private final ItemStack fallback = new ItemStack(Items.AMETHYST_SHARD);
     private boolean batch, toggle;
     private int left, top, w, h, offset, maxScroll;
+    private int crocX, crocW, orderX, orderW;
     private int preferredHeight = 194;
     private float scale = 1;
     private String tooltip;
@@ -84,6 +87,8 @@ final class ShardRecipePanel {
         if (ItemListOverlay.hit(screen, mx, my)) x = -1;
         hits.clear();
         toggle = false;
+        crocW = 0;
+        orderW = 0;
         tooltip = null;
 
         g.pose().pushMatrix();
@@ -154,7 +159,7 @@ final class ShardRecipePanel {
                         BODY + (h - FOOT - BODY) / 2 - 4,
                         UiTheme.MUTED);
             }
-            footer(g, font, result);
+            footer(g, font, result, x, y);
         }
         g.pose().popMatrix();
         if (tooltip != null) g.setTooltipForNextFrame(font, Component.literal(tooltip), mx, my);
@@ -168,13 +173,17 @@ final class ShardRecipePanel {
         return Double.isFinite(value) ? coins.format(value) : text("缺价", "No quote");
     }
 
+    private String qtyText(long base, double expected) {
+        return Math.abs(expected - base) > 1e-6 ? qtyFmt.format(expected) : Long.toString(base);
+    }
+
     private void summary(GuiGraphicsExtractor g, Font f, Result r, Plan p) {
-        long count = p == null ? 1 : p.output();
+        double count = p == null ? 1 : p.expectedOutput();
         double direct = r.direct() * count;
         double cost = p == null ? ShardPlanner.UNKNOWN : p.total();
         boolean comparable = Double.isFinite(direct) && Double.isFinite(cost);
         int half = (w - 20) / 2;
-        String qty = " ×" + count;
+        String qty = " ×" + (p == null ? "1" : qtyText(p.output(), p.expectedOutput()));
         priceCard(
                 g,
                 f,
@@ -192,7 +201,7 @@ final class ShardRecipePanel {
                 f,
                 12 + half,
                 half,
-                text("BZ 直购", "BZ buy") + qty,
+                (r.buyOrder() ? text("BZ 买单", "BZ order") : text("BZ 直购", "BZ buy")) + qty,
                 direct,
                 count,
                 comparable && direct < cost,
@@ -207,7 +216,9 @@ final class ShardRecipePanel {
             label =
                     Double.isFinite(direct)
                             ? text("仅有直购报价", "Direct quote only")
-                            : text("暂无即买报价", "No instant buy quote");
+                            : r.buyOrder()
+                                    ? text("暂无买单报价", "No buy order quote")
+                                    : text("暂无即买报价", "No instant buy quote");
         } else if (!Double.isFinite(cost)) {
             label = text("材料缺价，无法比较", "Missing material prices");
         } else if (!Double.isFinite(direct)) {
@@ -223,6 +234,11 @@ final class ShardRecipePanel {
                                     + amount(Math.abs(direct - cost));
         }
         if (p != null && !Double.isFinite(cost)) label += text(" · 仅示例", " · Example only");
+        if (r.crocodileLevel() > 0)
+            label +=
+                    text(
+                            " · +" + (r.crocodileLevel() * 2) + "% 爬虫",
+                            " · +" + (r.crocodileLevel() * 2) + "% Reptile");
         if (toggle) label = (batch ? text("整批", "Batch") : text("单次", "Single")) + "  /  " + label;
         g.centeredText(f, label, w / 2, 78, color);
     }
@@ -234,7 +250,7 @@ final class ShardRecipePanel {
             int width,
             String label,
             double total,
-            long count,
+            double count,
             boolean winner,
             String unavailable) {
         NativeUi.rounded(
@@ -305,7 +321,7 @@ final class ShardRecipePanel {
                 fitted(
                         g,
                         f,
-                        step.item().name() + " ×" + step.output(),
+                        step.item().name() + " ×" + qtyText(step.output(), step.expectedOutput()),
                         49,
                         y + 4,
                         w - 74 - f.width(runs),
@@ -392,7 +408,7 @@ final class ShardRecipePanel {
         fitted(g, f, label, x, y, width, hover ? UiTheme.ACCENT : UiTheme.TEXT);
     }
 
-    private void footer(GuiGraphicsExtractor g, Font f, Result result) {
+    private void footer(GuiGraphicsExtractor g, Font f, Result result, int mx, int my) {
         String time =
                 result.updatedAt() > 0
                         ? "  " + TIME.format(Instant.ofEpochMilli(result.updatedAt()))
@@ -405,9 +421,50 @@ final class ShardRecipePanel {
                                         + result.pairs()
                                         + text(" 种组合", result.pairs() == 1 ? " pair" : " pairs"));
         g.fill(9, h - 20, w - 9, h - 19, UiTheme.BORDER);
-        g.text(f, source, 11, h - 14, UiTheme.MUTED, false);
-        String pricing = text("BZ 即买价", "BZ instant") + time;
-        g.text(f, pricing, w - 11 - f.width(pricing), h - 14, UiTheme.MUTED, false);
+        String orderLabel = result.buyOrder() ? text("买单", "Order") : text("即买", "Instant");
+        String crocLabel =
+                text("鳄鱼 Lv." + result.crocodileLevel(), "Croc " + result.crocodileLevel());
+        orderW = Math.max(38, f.width(orderLabel) + 10);
+        orderX = w - 9 - orderW;
+        crocW = Math.max(46, f.width(crocLabel) + 10);
+        crocX = orderX - 4 - crocW;
+        int btnY = h - 17;
+        boolean crocHover = overFooter(mx, my, crocX, crocW);
+        boolean orderHover = overFooter(mx, my, orderX, orderW);
+        miniButton(g, f, crocX, btnY, crocW, crocLabel, result.crocodileLevel() > 0, crocHover);
+        miniButton(g, f, orderX, btnY, orderW, orderLabel, result.buyOrder(), orderHover);
+        if (crocHover)
+            tooltip =
+                    text(
+                            "Pure Reptile: +2%/级 爬虫系双倍产出期望 (左键+1 / 右键-1)",
+                            "Pure Reptile: +2%/lvl reptile double-output expectation (LMB +1 / RMB"
+                                + " -1)");
+        if (orderHover)
+            tooltip = text("切换 Bazaar 即买价 / 挂买单价", "Toggle Bazaar instant buy / buy order pricing");
+        fitted(g, f, source + time, 11, h - 14, crocX - 15, UiTheme.MUTED);
+    }
+
+    private boolean overFooter(double x, double y, int start, int width) {
+        return width > 0 && x >= start && x < start + width && y >= h - 17 && y < h - 3;
+    }
+
+    private static void miniButton(
+            GuiGraphicsExtractor g,
+            Font font,
+            int x,
+            int y,
+            int width,
+            String label,
+            boolean active,
+            boolean hover) {
+        int bg =
+                hover
+                        ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, .3f)
+                        : active ? UiTheme.mix(UiTheme.CARD, GREEN, .14f) : UiTheme.CARD;
+        NativeUi.rounded(g, x, y, width, 14, 3, bg, false);
+        if (active)
+            NativeUi.rounded(g, x, y, width, 14, 3, UiTheme.mix(UiTheme.CARD, GREEN, .55f), true);
+        g.centeredText(font, label, x + width / 2, y + 3, active ? GREEN : UiTheme.ACCENT);
     }
 
     private static void fitted(
@@ -460,8 +517,19 @@ final class ShardRecipePanel {
     }
 
     boolean click(ItemRecipeScreen screen, MouseButtonEvent event) {
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
+        int btn = event.button();
         double x = (event.x() - left) / scale, y = (event.y() - top) / scale;
+        if (btn == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (overFooter(x, y, crocX, crocW)) {
+                ItemListFeature.config.shardCrocodileLevel =
+                        (ItemListFeature.config.shardCrocodileLevel + 10) % 11;
+                ItemListFeature.config.save();
+                offset = 0;
+                return true;
+            }
+            return false;
+        }
+        if (btn != InputConstants.MOUSE_BUTTON_LEFT) return false;
         if (over(x, y, 7, 15)) return ItemListFeature.navigateBack();
         if (over(x, y, 24, 15)) return ItemListFeature.navigateForward();
         if (over(x, y, w - 23, 16)) {
@@ -471,6 +539,19 @@ final class ShardRecipePanel {
         if (hasSources && over(x, y, w - 73, 46)) return ItemListFeature.openShardSources(id);
         if (toggle && over(x, y, batchButton(), 57)) {
             batch = !batch;
+            offset = 0;
+            return true;
+        }
+        if (overFooter(x, y, crocX, crocW)) {
+            ItemListFeature.config.shardCrocodileLevel =
+                    (ItemListFeature.config.shardCrocodileLevel + 1) % 11;
+            ItemListFeature.config.save();
+            offset = 0;
+            return true;
+        }
+        if (overFooter(x, y, orderX, orderW)) {
+            ItemListFeature.config.shardBuyOrder = !ItemListFeature.config.shardBuyOrder;
+            ItemListFeature.config.save();
             offset = 0;
             return true;
         }

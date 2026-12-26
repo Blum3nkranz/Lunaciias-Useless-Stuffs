@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.CustomData;
+import dev.sanctuaryorbs.core.ItemListHudBridge;
 
 /** Real REI registry/render checks in an isolated integrated world; no server commands or downloads. */
 final class ItemListSmoke {

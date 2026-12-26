@@ -144,30 +144,27 @@ class LitePlanTest {
         reject(d -> region(d, "r", ZERO, ONE, new long[0]));
         reject(d -> region(d, "r", ZERO, new int[] {0, 1, 1}, new long[0]));
         reject(d -> region(d, "r", ZERO, new int[] {Integer.MIN_VALUE, 1, 1}, new long[0]));
-        reject(
-                d ->
-                        region(
-                                d,
-                                "r",
-                                new int[] {Integer.MAX_VALUE, 0, 0},
-                                new int[] {2, 1, 1},
-                                new long[] {1}));
+        reject(d ->
+                region(
+                        d,
+                        "r",
+                        new int[] {Integer.MAX_VALUE, 0, 0},
+                        new int[] {2, 1, 1},
+                        new long[] {1}));
         reject(d -> region(d, "r", ZERO, new int[] {1 << 24, 2, 1}, new long[0]));
     }
 
     @Test
     void boundsUntrustedNbtBeforeAllocation() {
-        reject(
-                d -> {
-                    tag(d, 10, "r");
-                    tag(d, 12, "BlockStates");
-                    d.writeInt(Integer.MAX_VALUE);
-                });
-        reject(
-                d -> {
-                    tag(d, 10, "r");
-                    for (int i = 0; i < 60; i++) tag(d, 10, "x");
-                });
+        reject(d -> {
+            tag(d, 10, "r");
+            tag(d, 12, "BlockStates");
+            d.writeInt(Integer.MAX_VALUE);
+        });
+        reject(d -> {
+            tag(d, 10, "r");
+            for (int i = 0; i < 60; i++) tag(d, 10, "x");
+        });
     }
 
     private static void reject(Writer writer) {

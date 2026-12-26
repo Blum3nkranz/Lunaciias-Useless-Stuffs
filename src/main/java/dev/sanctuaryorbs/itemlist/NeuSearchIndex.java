@@ -3,10 +3,10 @@ package dev.sanctuaryorbs.itemlist;
 import java.util.*;
 
 /**
- * Pure NEU-style inverted prefix search index and single-item matcher.
- * Adapted from NotEnoughUpdates NEUManager search logic (LGPL-3.0-or-later).
- * Supports & / | (and && / ||), ! negation, title:, desc:, id:, consecutive word prefix matching,
- * and single-token acronym matching (e.g. "aotd" -> "Aspect of the Dragons").
+ * Pure NEU-style inverted prefix search index and single-item matcher. Adapted from
+ * NotEnoughUpdates NEUManager search logic (LGPL-3.0-or-later). Supports & / | (and && / ||), !
+ * negation, title:, desc:, id:, consecutive word prefix matching, and single-token acronym matching
+ * (e.g. "aotd" -> "Aspect of the Dragons").
  */
 public final class NeuSearchIndex {
     private final TreeMap<String, HashMap<String, int[]>> titleWordMap;
@@ -15,11 +15,10 @@ public final class NeuSearchIndex {
     private final TreeMap<String, NeuData.Item> itemMap;
 
     private NeuSearchIndex(
-        TreeMap<String, HashMap<String, int[]>> titleWordMap,
-        TreeMap<String, HashMap<String, int[]>> loreWordMap,
-        TreeMap<String, Set<String>> acronymMap,
-        TreeMap<String, NeuData.Item> itemMap
-    ) {
+            TreeMap<String, HashMap<String, int[]>> titleWordMap,
+            TreeMap<String, HashMap<String, int[]>> loreWordMap,
+            TreeMap<String, Set<String>> acronymMap,
+            TreeMap<String, NeuData.Item> itemMap) {
         this.titleWordMap = titleWordMap;
         this.loreWordMap = loreWordMap;
         this.acronymMap = acronymMap;
@@ -69,7 +68,8 @@ public final class NeuSearchIndex {
         }
     }
 
-    private static void indexText(HashMap<String, HashMap<String, ArrayList<Integer>>> map, String id, String raw) {
+    private static void indexText(
+            HashMap<String, HashMap<String, ArrayList<Integer>>> map, String id, String raw) {
         String cleaned = clean(raw);
         if (cleaned.isEmpty()) return;
         String[] words = cleaned.split(" ");
@@ -77,12 +77,13 @@ public final class NeuSearchIndex {
         for (String w : words) {
             if (w.isEmpty()) continue;
             map.computeIfAbsent(w, k -> new HashMap<>())
-                .computeIfAbsent(id, k -> new ArrayList<>(2))
-                .add(idx++);
+                    .computeIfAbsent(id, k -> new ArrayList<>(2))
+                    .add(idx++);
         }
     }
 
-    private static TreeMap<String, HashMap<String, int[]>> freeze(HashMap<String, HashMap<String, ArrayList<Integer>>> src) {
+    private static TreeMap<String, HashMap<String, int[]>> freeze(
+            HashMap<String, HashMap<String, ArrayList<Integer>>> src) {
         var out = new TreeMap<String, HashMap<String, int[]>>();
         for (var e : src.entrySet()) {
             var inner = new HashMap<String, int[]>(e.getValue().size() * 2);
@@ -165,7 +166,10 @@ public final class NeuSearchIndex {
             results.addAll(prefixSubMap(prefix, itemMap).keySet());
         } else {
             String trimmed = query.trim();
-            if (!trimmed.isEmpty() && !trimmed.contains(" ") && trimmed.length() >= 2 && trimmed.length() <= 12) {
+            if (!trimmed.isEmpty()
+                    && !trimmed.contains(" ")
+                    && trimmed.length() >= 2
+                    && trimmed.length() <= 12) {
                 String acKey = clean(trimmed);
                 if (acKey.length() >= 2) {
                     for (var ids : prefixSubMap(acKey, acronymMap).values()) {
@@ -187,7 +191,8 @@ public final class NeuSearchIndex {
         return negated;
     }
 
-    private static Set<String> searchWordMap(String raw, TreeMap<String, HashMap<String, int[]>> wordMap) {
+    private static Set<String> searchWordMap(
+            String raw, TreeMap<String, HashMap<String, int[]>> wordMap) {
         String cleaned = clean(raw);
         if (cleaned.isEmpty()) return Set.of();
         String[] queryWords = cleaned.split(" ");
@@ -200,7 +205,9 @@ public final class NeuSearchIndex {
                 if (wordMatches == null || wordMatches.isEmpty()) continue;
                 if (matches == null) {
                     for (var e : wordMatches.entrySet()) {
-                        var list = next.computeIfAbsent(e.getKey(), k -> new ArrayList<>(e.getValue().length));
+                        var list =
+                                next.computeIfAbsent(
+                                        e.getKey(), k -> new ArrayList<>(e.getValue().length));
                         for (int pos : e.getValue()) list.add(pos);
                     }
                 } else {
@@ -232,10 +239,11 @@ public final class NeuSearchIndex {
     }
 
     /**
-     * Single-item matching for Inventory Search / Search Mode highlighting.
-     * Supports NEU syntax (&, |, !, title:, desc:, id:, acronyms) as well as && / ||.
+     * Single-item matching for Inventory Search / Search Mode highlighting. Supports NEU syntax (&,
+     * |, !, title:, desc:, id:, acronyms) as well as && / ||.
      */
-    public static boolean matchesItem(String displayName, String loreCombined, String neuId, String query) {
+    public static boolean matchesItem(
+            String displayName, String loreCombined, String neuId, String query) {
         if (query == null || query.isBlank()) return false;
         String normalized = normalizeOperators(query);
         boolean total = false;
@@ -265,7 +273,8 @@ public final class NeuSearchIndex {
         return total;
     }
 
-    private static boolean matchesSingleItem(String displayName, String loreCombined, String neuId, String clause) {
+    private static boolean matchesSingleItem(
+            String displayName, String loreCombined, String neuId, String clause) {
         boolean negate = clause.startsWith("!");
         if (negate) clause = clause.substring(1).trim();
         if (clause.isEmpty()) return false;
@@ -277,10 +286,17 @@ public final class NeuSearchIndex {
             matched = matchesText(loreCombined, clause.substring(5));
         } else if (lower.startsWith("id:")) {
             String target = clause.substring(3).trim();
-            matched = neuId != null && !target.isEmpty() && neuId.toUpperCase(Locale.ROOT).startsWith(target.toUpperCase(Locale.ROOT));
+            matched =
+                    neuId != null
+                            && !target.isEmpty()
+                            && neuId.toUpperCase(Locale.ROOT)
+                                    .startsWith(target.toUpperCase(Locale.ROOT));
         } else {
             matched = matchesText(displayName, clause) || matchesText(loreCombined, clause);
-            if (!matched && !clause.contains(" ") && clause.length() >= 2 && clause.length() <= 12) {
+            if (!matched
+                    && !clause.contains(" ")
+                    && clause.length() >= 2
+                    && clause.length() <= 12) {
                 var acronym = new StringBuilder(clause.length() * 2);
                 for (int i = 0; i < clause.length(); i++) {
                     if (i > 0) acronym.append(' ');
@@ -289,7 +305,8 @@ public final class NeuSearchIndex {
                 matched = matchesText(displayName, acronym.toString());
             }
             if (!matched && neuId != null && !neuId.isEmpty() && !clause.contains(" ")) {
-                matched = neuId.toUpperCase(Locale.ROOT).startsWith(clause.toUpperCase(Locale.ROOT));
+                matched =
+                        neuId.toUpperCase(Locale.ROOT).startsWith(clause.toUpperCase(Locale.ROOT));
             }
         }
         return negate != matched;

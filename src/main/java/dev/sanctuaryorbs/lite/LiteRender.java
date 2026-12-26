@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -33,9 +34,17 @@ public final class LiteRender {
     public record Cell(BlockPos pos, BlockState state, boolean wrong, int hiddenFaces) {}
 
     private record Face(int cull, Direction normal, int tint, float[] xyzuv) {}
+
     private record Draw(Cell cell, Vec3 offset, AABB bounds, Face[] mesh, int[] colors) {}
-    private record Scene(Object level, List<Cell> cells, int alpha, BlockStateModelSet models,
-                         List<Draw> draws, List<Draw> errors) {}
+
+    private record Scene(
+            ClientLevel level,
+            List<Cell> cells,
+            int alpha,
+            BlockStateModelSet models,
+            List<Draw> draws,
+            List<Draw> errors) {}
+
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final int[] NO_TINTS = {};
     private static volatile Scene scene;
@@ -56,12 +65,16 @@ public final class LiteRender {
         var models = mc.getModelManager().getBlockStateModelSet();
         int alpha = Math.round(Math.clamp(opacity, 10, 90) * 2.55f) << 24;
         var old = scene;
-        if (old != null && old.level == level && old.models == models
-                && old.alpha == alpha && old.cells.equals(cells)) return;
-        scene = prepare(mc, List.copyOf(cells), alpha, models);
+        if (old != null
+                && old.level == level
+                && old.models == models
+                && old.alpha == alpha
+                && old.cells.equals(cells)) return;
+        scene = prepare(List.copyOf(cells), alpha, models);
     }
 
-    private static Scene prepare(Minecraft mc, List<Cell> cells, int alpha, BlockStateModelSet models) {
+    private static Scene prepare(List<Cell> cells, int alpha, BlockStateModelSet models) {
+        var mc = Minecraft.getInstance();
         var draws = new ArrayList<Draw>(cells.size());
         var errors = new ArrayList<Draw>();
         var meshes = new HashMap<List<BlockStateModelPart>, Face[]>();
@@ -88,34 +101,44 @@ public final class LiteRender {
             int[] colors = NO_TINTS;
             if (mesh.length == 0) {
                 // Animated block entities and liquids may have only a particle material.
-                mesh = substitutes.computeIfAbsent(state, s -> substitute(mc, models, s));
+                mesh = substitutes.computeIfAbsent(state, s -> substitute(models, s));
                 var fluid = state.getFluidState();
                 if (!fluid.isEmpty()) {
-                    var source = mc.getModelManager().getFluidStateModelSet().get(fluid).tintSource();
-                    if (source != null) colors = new int[]{color(mc, source, cell)};
+                    var source =
+                            mc.getModelManager().getFluidStateModelSet().get(fluid).tintSource();
+                    if (source != null) colors = new int[] {color(source, cell)};
                 }
             } else {
                 var sources = mc.getBlockColors().getTintSources(state);
                 if (!sources.isEmpty()) {
                     colors = new int[sources.size()];
-                    for (int i = 0; i < colors.length; i++) colors[i] = color(mc, sources.get(i), cell);
+                    for (int i = 0; i < colors.length; i++) colors[i] = color(sources.get(i), cell);
                 }
             }
-            var draw = new Draw(cell, state.getOffset(cell.pos), new AABB(cell.pos).inflate(.55), mesh, colors);
+            var draw =
+                    new Draw(
+                            cell,
+                            state.getOffset(cell.pos),
+                            new AABB(cell.pos).inflate(.55),
+                            mesh,
+                            colors);
             draws.add(draw);
             if (cell.wrong) errors.add(draw);
         }
         return new Scene(mc.level, cells, alpha, models, draws, errors);
     }
 
-    private static int color(Minecraft mc, BlockTintSource source, Cell cell) {
+    private static int color(BlockTintSource source, Cell cell) {
+        var mc = Minecraft.getInstance();
         return mc.level.hasChunkAt(cell.pos)
-            ? source.colorInWorld(cell.state, mc.level, cell.pos) : source.color(cell.state);
+                ? source.colorInWorld(cell.state, mc.level, cell.pos)
+                : source.color(cell.state);
     }
 
     private static void readFaces(List<Face> faces, List<BakedQuad> quads, int cull) {
         for (var quad : quads) {
-            if (!TextureAtlas.LOCATION_BLOCKS.equals(quad.materialInfo().sprite().atlasLocation())) continue;
+            if (!TextureAtlas.LOCATION_BLOCKS.equals(quad.materialInfo().sprite().atlasLocation()))
+                continue;
             float[] data = new float[20];
             for (int i = 0; i < 4; i++) {
                 var p = quad.position(i);
@@ -133,15 +156,21 @@ public final class LiteRender {
 
     // Outward winding in Direction order. Each corner uses x=1, y=2, z=4 as high bits.
     private static final int[][] CORNERS = {
-        {0,1,5,4}, {2,6,7,3}, {3,1,0,2}, {6,4,5,7}, {2,0,4,6}, {7,5,1,3}
+        {0, 1, 5, 4}, {2, 6, 7, 3}, {3, 1, 0, 2}, {6, 4, 5, 7}, {2, 0, 4, 6}, {7, 5, 1, 3}
     };
 
-    private static Face[] substitute(Minecraft mc, BlockStateModelSet models, BlockState state) {
+    private static Face[] substitute(BlockStateModelSet models, BlockState state) {
+        var mc = Minecraft.getInstance();
         var fluid = state.getFluidState();
         var sprite = models.getParticleMaterial(state).sprite();
         AABB bounds;
         if (!fluid.isEmpty()) {
-            sprite = mc.getModelManager().getFluidStateModelSet().get(fluid).stillMaterial().sprite();
+            sprite =
+                    mc.getModelManager()
+                            .getFluidStateModelSet()
+                            .get(fluid)
+                            .stillMaterial()
+                            .sprite();
             bounds = new AABB(0, 0, 0, 1, fluid.getOwnHeight(), 1);
         } else {
             var shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
@@ -172,24 +201,33 @@ public final class LiteRender {
         if (!camera.initialized) return;
         var models = mc.getModelManager().getBlockStateModelSet();
         // A resource reload can replace all atlas coordinates without changing the plan.
-        if (models != s.models) scene = s = prepare(mc, s.cells, s.alpha, models);
+        if (models != s.models) scene = s = prepare(s.cells, s.alpha, models);
         Scene frame = s;
         Vec3 eye = camera.pos;
         var clip = camera.cullFrustum == null ? null : new Frustum(camera.cullFrustum);
         // This vanilla pipeline depth-tests, sorts translucent quads and tests the
         // texture's own alpha before opacity modulation, including on stained glass.
         var type = RenderTypes.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS);
-        ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), type,
-            (pose, out) -> draw(frame, eye, clip, pose, out));
+        ctx.submitNodeCollector()
+                .submitCustomGeometry(
+                        ctx.poseStack(), type, (pose, out) -> draw(frame, eye, clip, pose, out));
         if (!frame.errors.isEmpty()) {
-            ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.linesTranslucentNoDepthWrite(),
-                (pose, out) -> {
-                    for (var draw : frame.errors) {
-                        if (clip != null && !clip.isVisible(draw.bounds)) continue;
-                        var p = draw.cell.pos;
-                        box(pose, out, (float) (p.getX() - eye.x), (float) (p.getY() - eye.y), (float) (p.getZ() - eye.z));
-                    }
-                });
+            ctx.submitNodeCollector()
+                    .submitCustomGeometry(
+                            ctx.poseStack(),
+                            RenderTypes.linesTranslucentNoDepthWrite(),
+                            (pose, out) -> {
+                                for (var draw : frame.errors) {
+                                    if (clip != null && !clip.isVisible(draw.bounds)) continue;
+                                    var p = draw.cell.pos;
+                                    box(
+                                            pose,
+                                            out,
+                                            (float) (p.getX() - eye.x),
+                                            (float) (p.getY() - eye.y),
+                                            (float) (p.getZ() - eye.z));
+                                }
+                            });
         }
     }
 
@@ -200,7 +238,8 @@ public final class LiteRender {
         return 0;
     }
 
-    private static void draw(Scene frame, Vec3 eye, Frustum clip, PoseStack.Pose pose, VertexConsumer out) {
+    private static void draw(
+            Scene frame, Vec3 eye, Frustum clip, PoseStack.Pose pose, VertexConsumer out) {
         var v = new Vector3f();
         var n = new Vector3f();
         for (var draw : frame.draws) {
@@ -211,21 +250,40 @@ public final class LiteRender {
             float z = (float) (c.pos.getZ() - eye.z + draw.offset.z);
             float grow = c.wrong ? .002f : 0;
             float scale = 1 + 2 * grow;
-            int backFaces = back(x, Direction.WEST, Direction.EAST) | back(y, Direction.DOWN, Direction.UP)
-                | back(z, Direction.NORTH, Direction.SOUTH);
+            int backFaces =
+                    back(x, Direction.WEST, Direction.EAST)
+                            | back(y, Direction.DOWN, Direction.UP)
+                            | back(z, Direction.NORTH, Direction.SOUTH);
             for (var face : draw.mesh) {
                 if ((face.cull & c.hiddenFaces) != 0) continue;
                 var d = face.normal;
                 if ((face.cull & backFaces & (1 << d.ordinal())) != 0) continue;
-                int rgb = face.tint >= 0 && face.tint < draw.colors.length ? draw.colors[face.tint] : 0xffffff;
+                int rgb =
+                        face.tint >= 0 && face.tint < draw.colors.length
+                                ? draw.colors[face.tint]
+                                : 0xffffff;
                 int color = frame.alpha | (c.wrong ? 0xff5959 : rgb & 0xffffff);
                 pose.transformNormal(d.getStepX(), d.getStepY(), d.getStepZ(), n);
                 float[] data = face.xyzuv;
                 for (int k = 0; k < 20; k += 5) {
-                    pose.pose().transformPosition(x - grow + scale * data[k], y - grow + scale * data[k + 1],
-                        z - grow + scale * data[k + 2], v);
-                    out.addVertex(v.x, v.y, v.z, color, data[k + 3], data[k + 4],
-                        OverlayTexture.NO_OVERLAY, LightCoordsUtil.FULL_BRIGHT, n.x, n.y, n.z);
+                    pose.pose()
+                            .transformPosition(
+                                    x - grow + scale * data[k],
+                                    y - grow + scale * data[k + 1],
+                                    z - grow + scale * data[k + 2],
+                                    v);
+                    out.addVertex(
+                            v.x,
+                            v.y,
+                            v.z,
+                            color,
+                            data[k + 3],
+                            data[k + 4],
+                            OverlayTexture.NO_OVERLAY,
+                            LightCoordsUtil.FULL_BRIGHT,
+                            n.x,
+                            n.y,
+                            n.z);
                 }
             }
         }
@@ -239,9 +297,14 @@ public final class LiteRender {
                 float x0 = x + ((i & 1) == 0 ? -.005f : 1.005f);
                 float y0 = y + ((i & 2) == 0 ? -.005f : 1.005f);
                 float z0 = z + ((i & 4) == 0 ? -.005f : 1.005f);
-                out.addVertex(pose, x0, y0, z0).setColor(0xedff3846).setNormal(pose, dx, dy, dz).setLineWidth(2f);
+                out.addVertex(pose, x0, y0, z0)
+                        .setColor(0xedff3846)
+                        .setNormal(pose, dx, dy, dz)
+                        .setLineWidth(2f);
                 out.addVertex(pose, x0 + 1.01f * dx, y0 + 1.01f * dy, z0 + 1.01f * dz)
-                    .setColor(0xedff3846).setNormal(pose, dx, dy, dz).setLineWidth(2f);
+                        .setColor(0xedff3846)
+                        .setNormal(pose, dx, dy, dz)
+                        .setLineWidth(2f);
             }
         }
     }

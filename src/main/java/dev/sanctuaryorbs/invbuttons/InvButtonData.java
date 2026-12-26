@@ -21,9 +21,12 @@ public final class InvButtonData {
     public static final Map<String, Identifier> CUSTOM_TEXTURES = new LinkedHashMap<>();
     private static final Map<String, Identifier> CUSTOM_BY_ID = new HashMap<>();
 
-    public static final Identifier FOLDER_CLOSED_TEX = OrbHudClient.id("textures/invbuttons/custom/folder_closed.png");
-    public static final Identifier FOLDER_OPEN_TEX = OrbHudClient.id("textures/invbuttons/custom/folder_open.png");
-    public static final List<String> EXPAND_DIRECTIONS = List.of("AUTO", "RIGHT", "LEFT", "DOWN", "UP");
+    public static final Identifier FOLDER_CLOSED_TEX =
+            OrbHudClient.id("textures/invbuttons/custom/folder_closed.png");
+    public static final Identifier FOLDER_OPEN_TEX =
+            OrbHudClient.id("textures/invbuttons/custom/folder_open.png");
+    public static final List<String> EXPAND_DIRECTIONS =
+            List.of("AUTO", "RIGHT", "LEFT", "DOWN", "UP");
 
     static {
         registerCustom("folder closed", "folder_closed");
@@ -90,7 +93,8 @@ public final class InvButtonData {
         if (itemId == null) itemId = "";
         if (folderName == null) folderName = "";
         backgroundIndex = Math.clamp(backgroundIndex, 0, InvButtonLayout.BACKGROUND_COUNT - 1);
-        if (expandDirection == null || !EXPAND_DIRECTIONS.contains(expandDirection.toUpperCase(Locale.ROOT))) {
+        if (expandDirection == null
+                || !EXPAND_DIRECTIONS.contains(expandDirection.toUpperCase(Locale.ROOT))) {
             expandDirection = "AUTO";
         } else {
             expandDirection = expandDirection.toUpperCase(Locale.ROOT);
@@ -138,7 +142,10 @@ public final class InvButtonData {
             resolved = getSkullStack(itemId);
         } else {
             try {
-                String key = itemId.contains(":") ? itemId : "minecraft:" + itemId.toLowerCase(Locale.ROOT);
+                String key =
+                        itemId.contains(":")
+                                ? itemId
+                                : "minecraft:" + itemId.toLowerCase(Locale.ROOT);
                 resolved = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(key)));
             } catch (Exception e) {
                 resolved = ItemStack.EMPTY;
@@ -151,11 +158,13 @@ public final class InvButtonData {
 
     public static ItemStack getSkullStack(String skullId) {
         try {
-            String textureHash = skullId.startsWith("skull:") ? skullId.substring("skull:".length()) : skullId;
+            String textureHash =
+                    skullId.startsWith("skull:") ? skullId.substring("skull:".length()) : skullId;
             ItemStack head = new ItemStack(Items.PLAYER_HEAD);
             String textureUrl = "http://textures.minecraft.net/texture/" + textureHash;
             String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + textureUrl + "\"}}}";
-            String base64 = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+            String base64 =
+                    Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
             UUID uuid = UUID.nameUUIDFromBytes(textureHash.getBytes(StandardCharsets.UTF_8));
             Multimap<String, Property> multimap = ArrayListMultimap.create();
             multimap.put("textures", new Property("textures", base64));
@@ -163,7 +172,8 @@ public final class InvButtonData {
             head.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
             return head;
         } catch (Exception e) {
-            LoggerFactory.getLogger("sanctuary_orbs").error("Failed to create skull stack for {}", skullId, e);
+            LoggerFactory.getLogger("sanctuary_orbs")
+                    .error("Failed to create skull stack for {}", skullId, e);
             return new ItemStack(Items.PLAYER_HEAD);
         }
     }

@@ -306,4 +306,79 @@ class ShardRecipesTest {
             }
         }
     }
+
+    @Test
+    void crocodileTenBoostsReptileExpectedOutputAndLowersUnitCost() throws IOException {
+        var g =
+                ShardCatalog.parseJson(
+                        JsonParser.parseString(
+                                        """
+                                        {"shards":{
+                                          "C1":{"name":"ReptileBase","family":"Reptile","internal_id":"SHARD_RBASE","fuse_amount":2},
+                                          "C2":{"name":"Catalyst","internal_id":"SHARD_RCAT","fuse_amount":2},
+                                          "C4":{"name":"Final","internal_id":"SHARD_RFINAL","fuse_amount":5}},
+                                          "recipes":{"C4":{"2":[["C1","C2"]]}}}
+                                        """)
+                                .getAsJsonObject());
+        var prices =
+                market(
+                        Map.of(
+                                "SHARD_RBASE", 10d,
+                                "SHARD_RCAT", 15d,
+                                "SHARD_RFINAL", 100d),
+                        1);
+        var baseRoutes = new ShardPlanner(g, g.shard("C4"), prices, 0, false).solve();
+        var crocRoutes = new ShardPlanner(g, g.shard("C4"), prices, 10, false).solve();
+        assertNull(crocRoutes.batch());
+        var base = baseRoutes.single();
+        var croc = crocRoutes.single();
+        assertEquals(2, base.output());
+        assertEquals(2.0, base.expectedOutput(), 1e-9);
+        assertEquals(2, croc.output());
+        assertEquals(2.4, croc.expectedOutput(), 1e-9);
+        assertEquals(base.total(), croc.total(), 1e-9);
+        assertTrue(croc.unit() < base.unit());
+        assertEquals(base.unit() / 1.2, croc.unit(), 1e-9);
+    }
+
+    @Test
+    void buyOrderUsesInstaSellInsteadOfInstaBuy() {
+        var bz =
+                MarketPrices.parseBazaar(
+                        JsonParser.parseString(
+                                        """
+                                        {"products":{"SHARD_NAGA":{"quick_status":{"buyPrice":5000,"sellPrice":4},
+                                          "buy_summary":[{"pricePerUnit":51.2}],
+                                          "sell_summary":[{"pricePerUnit":19.5}]}}}
+                                        """)
+                                .getAsJsonObject());
+        var prices = new MarketPrices(Map.of(), Map.of(), bz, 0, 1);
+        var instant = ShardRecipes.calculate(graph, data, NAGA, prices, true, 0, false);
+        var order = ShardRecipes.calculate(graph, data, NAGA, prices, true, 0, true);
+        assertEquals(51.2, instant.direct(), 1e-9);
+        assertEquals(19.5, order.direct(), 1e-9);
+        assertFalse(instant.buyOrder());
+        assertTrue(order.buyOrder());
+    }
+
+    @Test
+    void neuIdGuardsNullDataAndNullShard() {
+        assertEquals("SHARD_NAGA", ShardRecipes.neuId(null, graph.shard("L11")));
+        assertEquals("", ShardRecipes.neuId(null, null));
+    }
+
+    @Test
+    void cacheInvalidatesOnCrocodileLevelOrBuyOrderChange() throws Exception {
+        var cache = new ShardRecipes.Cache();
+        var initial = market(QUOTES, 10);
+        var first = cache.request(graph, data, NAGA, initial, true, 0, false);
+        assertSame(first, cache.request(graph, data, NAGA, initial, true, 0, false));
+        var crocChanged = cache.request(graph, data, NAGA, initial, true, 10, false);
+        assertNotSame(first, crocChanged);
+        var orderChanged = cache.request(graph, data, NAGA, initial, true, 10, true);
+        assertNotSame(crocChanged, orderChanged);
+        var result = orderChanged.get(10, TimeUnit.SECONDS);
+        assertEquals(10, result.crocodileLevel());
+        assertTrue(result.buyOrder());
+    }
 }

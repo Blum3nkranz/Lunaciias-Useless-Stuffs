@@ -18,8 +18,8 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * High-level facade for shard fusion catalog loading, cached solving, and market-price coordination.
- * Contains zero Minecraft client dependencies.
+ * High-level facade for shard fusion catalog loading, cached solving, and market-price
+ * coordination. Contains zero Minecraft client dependencies.
  */
 public final class ShardFusionService {
     private static final String[] CATALOG_URLS = {
@@ -38,12 +38,13 @@ public final class ShardFusionService {
     private static final AtomicBoolean refreshInFlight = new AtomicBoolean();
 
     private static final Map<CacheKey, ShardFusionSolver.SolveTable> SOLVE_CACHE =
-        new LinkedHashMap<>(MAX_CACHE_ENTRIES, 0.75f, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<CacheKey, ShardFusionSolver.SolveTable> eldest) {
-                return size() > MAX_CACHE_ENTRIES;
-            }
-        };
+            new LinkedHashMap<>(MAX_CACHE_ENTRIES, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(
+                        Map.Entry<CacheKey, ShardFusionSolver.SolveTable> eldest) {
+                    return size() > MAX_CACHE_ENTRIES;
+                }
+            };
 
     private ShardFusionService() {}
 
@@ -83,16 +84,19 @@ public final class ShardFusionService {
         return cheapestPath(query, quantity, ShardFusionParams.DEFAULT);
     }
 
-    public static Optional<ShardFusionSolver.FusionPlan> cheapestPath(String query, int quantity, ShardFusionParams params) {
+    public static Optional<ShardFusionSolver.FusionPlan> cheapestPath(
+            String query, int quantity, ShardFusionParams params) {
         touchUsage();
         if (query == null || query.isBlank()) return Optional.empty();
         ShardFusionSolver.SolveTable table = solveAll(params);
         Optional<ShardDefinition> shard = table.catalog().find(query);
         if (shard.isEmpty()) return Optional.empty();
-        return Optional.ofNullable(ShardFusionSolver.plan(table, shard.get().id(), Math.max(1, quantity)));
+        return Optional.ofNullable(
+                ShardFusionSolver.plan(table, shard.get().id(), Math.max(1, quantity)));
     }
 
-    public static List<ShardFusionSolver.AlternativeRoute> alternatives(String query, int limit, ShardFusionParams params) {
+    public static List<ShardFusionSolver.AlternativeRoute> alternatives(
+            String query, int limit, ShardFusionParams params) {
         touchUsage();
         if (query == null || query.isBlank() || limit <= 0) return List.of();
         ShardFusionSolver.SolveTable table = solveAll(params);
@@ -101,7 +105,8 @@ public final class ShardFusionService {
         return ShardFusionSolver.alternatives(table, shard.get().id(), limit);
     }
 
-    public static List<ShardFusionSolver.ShardFlipOpportunity> topFlips(int limit, double minWeeklyVolume, ShardFusionParams params) {
+    public static List<ShardFusionSolver.ShardFlipOpportunity> topFlips(
+            int limit, double minWeeklyVolume, ShardFusionParams params) {
         touchUsage();
         if (limit <= 0) return List.of();
         ShardFusionSolver.SolveTable table = solveAll(params);
@@ -132,7 +137,9 @@ public final class ShardFusionService {
                 for (String url : CATALOG_URLS) {
                     try {
                         ShardCatalog fetched = fetchCatalog(url);
-                        if (fetched != null && fetched.shardCount() > 0 && fetched.recipeCount() > 0) {
+                        if (fetched != null
+                                && fetched.shardCount() > 0
+                                && fetched.recipeCount() > 0) {
                             synchronized (CATALOG_LOCK) {
                                 activeCatalog = fetched;
                                 catalogRevision++;
@@ -155,19 +162,25 @@ public final class ShardFusionService {
     }
 
     private static ShardCatalog fetchCatalog(String url) throws IOException, InterruptedException {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-            .timeout(Duration.ofSeconds(30))
-            .header("User-Agent", ItemListHttp.userAgent())
-            .header("Accept-Encoding", "gzip")
-            .build();
-        HttpResponse<InputStream> res = ItemListHttp.client().send(req, HttpResponse.BodyHandlers.ofInputStream());
-        if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode() + " from " + url);
+        HttpRequest req =
+                HttpRequest.newBuilder(URI.create(url))
+                        .timeout(Duration.ofSeconds(30))
+                        .header("User-Agent", ItemListHttp.userAgent())
+                        .header("Accept-Encoding", "gzip")
+                        .build();
+        HttpResponse<InputStream> res =
+                ItemListHttp.client().send(req, HttpResponse.BodyHandlers.ofInputStream());
         try (InputStream in = res.body()) {
+            if (res.statusCode() != 200)
+                throw new IOException("HTTP " + res.statusCode() + " from " + url);
             return ShardCatalog.parse(in);
         }
     }
 
-    /** Read the same catalog without starting the market keep-alive window (e.g. offline recipe previews). */
+    /**
+     * Read the same catalog without starting the market keep-alive window (e.g. offline recipe
+     * previews).
+     */
     public static ShardCatalog getOrLoadCatalog() {
         ShardCatalog current = activeCatalog;
         if (current != null) return current;

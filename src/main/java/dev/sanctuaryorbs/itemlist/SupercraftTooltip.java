@@ -6,18 +6,29 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pure calculator for Hypixel SkyBlock's Supercraft tooltip.
- * Computes the maximum number of crafts supported by the most abundant ingredient
- * and reports how much of each other ingredient is needed to craft all of them.
- * Zero Minecraft client/screen dependencies.
+ * Pure calculator for Hypixel SkyBlock's Supercraft tooltip. Computes the maximum number of crafts
+ * supported by the most abundant ingredient and reports how much of each other ingredient is needed
+ * to craft all of them. Zero Minecraft client/screen dependencies.
  */
 public final class SupercraftTooltip {
     public record IngredientLine(String name, long owned, long perCraft) {}
-    public record MissingItem(String name, String neuId, long totalNeeded, long owned, long missing, double estimatedCost) {}
-    public record Analysis(long maxCrafts, long directCrafts, List<MissingItem> missingItems, double totalEstimatedCost) {}
 
-    private static final Pattern INGREDIENT_LINE = Pattern.compile(
-        "^[✔✓✖✘✗×]?\\s*([\\d,]+)\\s*/\\s*([\\d,]+)\\s+(.+)$");
+    public record MissingItem(
+            String name,
+            String neuId,
+            long totalNeeded,
+            long owned,
+            long missing,
+            double estimatedCost) {}
+
+    public record Analysis(
+            long maxCrafts,
+            long directCrafts,
+            List<MissingItem> missingItems,
+            double totalEstimatedCost) {}
+
+    private static final Pattern INGREDIENT_LINE =
+            Pattern.compile("^[✔✓✖✘✗×]?\\s*([\\d,]+)\\s*/\\s*([\\d,]+)\\s+(.+)$");
 
     private static volatile NeuData cachedData;
     private static volatile Map<String, List<String>> idsByName = Map.of();
@@ -38,9 +49,9 @@ public final class SupercraftTooltip {
             if (clean.isEmpty()) continue;
 
             if (clean.contains("[LUS] 全部制作")
-                || clean.contains("[LUS] Craft All")
-                || clean.contains("[LUS] 当前材料最多可制作")
-                || clean.contains("[LUS] Max craftable")) {
+                    || clean.contains("[LUS] Craft All")
+                    || clean.contains("[LUS] 当前材料最多可制作")
+                    || clean.contains("[LUS] Max craftable")) {
                 return null;
             }
 
@@ -53,9 +64,9 @@ public final class SupercraftTooltip {
 
             String lower = clean.toLowerCase(Locale.ROOT);
             if (lower.startsWith("ingredients are taken from your")
-                || lower.startsWith("right-click to set amount")
-                || lower.startsWith("click to craft")
-                || lower.startsWith("missing ingredients")) {
+                    || lower.startsWith("right-click to set amount")
+                    || lower.startsWith("click to craft")
+                    || lower.startsWith("missing ingredients")) {
                 sawMarker = true;
                 inIngredients = false;
                 continue;
@@ -71,7 +82,8 @@ public final class SupercraftTooltip {
                         if (owned >= 0 && perCraft > 0 && !name.isEmpty()) {
                             ingredients.add(new IngredientLine(name, owned, perCraft));
                         }
-                    } catch (NumberFormatException ignored) {}
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
             }
         }
@@ -94,9 +106,10 @@ public final class SupercraftTooltip {
         boolean anyPriced = false;
 
         for (var ing : ingredients) {
-            long totalNeeded = maxCrafts > Long.MAX_VALUE / ing.perCraft()
-                ? Long.MAX_VALUE
-                : maxCrafts * ing.perCraft();
+            long totalNeeded =
+                    maxCrafts > Long.MAX_VALUE / ing.perCraft()
+                            ? Long.MAX_VALUE
+                            : maxCrafts * ing.perCraft();
             if (totalNeeded <= ing.owned()) continue;
             long missing = totalNeeded - ing.owned();
             String neuId = resolveNeuId(ing.name(), data, prices);
@@ -109,10 +122,12 @@ public final class SupercraftTooltip {
                     anyPriced = true;
                 }
             }
-            missingItems.add(new MissingItem(ing.name(), neuId, totalNeeded, ing.owned(), missing, estCost));
+            missingItems.add(
+                    new MissingItem(ing.name(), neuId, totalNeeded, ing.owned(), missing, estCost));
         }
 
-        return new Analysis(maxCrafts, directCrafts, List.copyOf(missingItems), anyPriced ? totalCost : -1.0);
+        return new Analysis(
+                maxCrafts, directCrafts, List.copyOf(missingItems), anyPriced ? totalCost : -1.0);
     }
 
     public static List<String> formatLines(Analysis analysis, boolean zh) {
@@ -121,43 +136,47 @@ public final class SupercraftTooltip {
         out.add("");
 
         if (analysis.missingItems().isEmpty()) {
-            out.add(zh
-                ? "§b[LUS] §a当前材料最多可制作: §f" + fmt(analysis.maxCrafts()) + " 次"
-                : "§b[LUS] §aMax craftable: §f" + fmt(analysis.maxCrafts()));
+            out.add(
+                    zh
+                            ? "§b[LUS] §a当前材料最多可制作: §f" + fmt(analysis.maxCrafts()) + " 次"
+                            : "§b[LUS] §aMax craftable: §f" + fmt(analysis.maxCrafts()));
             return out;
         }
 
-        String header = zh
-            ? "§b[LUS] 全部制作 (§f×" + fmt(analysis.maxCrafts()) + "§b):"
-            : "§b[LUS] Craft All (§f×" + fmt(analysis.maxCrafts()) + "§b):";
+        String header =
+                zh
+                        ? "§b[LUS] 全部制作 (§f×" + fmt(analysis.maxCrafts()) + "§b):"
+                        : "§b[LUS] Craft All (§f×" + fmt(analysis.maxCrafts()) + "§b):";
         if (analysis.directCrafts() > 0) {
-            header += zh
-                ? " §7(当前可做 " + fmt(analysis.directCrafts()) + " 次)"
-                : " §7(ready: " + fmt(analysis.directCrafts()) + ")";
+            header +=
+                    zh
+                            ? " §7(当前可做 " + fmt(analysis.directCrafts()) + " 次)"
+                            : " §7(ready: " + fmt(analysis.directCrafts()) + ")";
         }
         out.add(header);
 
         for (var m : analysis.missingItems()) {
             var line = new StringBuilder();
             line.append(zh ? "  §e还需 §f" : "  §eNeed §f")
-                .append(fmt(m.missing()))
-                .append(" §a")
-                .append(m.name());
+                    .append(fmt(m.missing()))
+                    .append(" §a")
+                    .append(m.name());
             if (m.owned() > 0) {
-                line.append(zh ? " §7(共需 " : " §7(total ")
-                    .append(fmt(m.totalNeeded()))
-                    .append(')');
+                line.append(zh ? " §7(共需 " : " §7(total ").append(fmt(m.totalNeeded())).append(')');
             }
             if (m.estimatedCost() > 0) {
                 line.append(" §6(≈")
-                    .append(MarketPrices.formatShort(m.estimatedCost()))
-                    .append(')');
+                        .append(MarketPrices.formatShort(m.estimatedCost()))
+                        .append(')');
             }
             out.add(line.toString());
         }
 
         if (analysis.missingItems().size() >= 2 && analysis.totalEstimatedCost() > 0) {
-            out.add("  §6" + (zh ? "预计总花费: " : "Est. Total: ") + MarketPrices.formatCoins(analysis.totalEstimatedCost()));
+            out.add(
+                    "  §6"
+                            + (zh ? "预计总花费: " : "Est. Total: ")
+                            + MarketPrices.formatCoins(analysis.totalEstimatedCost()));
         }
         return out;
     }

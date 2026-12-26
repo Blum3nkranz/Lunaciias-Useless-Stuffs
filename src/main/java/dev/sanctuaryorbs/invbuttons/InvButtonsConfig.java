@@ -14,7 +14,10 @@ import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
 
-/** Persistence and profile management for inventory buttons, compatible with config/inventorybuttons/invbuttons.json. */
+/**
+ * Persistence and profile management for inventory buttons, compatible with
+ * config/inventorybuttons/invbuttons.json.
+ */
 public final class InvButtonsConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type BUTTON_LIST_TYPE = new TypeToken<List<InvButtonData>>() {}.getType();
@@ -68,7 +71,8 @@ public final class InvButtonsConfig {
                 }
             }
         } catch (Exception e) {
-            LoggerFactory.getLogger("sanctuary_orbs").error("Failed to load inventory buttons config from {}", path, e);
+            LoggerFactory.getLogger("sanctuary_orbs")
+                    .error("Failed to load inventory buttons config from {}", path, e);
         }
         return new InvButtonsConfig().normalize();
     }
@@ -84,12 +88,17 @@ public final class InvButtonsConfig {
                 GSON.toJson(config == null ? new InvButtonsConfig() : config, writer);
             }
         } catch (IOException e) {
-            LoggerFactory.getLogger("sanctuary_orbs").error("Failed to save inventory buttons config to {}", path, e);
+            LoggerFactory.getLogger("sanctuary_orbs")
+                    .error("Failed to save inventory buttons config to {}", path, e);
         }
     }
 
     public static boolean validProfileName(String name) {
-        return name != null && !name.isBlank() && !name.contains("/") && !name.contains("\\") && !name.contains("..");
+        return name != null
+                && !name.isBlank()
+                && !name.contains("/")
+                && !name.contains("\\")
+                && !name.contains("..");
     }
 
     public static void saveProfile(String name) {
@@ -155,13 +164,19 @@ public final class InvButtonsConfig {
     public static List<String> getProfileNames(Path dir) {
         if (!Files.exists(dir)) return Collections.emptyList();
         try (var stream = Files.list(dir)) {
-            return stream
-                .filter(p -> !Files.isDirectory(p) && p.getFileName().toString().endsWith(".json"))
-                .map(p -> p.getFileName().toString().substring(0, p.getFileName().toString().length() - ".json".length()))
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(Collectors.toList());
+            return stream.filter(p ->
+                            !Files.isDirectory(p) && p.getFileName().toString().endsWith(".json"))
+                    .map(p ->
+                            p.getFileName()
+                                    .toString()
+                                    .substring(
+                                            0,
+                                            p.getFileName().toString().length() - ".json".length()))
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(Collectors.toList());
         } catch (IOException e) {
-            LoggerFactory.getLogger("sanctuary_orbs").error("Failed to list profiles in {}", dir, e);
+            LoggerFactory.getLogger("sanctuary_orbs")
+                    .error("Failed to list profiles in {}", dir, e);
             return Collections.emptyList();
         }
     }

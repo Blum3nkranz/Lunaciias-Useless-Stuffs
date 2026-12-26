@@ -1002,5 +1002,16 @@
   "betterinput.purse_unknown": "当前钱包：暂无数据",
   "betterinput.keep_1b_amount": "保留 1B（存 %s）",
   "betterinput.keep_1b_insufficient": "保留 1B（钱包 ≤ 1B）",
-  "betterinput.quick_amount.hint": "左键填入并确认 · Shift+左键仅填入"
+  "betterinput.quick_amount.hint": "左键填入并确认 · Shift+左键仅填入",
+  "experiments.tab.general": "常规",
+  "experiments.tab.superpairs": "Superpairs",
+  "experiments.tab.full_auto": "全自动",
+  "experiments.group.addons": "附加实验",
+  "experiments.group.strategy": "探索策略",
+  "experiments.group.rewards": "奖励与经验",
+  "experiments.group.alerts": "提醒与暂停",
+  "experiments.group.tiers": "难度选择",
+  "experiments.group.xp_refill": "经验瓶补给",
+  "itemlist.shard_crocodile": "Shard 融合鳄鱼等级",
+  "itemlist.shard_buy_order": "Shard 融合使用 BZ 买单价"
 }

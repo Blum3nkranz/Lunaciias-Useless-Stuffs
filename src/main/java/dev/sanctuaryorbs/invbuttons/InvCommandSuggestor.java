@@ -56,7 +56,8 @@ public final class InvCommandSuggestor {
         reader.skip();
         try {
             CommandDispatcher<ClientSuggestionProvider> dispatcher = connection.getCommands();
-            ParseResults<ClientSuggestionProvider> parse = dispatcher.parse(reader, connection.getSuggestionsProvider());
+            ParseResults<ClientSuggestionProvider> parse =
+                    dispatcher.parse(reader, connection.getSuggestionsProvider());
             pendingInput = text;
             pending = dispatcher.getCompletionSuggestions(parse, field.getCursorPosition());
         } catch (Exception e) {
@@ -84,7 +85,8 @@ public final class InvCommandSuggestor {
         Suggestions result = null;
         try {
             result = pending.join();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         pending = null;
         if (result == null || result.isEmpty() || !field.getValue().equals(pendingInput)) {
             entries = Collections.emptyList();
@@ -108,14 +110,18 @@ public final class InvCommandSuggestor {
         }
         String text = field.getValue();
         String completed = entries.get(selectedIndex).apply(entryInput);
-        field.setSuggestion(completed.startsWith(text) && completed.length() > text.length() ? completed.substring(text.length()) : null);
+        field.setSuggestion(
+                completed.startsWith(text) && completed.length() > text.length()
+                        ? completed.substring(text.length())
+                        : null);
     }
 
     private void cycle(int delta) {
         if (entries.isEmpty()) return;
         selectedIndex = Math.floorMod(selectedIndex + delta, entries.size());
         if (selectedIndex < firstVisible) firstVisible = selectedIndex;
-        else if (selectedIndex >= firstVisible + MAX_VISIBLE) firstVisible = selectedIndex - MAX_VISIBLE + 1;
+        else if (selectedIndex >= firstVisible + MAX_VISIBLE)
+            firstVisible = selectedIndex - MAX_VISIBLE + 1;
         tabCycles = false;
         updateGhostText();
     }
@@ -144,10 +150,20 @@ public final class InvCommandSuggestor {
             if (tabCycles && entries.size() > 1) cycle(input.hasShiftDown() ? -1 : 1);
             return applySelected();
         }
-        if (key == InputConstants.KEY_UP) { cycle(-1); return true; }
-        if (key == InputConstants.KEY_DOWN) { cycle(1); return true; }
-        if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) return applySelected();
-        if (key == InputConstants.KEY_ESCAPE) { hide(); return true; }
+        if (key == InputConstants.KEY_UP) {
+            cycle(-1);
+            return true;
+        }
+        if (key == InputConstants.KEY_DOWN) {
+            cycle(1);
+            return true;
+        }
+        if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER)
+            return applySelected();
+        if (key == InputConstants.KEY_ESCAPE) {
+            hide();
+            return true;
+        }
         return false;
     }
 
@@ -171,10 +187,14 @@ public final class InvCommandSuggestor {
     }
 
     private boolean isOverWindow(double mouseX, double mouseY) {
-        return mouseX >= windowX && mouseX <= windowX + windowW && mouseY >= windowY && mouseY <= windowY + windowH;
+        return mouseX >= windowX
+                && mouseX <= windowX + windowW
+                && mouseY >= windowY
+                && mouseY <= windowY + windowH;
     }
 
-    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, int screenWidth, int screenHeight) {
+    public void render(
+            GuiGraphicsExtractor g, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         if (!field.isFocused()) {
             hide();
             return;
@@ -192,20 +212,30 @@ public final class InvCommandSuggestor {
         windowH = count * ENTRY_HEIGHT + 2;
         windowX = Math.clamp(field.getX(), 4, Math.max(4, screenWidth - windowW - 4));
         int belowY = field.getY() + field.getHeight() + 2;
-        windowY = (belowY + windowH <= screenHeight - 4) ? belowY : Math.max(4, field.getY() - windowH - 2);
+        windowY =
+                (belowY + windowH <= screenHeight - 4)
+                        ? belowY
+                        : Math.max(4, field.getY() - windowH - 2);
 
         g.fill(windowX, windowY, windowX + windowW, windowY + windowH, BACKGROUND_COLOR);
         drawBorder(g, windowX, windowY, windowW, windowH, BORDER_COLOR);
         for (int i = 0; i < count; i++) {
             int idx = firstVisible + i;
             int ry = windowY + 1 + i * ENTRY_HEIGHT;
-            boolean hovered = isOverWindow(mouseX, mouseY) && mouseY >= ry && mouseY < ry + ENTRY_HEIGHT;
+            boolean hovered =
+                    isOverWindow(mouseX, mouseY) && mouseY >= ry && mouseY < ry + ENTRY_HEIGHT;
             if (hovered || idx == selectedIndex) {
                 if (hovered) selectedIndex = idx;
                 g.fill(windowX + 1, ry, windowX + windowW - 1, ry + ENTRY_HEIGHT, HIGHLIGHT_COLOR);
             }
             String text = font.plainSubstrByWidth(entries.get(idx).getText(), windowW - 8);
-            g.text(font, text, windowX + 4, ry + 2, idx == selectedIndex ? SELECTED_COLOR : TEXT_COLOR, true);
+            g.text(
+                    font,
+                    text,
+                    windowX + 4,
+                    ry + 2,
+                    idx == selectedIndex ? SELECTED_COLOR : TEXT_COLOR,
+                    true);
         }
     }
 
