@@ -17,3 +17,14 @@ tools/Install-Mod.ps1
 web/greenhouse/node_modules/
 web/greenhouse/dist/
 web/greenhouse/.vite/
+
+# Local agent instructions, prompts, and machine-specific notes
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+LOCAL_TOOLS.md
+*_PROMPT.md
+.agents/
+.claude/
+.codex/
+.cursor/

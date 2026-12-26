@@ -42,12 +42,9 @@ simulation settings and results pages were removed, along with the GraalJS runti
 
 ## Website
 
-- Public path: http://121.43.113.139/greenhouse/ . Calculator, designer, growth simulator, guide and crop wiki retain upstream behavior with Chinese interface text; proper names remain English.
+- Public path: https://lunaciia.top/greenhouse/ . Calculator, designer, growth simulator, guide and crop wiki retain upstream behavior with Chinese interface text; proper names remain English.
 - Site source: `web/greenhouse`. Build with `npm ci --ignore-scripts --legacy-peer-deps` then `npm run build`; run `npm test` and `node --test scripts/server.test.mjs` there. `node scripts/build-lus.mjs` refreshes the native catalog; `node scripts/source-crops.mjs` regenerates the recorded crop assets from the pinned reference files.
-- Static release lives under `/opt/greenhouse/releases/`; `/opt/greenhouse/current` selects it. Existing HTTP/HTTPS entry points dispatch only `/greenhouse` and `/greenhouse/*` to `server.mjs`; all other routes retain their original handler. Existing application/data directories are not replaced.
-- Original entry backups: `/opt/greenhouse/backup-20261018-https.mjs` and `/opt/greenhouse/backup-20261018-http-redirect.mjs`. Reverting the static symlink restores a prior site version. Restoring an entry backup requires restarting only its corresponding existing service.
 - The remote optimizer remains the upstream `api.skyshards.com` service, forwarded through a fixed route allowlist. It receives layout/target parameters only when a solve is requested. Local growth simulation stays in-browser. No upstream advertising/Google Analytics is loaded. This is not a self-hosted copy of the external optimization backend.
-- `lunaciia.top` did not resolve on the development machine during verification; the required public IP URL was tested successfully. HTTPS routing was checked on the server with its existing domain certificate.
 
 ## Sources and implementation
 
