@@ -167,7 +167,8 @@ public final class ShardFusionService {
         }
     }
 
-    private static ShardCatalog getOrLoadCatalog() {
+    /** Read the same catalog without starting the market keep-alive window (e.g. offline recipe previews). */
+    public static ShardCatalog getOrLoadCatalog() {
         ShardCatalog current = activeCatalog;
         if (current != null) return current;
         synchronized (CATALOG_LOCK) {

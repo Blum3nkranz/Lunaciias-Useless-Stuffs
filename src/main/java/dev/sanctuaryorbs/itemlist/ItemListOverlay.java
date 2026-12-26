@@ -624,7 +624,9 @@ public final class ItemListOverlay {
                     boolean hasRecipe = data != null && !data.recipesByOutput.getOrDefault(queuedItemTooltipId, List.of()).isEmpty();
                     boolean hasUsage = data != null && !data.usagesByInput.getOrDefault(queuedItemTooltipId, List.of()).isEmpty();
                     lines.add(Component.empty());
-                    if (hasRecipe) {
+                    if (ShardRecipes.useFusion(data, queuedItemTooltipId, false)) {
+                        lines.add(Component.literal(zh ? "左键 / R  查看融合配方" : "LMB / R  View fusion").withColor(0xffffdd55));
+                    } else if (hasRecipe) {
                         lines.add(Component.literal(zh ? "左键 / R : 查看配方" : "LMB / R : View recipe").withColor(0xffffdd55));
                     }
                     if (hasUsage) {

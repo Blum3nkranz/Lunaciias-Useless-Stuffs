@@ -435,16 +435,25 @@ public final class ItemListFeature {
     }
 
     private static boolean openRecipeView(String neuId, boolean usages) {
+        return openRecipeView(neuId, usages, ShardRecipes.useFusion(data, neuId, usages));
+    }
+
+    static boolean openShardSources(String neuId) {
+        return openRecipeView(neuId, false, false);
+    }
+
+    private static boolean openRecipeView(String neuId, boolean usages, boolean fusion) {
         if (neuId == null || neuId.isBlank() || data == null) return false;
         var list = (usages ? data.usagesByInput : data.recipesByOutput).getOrDefault(neuId, List.of());
-        if (list.isEmpty()) return false;
+        if (list.isEmpty() && !fusion) return false;
+        if (fusion) ItemInfoPane.close();
         var mc = Minecraft.getInstance();
         Screen current = mc.gui.screen();
         if (!(current instanceof ItemRecipeScreen)) {
             recipeRootParent = current;
             recipeHistory.clear();
         }
-        var view = new ItemRecipeScreen.RecipeView(neuId, usages, list, 0, 0);
+        var view = new ItemRecipeScreen.RecipeView(neuId, usages, list, 0, 0, fusion);
         recipeHistory.push(view);
         mc.gui.setScreen(new ItemRecipeScreen(recipeRootParent, view));
         return true;
