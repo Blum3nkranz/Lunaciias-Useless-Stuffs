@@ -1,0 +1,16 @@
+LUS Build Projection / 建筑投影
+Unofficial modification of Lunaciia's Useless Stuffs, 2026-12-26
+Original project by Lunaciia
+https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs
+Base mc/26.3, v1.0.0-mc26.3, 812912752ddcf219f89f0a933ace8ae3cdcfc981
+
+This build adds local read-only .litematic previews, a sample cabin,
+a settings entry, local commands, key bindings and translations.
+The implementation and sample are provided under GPL-3.0-only.
+See LICENSE and the bundled third-party notices. Litematica and
+MaLiLib are not bundled or required.
+
+进入世界后输入 /lus bp 打开建筑投影，或用 /lus bp demo 加载小屋。
+将 .litematic 文件放入当前游戏实例的 schematics 目录并刷新列表。
+可移动、旋转、按层查看和调整透明度。/lus bp stop 清除当前预览。
+本模块不自动放置方块，也不会执行蓝图内的命令或生成实体。

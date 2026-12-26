@@ -18,6 +18,9 @@ public final class NvgUi {
     public static void begin(GuiGraphicsExtractor g){
         UiTheme.apply();
         if(!available)return;
+        // NanoVG calls native GL before it can catch errors. Use the existing native UI on Vulkan.
+        var target=net.minecraft.client.Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        if(!(target.getColorTexture() instanceof com.mojang.renderpearl.backend.opengl.GlTexture))return;
         if(collecting!=null)throw new IllegalStateException("Nested LUS vector frame");
         commands.clear();changed=false;
         collecting=new Frame(g.guiWidth(),g.guiHeight());collecting.commands=commands;

@@ -1,4 +1,9 @@
 {
+  "blueprint.title": "建筑投影",
+  "key.sanctuary_orbs.blueprint": "建筑投影 · 打开蓝图列表",
+  "key.sanctuary_orbs.blueprint_toggle": "建筑投影 · 显示或隐藏",
+  "key.sanctuary_orbs.blueprint_up": "建筑投影 · 上移一层",
+  "key.sanctuary_orbs.blueprint_down": "建筑投影 · 下移一层",
   "key.sanctuary_orbs.leap": "快捷 Leap：按阶段选择目标",
   "key.category.sanctuary_orbs.leap": "LUS · 快捷 Leap",
   "leap.title": "快捷 Leap",
