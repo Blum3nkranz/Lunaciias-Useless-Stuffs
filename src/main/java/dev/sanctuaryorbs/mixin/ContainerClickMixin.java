@@ -19,6 +19,7 @@ public abstract class ContainerClickMixin {
     @Inject(method="handleContainerInput",at=@At("HEAD"),cancellable=true)
     private void lus$manual(int container,int slot,int button,ContainerInput type,Player player,CallbackInfo ci){
         if(StorageOverlay.active()&&slot>=0&&!StorageOverlay.slotInteractive(slot)){ci.cancel();return;}
+        BetterInput.onContainerSlotClick(net.minecraft.client.Minecraft.getInstance().gui.screen(),slot);
         ContainerFeatures.manualClick();
 // #if CHEAT
         AutoExperiments.manualSlot(slot,button,type);

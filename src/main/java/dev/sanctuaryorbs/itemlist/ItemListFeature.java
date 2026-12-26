@@ -194,10 +194,16 @@ public final class ItemListFeature {
             ? Set.of() : Set.copyOf(config.favourites);
     }
 
+    private static boolean betterInputNeedsCatalog() {
+        return dev.sanctuaryorbs.OrbHudClient.config != null
+            && dev.sanctuaryorbs.OrbHudClient.config.betterInput != null
+            && dev.sanctuaryorbs.OrbHudClient.config.betterInput.enabled;
+    }
+
     public static void tick() {
         if (!initialized) return;
         var mc = Minecraft.getInstance();
-        if (config.fetchPrices && (config.enabled || config.tooltipPrices)) {
+        if ((config.fetchPrices && (config.enabled || config.tooltipPrices)) || betterInputNeedsCatalog()) {
             MarketPriceService.tick(true);
             long pr = MarketPriceService.revision();
             if (pr != lastPriceRevision) {
@@ -207,7 +213,7 @@ public final class ItemListFeature {
                 }
             }
         }
-        if (!config.enabled) return;
+        if (!config.enabled && !betterInputNeedsCatalog()) return;
 
         if (!attempted) load(false);
 

@@ -94,4 +94,20 @@ class UpdateCheckerTest {
     @Test void configEnablesUpdateCheckByDefault() {
         assertTrue(new OrbConfig().checkUpdates);
     }
+
+    @Test void findUpdateFromRedirectParsesLatestTagAndSkipsCurrent() {
+        assertNull(UpdateChecker.findUpdateFromRedirect(
+            "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v0.9.13-mc26.3",
+            "0.9.13-cheat+26.3"
+        ));
+        var next = UpdateChecker.findUpdateFromRedirect(
+            "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v0.9.14-mc26.3",
+            "0.9.13-cheat+26.3"
+        );
+        assertNotNull(next);
+        assertEquals("0.9.14", next.latestVersion());
+        assertEquals("v0.9.14-mc26.3", next.tagName());
+        assertEquals("", next.directJarUrl());
+        assertNull(UpdateChecker.findUpdateFromRedirect("https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases", "0.9.13-cheat+26.3"));
+    }
 }

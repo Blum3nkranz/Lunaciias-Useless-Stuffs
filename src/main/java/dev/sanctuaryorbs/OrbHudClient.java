@@ -37,6 +37,7 @@ public final class OrbHudClient implements ClientModInitializer {
         dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load();
         dev.sanctuaryorbs.customize.ItemCustomize.init();
         ChatHistory.init();
+        BetterInput.init();
         dev.sanctuaryorbs.itemlist.HypixelItemModels.registerReloadListener();
         dev.sanctuaryorbs.itemlist.ItemListFeature.init(OrbHudClient::onSkyblock);
         ItemListHudBridge.init();
@@ -212,7 +213,7 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
             }
         });
     }
-    private static void reset(boolean disconnected) { WolfSlayerCapture.stop(disconnected?"disconnect":"world_change"); ContainerFeatures.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
+    private static void reset(boolean disconnected) { WolfSlayerCapture.stop(disconnected?"disconnect":"world_change"); ContainerFeatures.reset(); BetterInput.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
 // #if CHEAT
 ManualLeap.reset();
 // #endif

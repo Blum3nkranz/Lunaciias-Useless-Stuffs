@@ -30,6 +30,8 @@ public final class UpdateChecker {
     private static final Logger LOGGER = LoggerFactory.getLogger("lus-updates");
     public static final String REPO = "Blum3nkranz/Lunaciias-Useless-Stuffs";
     public static final String API_URL = "https://api.github.com/repos/" + REPO + "/releases?per_page=10";
+    public static final String ECS_URL = "https://repo.lunaciia.top/updates/releases.json";
+    public static final String LATEST_URL = "https://github.com/" + REPO + "/releases/latest";
     public static final String RELEASES_URL = "https://github.com/" + REPO + "/releases";
 
     private static final Pattern ASSET_VERSION = Pattern.compile("(?i)-(\\d+(?:\\.\\d+)+)(?:-(?:cheat|legit))?\\+");
@@ -39,6 +41,10 @@ public final class UpdateChecker {
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NORMAL)
+        .build();
+    private static final HttpClient NO_REDIRECT_HTTP = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(5))
+        .followRedirects(HttpClient.Redirect.NEVER)
         .build();
 
     private static volatile UpdateInfo availableUpdate;
@@ -221,21 +227,73 @@ public final class UpdateChecker {
         return FabricLoader.getInstance()
             .getModContainer("sanctuary_orbs")
             .map(c -> c.getMetadata().getVersion().getFriendlyString())
-            .orElse("0.9.13");
+            .orElse("1.0.0");
     }
 
-    private static UpdateInfo fetchLatest(String currentVersion) throws Exception {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(API_URL))
+    static UpdateInfo findUpdateFromRedirect(String locationHeader, String currentVersion) {
+        if (locationHeader == null || locationHeader.isBlank()) return null;
+        int marker = locationHeader.lastIndexOf("/releases/tag/");
+        if (marker < 0) return null;
+        String tag = locationHeader.substring(marker + "/releases/tag/".length()).strip();
+        int q = tag.indexOf('?');
+        if (q >= 0) tag = tag.substring(0, q);
+        if (tag.isEmpty()) return null;
+        if (compareVersions(tag, currentVersion) <= 0) return null;
+        String cleanLatest = tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag;
+        int dash = cleanLatest.indexOf('-');
+        if (dash >= 0) cleanLatest = cleanLatest.substring(0, dash);
+        return new UpdateInfo(currentVersion, cleanLatest, tag, tag, locationHeader, "", "");
+    }
+
+    private static UpdateInfo fetchJsonEndpoint(String url, String currentVersion) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
             .timeout(Duration.ofSeconds(5))
-            .header("Accept", "application/vnd.github+json")
+            .header("Accept", "application/vnd.github+json, application/json")
             .header("User-Agent", "LUS-UpdateChecker")
             .GET()
             .build();
         HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            throw new IllegalStateException("GitHub API returned HTTP " + resp.statusCode());
+            throw new IllegalStateException(url + " returned HTTP " + resp.statusCode());
         }
         return findUpdate(resp.body(), currentVersion);
+    }
+
+    private static UpdateInfo fetchRedirectFallback(String currentVersion) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(LATEST_URL))
+            .timeout(Duration.ofSeconds(5))
+            .header("User-Agent", "LUS-UpdateChecker")
+            .GET()
+            .build();
+        HttpResponse<Void> resp = NO_REDIRECT_HTTP.send(req, HttpResponse.BodyHandlers.discarding());
+        if (resp.statusCode() < 300 || resp.statusCode() >= 400) {
+            throw new IllegalStateException(LATEST_URL + " returned HTTP " + resp.statusCode());
+        }
+        String location = resp.headers().firstValue("Location").orElse("");
+        return findUpdateFromRedirect(location, currentVersion);
+    }
+
+    private static UpdateInfo fetchLatest(String currentVersion) throws Exception {
+        Exception lastError;
+        try {
+            return fetchJsonEndpoint(API_URL, currentVersion);
+        } catch (Exception e) {
+            lastError = e;
+            LOGGER.debug("GitHub API update check failed, falling back to ECS: {}", e.toString());
+        }
+        try {
+            return fetchJsonEndpoint(ECS_URL, currentVersion);
+        } catch (Exception e) {
+            lastError = e;
+            LOGGER.debug("ECS update check failed, falling back to releases/latest redirect: {}", e.toString());
+        }
+        try {
+            return fetchRedirectFallback(currentVersion);
+        } catch (Exception e) {
+            lastError = e;
+            LOGGER.debug("Redirect fallback update check failed: {}", e.toString());
+        }
+        throw lastError;
     }
 
     public static void startAsyncCheck() {

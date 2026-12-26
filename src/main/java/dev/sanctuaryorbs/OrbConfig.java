@@ -40,6 +40,7 @@ public final class OrbConfig {
     public AdventureConfig.Hoppity hoppity=new AdventureConfig.Hoppity();
     public WolfSlayerConfig wolfSlayer=new WolfSlayerConfig();
     public ScreenTweaksConfig screens=new ScreenTweaksConfig();
+    public BetterInputConfig betterInput=new BetterInputConfig();
 // #if CHEAT
     public LeapConfig leap=new LeapConfig();
     public CloseChestConfig closeChest=new CloseChestConfig();
@@ -94,6 +95,8 @@ public final class OrbConfig {
         if(wolfSlayer==null)wolfSlayer=new WolfSlayerConfig();wolfSlayer.normalize();
         if(screens==null)screens=new ScreenTweaksConfig();
         screens.normalize();
+        if(betterInput==null)betterInput=new BetterInputConfig();
+        betterInput.normalize();
 // #if CHEAT
         if(leap==null)leap=new LeapConfig();leap.normalize();
         if(closeChest==null)closeChest=new CloseChestConfig();closeChest.normalize();

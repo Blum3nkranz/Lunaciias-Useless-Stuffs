@@ -22,7 +22,7 @@ public class LusScreen extends Screen {
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.general","dropdown.automation","dropdown.dungeon","dropdown.inventory","dropdown.visual","dropdown.client");
     private static final List<List<String>> CATEGORY_FEATURES=List.of(
-        List.of("wolfslayer","fishing","hollows","corpses","hoppity","greenhouse"),
+        List.of("wolfslayer","fishing","hollows","corpses","hoppity","greenhouse","betterinput"),
         List.of("experiments","leftclicker","rightclicker"),
         List.of("leap","closechest"),
         List.of("itemlist","storage","search","invbuttons"),
@@ -221,6 +221,7 @@ public class LusScreen extends Screen {
             case "motionblur"->{c.motionBlur=new MotionBlurConfig();MotionBlur.reset();}
             case "itemcustomize"->{dev.sanctuaryorbs.customize.ItemCustomize.setEnabled(true);}
             case "screens"->{c.screens=new ScreenTweaksConfig();ScreenTweaks.CURSOR.clear();}
+            case "betterinput"->{c.betterInput=new BetterInputConfig();BetterInput.reset();}
             case "clickgui"->c.clickGui=new ClickGuiConfig();
             case "fishing"->{c.fishing=new AdventureConfig.Fishing();FishingHelper.reset();}
 // #if CHEAT
@@ -243,7 +244,7 @@ public class LusScreen extends Screen {
         c.save();
         NotificationHud.showNamed(UiText.of(sectionKey(id)).getString()+" · "+UiText.of("ui.reset_section.done").getString(),true);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "closechest","fishing","hollows","corpses","hoppity","wolfslayer","scoreboard","motionblur","itemcustomize","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "closechest","fishing","hollows","corpses","hoppity","wolfslayer","scoreboard","motionblur","itemcustomize","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse","betterinput"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
@@ -258,7 +259,7 @@ case "itemlist"->itemList();case "storage"->storage();case "search"->inventorySe
 // #if CHEAT
 case "leftclicker"->clicker(false);case "rightclicker"->clicker(true);case "experiments"->experiments();
 // #endif
-case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustomize"->itemCustomize();case "screens"->screens();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}}
+case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustomize"->itemCustomize();case "screens"->screens();case "betterinput"->betterInput();case "clickgui"->clickGui();case "general"->clickGui();default->hud();}}
     private void itemList(){
         var c=dev.sanctuaryorbs.itemlist.ItemListFeature.config;
         toggle("itemlist.enabled",()->c.enabled,()->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!c.enabled));
@@ -797,6 +798,18 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
         rows.add("itemcustomize.manage",null,List.of(flat("itemcustomize.manage",()->minecraft.gui.setScreen(new dev.sanctuaryorbs.customize.ItemCustomizeScreen(this,true)))));
         rows.note("itemcustomize.hint");
     }
+    private void betterInput(){
+        var c=OrbHudClient.config.betterInput;
+        rows.heading("ui.group.behavior");
+        toggle("betterinput.enabled",()->c.enabled,()->c.enabled=!c.enabled);
+        rows.note("betterinput.hint");
+        rows.add("betterinput.default_mode",UiText.of("betterinput.default_mode"),List.of(flat(c.defaultAuctionPriceMode==BetterInputLogic.InputMode.UNDERCUT?"betterinput.mode.undercut":"betterinput.mode.normal",()->{c.defaultAuctionPriceMode=c.defaultAuctionPriceMode==BetterInputLogic.InputMode.NORMAL?BetterInputLogic.InputMode.UNDERCUT:BetterInputLogic.InputMode.NORMAL;OrbHudClient.config.save();populate();})));
+        toggle("betterinput.remember_text",()->c.rememberLastText,()->c.rememberLastText=!c.rememberLastText);
+        toggle("betterinput.remember_mode",()->c.rememberLastMode,()->c.rememberLastMode=!c.rememberLastMode);
+        rows.heading("betterinput.history");
+        rows.add("betterinput.clear_history",UiText.of("betterinput.clear_history"),List.of(flat("betterinput.clear_history.button",()->{c.clearAllHistory();OrbHudClient.config.save();NotificationHud.showNamed(UiText.of("betterinput.clear_history.done").getString(),true);populate();})));
+        rows.note("betterinput.history.legend");
+    }
     private void screens(){
         var c=OrbHudClient.config.screens;
         rows.heading("ui.group.behavior");
@@ -1142,7 +1155,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
         focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
-    private static boolean toggleable(String id){return Set.of("hud","esp","leap","closechest","fishing","hollows","corpses","hoppity","wolfslayer","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist").contains(id);}
+    private static boolean toggleable(String id){return Set.of("hud","esp","leap","closechest","fishing","hollows","corpses","hoppity","wolfslayer","scoreboard","motionblur","storage","search","invbuttons","leftclicker","rightclicker","experiments","itemlist","betterinput").contains(id);}
     private static int featureReserve(String id){return toggleable(id)?49:27;}
     private String fitLabel(String text,int width){return font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(0,width-font.width("…")))+"…";}
     private void clampCategory(CategoryPanel c){c.x=Math.clamp(c.x,4,Math.max(4,width-c.w-4));c.y=Math.clamp(c.y,4,Math.max(4,height-64-c.features.size()*categoryRowHeight()));}
@@ -1175,7 +1188,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
         if(existing!=null){windows.remove(existing);windows.add(existing);return;}
         windows.add(new FloatingWindow(id));rebuildWidgets();
     }
-    private boolean featureOn(String id){if(ContainerFeatures.owns(id))return ContainerFeatures.enabled(id);return switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled;case "itemcustomize"->dev.sanctuaryorbs.customize.ItemCustomize.config().enabled;case "hud"->OrbHudClient.config.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled;case "motionblur"->OrbHudClient.config.motionBlur.enabled;case "esp"->OrbHudClient.config.esp.enabled;
+    private boolean featureOn(String id){if(ContainerFeatures.owns(id))return ContainerFeatures.enabled(id);return switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled;case "itemcustomize"->dev.sanctuaryorbs.customize.ItemCustomize.config().enabled;case "betterinput"->OrbHudClient.config.betterInput.enabled;case "hud"->OrbHudClient.config.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled;case "motionblur"->OrbHudClient.config.motionBlur.enabled;case "esp"->OrbHudClient.config.esp.enabled;
 // #if CHEAT
 case "leap"->OrbHudClient.config.leap.enabled;
 case "closechest"->OrbHudClient.config.closeChest.enabled;
@@ -1184,7 +1197,7 @@ default->AdventureFeatures.enabled(id);};}
     private void featureClick(String id){
         if(ContainerFeatures.owns(id)){ContainerFeatures.toggle(id);return;}
         if(Set.of("fishing","hollows","corpses","hoppity","wolfslayer").contains(id)){AdventureFeatures.toggle(id);return;}
-        switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled);case "itemcustomize"->dev.sanctuaryorbs.customize.ItemCustomize.setEnabled(!dev.sanctuaryorbs.customize.ItemCustomize.config().enabled);case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
+        switch(id){case "itemlist"->dev.sanctuaryorbs.itemlist.ItemListFeature.setEnabled(!dev.sanctuaryorbs.itemlist.ItemListFeature.config.enabled);case "itemcustomize"->dev.sanctuaryorbs.customize.ItemCustomize.setEnabled(!dev.sanctuaryorbs.customize.ItemCustomize.config().enabled);case "betterinput"->OrbHudClient.config.betterInput.enabled=!OrbHudClient.config.betterInput.enabled;case "scoreboard"->OrbHudClient.config.scoreboard.enabled=!OrbHudClient.config.scoreboard.enabled;case "motionblur"->{OrbHudClient.config.motionBlur.enabled=!OrbHudClient.config.motionBlur.enabled;MotionBlur.reset();}case "hud"->OrbHudClient.config.enabled=!OrbHudClient.config.enabled;case "esp"->EspShortcut.toggle();
 // #if CHEAT
 case "leap"->{OrbHudClient.config.leap.enabled=!OrbHudClient.config.leap.enabled;ManualLeap.cancel();}
 case "closechest"->OrbHudClient.config.closeChest.enabled=!OrbHudClient.config.closeChest.enabled;

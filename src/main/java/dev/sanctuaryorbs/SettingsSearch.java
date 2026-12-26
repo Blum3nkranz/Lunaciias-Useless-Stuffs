@@ -67,6 +67,7 @@ public final class SettingsSearch {
 
 // #endif
         for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));
+        for(String key:List.of("title","enabled","default_mode","remember_text","remember_mode","clear_history"))entries.add(new Entry("betterinput","betterinput."+key,null,"更好的输入 拍卖 集市 搜索 数量 价格 压价 历史记录 Better Input Auction Price Input Bazaar Sign Search Amount Price Undercut History"));
         entries.add(new Entry("clickgui","lus.language",null,"language 中文 English 通用设置 General settings"));
         entries.add(new Entry("clickgui","updates.check",null,"更新 检查 更新推送 新版本 GitHub Release update check version"));
         entries.add(new Entry("clickgui","updates.check_now",null,"立即检查更新 手动更新 check update now github release"));
