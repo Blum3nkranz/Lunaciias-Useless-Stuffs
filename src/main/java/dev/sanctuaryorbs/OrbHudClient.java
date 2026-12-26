@@ -52,6 +52,7 @@ public final class OrbHudClient implements ClientModInitializer {
         var openKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.settings",
             InputConstants.KEY_RSHIFT,category));
         var greenhouseKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.greenhouse",com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),category));
+        dev.sanctuaryorbs.lite.LiteProjection.init(category);
         EspShortcut.init(category);
         AdventureFeatures.init(category);ContainerFeatures.init(category);
         dev.sanctuaryorbs.itemlist.ItemListFeature.initKeys(category);
@@ -159,6 +160,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     .then(literal("stop").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("stop")));return 1;}))
                     .then(literal("status").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("status")));return 1;}))
                     .then(literal("mark").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("mark")));return 1;}))))
+            .then(dev.sanctuaryorbs.lite.LiteProjection.commands())
             .then(literal("greenhouse").executes(ctx->{openPage="greenhouse";return 1;}))
             .then(literal("gh").executes(ctx->{openPage="greenhouse";return 1;}))
 // #if CHEAT

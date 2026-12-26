@@ -1,4 +1,9 @@
 {
+  "blueprint.title": "Build projection",
+  "key.sanctuary_orbs.blueprint": "Build projection · Library",
+  "key.sanctuary_orbs.blueprint_toggle": "Build projection · Toggle visibility",
+  "key.sanctuary_orbs.blueprint_up": "Build projection · Layer up",
+  "key.sanctuary_orbs.blueprint_down": "Build projection · Layer down",
   "key.sanctuary_orbs.leap": "Quick Leap: select stage target",
   "key.category.sanctuary_orbs.leap": "LUS · Quick Leap",
   "leap.title": "Quick Leap",

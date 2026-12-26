@@ -82,6 +82,7 @@ public final class SettingsSearch {
             if(rule.simpleMode){entries.add(new Entry("esp","esp.name_contains",rule,rule.name+" "+rule.nameContains));entries.add(new Entry("esp","esp.skyblock_mob_type",rule,rule.name+" "+rule.skyblockMobType+" mobtype skyblock 生物类型 undead skeletal arthropod ender"));entries.add(new Entry("esp","esp.max_distance",rule,rule.name+" 距离 范围 distance range"));}
             else conditions(entries,rule,rule.condition,0);
         }
+        entries.add(new Entry("blueprint","blueprint.title",null,"建筑 蓝图 投影 原理图 预览 分层 旋转 schematic litematic litematica blueprint projection"));
         entries.add(new Entry("greenhouse","greenhouse.title",null,"温室 模拟 突变 投影 预设 greenhouse simulator mutation projection preset"));
         entries.add(new Entry("greenhouse","greenhouse.binding",null,"温室 快捷键 按键 greenhouse keybind hotkey shortcut"));
         entries.removeIf(e->!BuildEdition.feature(e.section())||!BuildEdition.CHEAT&&e.key().equals("esp.through_walls"));

@@ -22,7 +22,7 @@ public class LusScreen extends Screen {
     private double savedScroll;
     private static final List<String> CATEGORY_KEYS=List.of("dropdown.general","dropdown.automation","dropdown.dungeon","dropdown.inventory","dropdown.visual","dropdown.client");
     private static final List<List<String>> CATEGORY_FEATURES=List.of(
-        List.of("wolfslayer","fishing","hollows","corpses","hoppity","greenhouse","betterinput"),
+        List.of("wolfslayer","fishing","hollows","corpses","hoppity","greenhouse","blueprint","betterinput"),
         List.of("experiments","leftclicker","rightclicker"),
         List.of("leap","closechest"),
         List.of("itemlist","storage","search","invbuttons"),
@@ -161,10 +161,14 @@ public class LusScreen extends Screen {
         OrbHudClient.config.save();minecraft.gui.setScreen(new HudEditorScreen(this));
     }
     private boolean openDirectFeature(String id){
-        if(!id.equals("chathistory")&&!id.equals("greenhouse"))return false;
+        if(!id.equals("chathistory")&&!id.equals("greenhouse")&&!id.equals("blueprint"))return false;
         restoredSearch=search.getValue();savedScroll=rows.scrollAmount();rememberWindows();
         OrbHudClient.config.save();
-        minecraft.gui.setScreen(id.equals("greenhouse")?new GreenhouseScreen(this):new ChatHistoryScreen(this));
+        minecraft.gui.setScreen(switch(id){
+            case "blueprint" -> new dev.sanctuaryorbs.lite.LiteScreen(this);
+            case "greenhouse" -> new GreenhouseScreen(this);
+            default -> new ChatHistoryScreen(this);
+        });
         return true;
     }
     private void navigateFeature(String id,EspConfig.Rule targetRule,String key){
@@ -244,7 +248,7 @@ public class LusScreen extends Screen {
         c.save();
         NotificationHud.showNamed(UiText.of(sectionKey(id)).getString()+" · "+UiText.of("ui.reset_section.done").getString(),true);
     }
-    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "closechest","fishing","hollows","corpses","hoppity","wolfslayer","scoreboard","motionblur","itemcustomize","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse","betterinput"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
+    static String sectionKey(String section){return switch(section){case "hud"->"lus.feature";case "esp"->"esp.title";case "leap"->"leap.title";case "closechest","fishing","hollows","corpses","hoppity","wolfslayer","scoreboard","motionblur","itemcustomize","storage","search","invbuttons","leftclicker","rightclicker","experiments","chathistory","itemlist","greenhouse","blueprint","betterinput"->section+".title";case "screens"->"screens.title";case "clickgui"->"clickgui.title";default->"clickgui.title";};}
     private void buildSection(String id){switch(id){case "esp"->{if(rule==null)espOverview();else rulePage();}case "fishing"->fishing();
 // #if CHEAT
 case "hollows"->hollows();
