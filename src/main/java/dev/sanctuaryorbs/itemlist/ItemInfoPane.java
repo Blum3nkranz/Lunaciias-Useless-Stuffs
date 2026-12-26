@@ -149,7 +149,8 @@ public final class ItemInfoPane {
         hasWikiBtn = !wikiUrl.isEmpty();
         int recipeCount = data.recipesByOutput.getOrDefault(itemId, List.of()).size();
         int usageCount = data.usagesByInput.getOrDefault(itemId, List.of()).size();
-        hasRecipeBtn = recipeCount > 0;
+        boolean fusion = ShardRecipes.useFusion(data, itemId, false);
+        hasRecipeBtn = recipeCount > 0 || fusion;
         hasUsageBtn = usageCount > 0;
 
         int bx = contentX;
@@ -160,7 +161,8 @@ public final class ItemInfoPane {
             bx += wikiBtnW + gap;
         }
         if (hasRecipeBtn) {
-            String lbl = (zh ? "配方 " : "Recipes ") + "(" + recipeCount + ")";
+            String lbl = fusion ? (zh ? "融合配方" : "Fusion")
+                : (zh ? "配方 " : "Recipes ") + "(" + recipeCount + ")";
             int w = font.width(lbl) + 10;
             if (bx + w > paneX + paneW - 8) { bx = contentX; btnY += btnH + 3; }
             recipeBtnX = bx; recipeBtnY = btnY; recipeBtnW = Math.min(contentW, w); recipeBtnH = btnH;

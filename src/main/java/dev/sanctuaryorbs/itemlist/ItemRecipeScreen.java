@@ -25,7 +25,11 @@ import net.minecraft.world.item.component.ItemLore;
  * Trade, Mob Loot (with drop chances), and Essence Upgrades (Dungeonize + 1★..10★).
  */
 public final class ItemRecipeScreen extends Screen {
-    public record RecipeView(String targetId, boolean usages, List<NeuData.Recipe> recipes, int tabIndex, int pageIndex) {}
+    public record RecipeView(String targetId, boolean usages, List<NeuData.Recipe> recipes, int tabIndex, int pageIndex, boolean fusion) {
+        public RecipeView(String targetId, boolean usages, List<NeuData.Recipe> recipes, int tabIndex, int pageIndex) {
+            this(targetId, usages, recipes, tabIndex, pageIndex, false);
+        }
+    }
     private record RenderedSlot(int x, int y, ItemStack stack, String neuId, String countLabel, List<Component> extraTooltip, int ownedColor) {
         RenderedSlot(int x, int y, ItemStack stack, String neuId, String countLabel, List<Component> extraTooltip) {
             this(x, y, stack, neuId, countLabel, extraTooltip, 0);
@@ -64,6 +68,7 @@ public final class ItemRecipeScreen extends Screen {
     }
 
     private final Screen parent;
+    private final ShardRecipePanel fusion;
     private final String targetId;
     private final boolean usages;
     private final Map<NeuData.Kind, List<NeuData.Recipe>> byKind = new EnumMap<>(NeuData.Kind.class);
@@ -92,6 +97,7 @@ public final class ItemRecipeScreen extends Screen {
         this.parent = parent instanceof ItemRecipeScreen rs ? rs.parent : parent;
         this.targetId = view.targetId();
         this.usages = view.usages();
+        this.fusion = view.fusion() ? new ShardRecipePanel(targetId, !view.recipes().isEmpty()) : null;
         for (var r : view.recipes()) {
             byKind.computeIfAbsent(r.kind(), k -> new ArrayList<>()).add(r);
         }
@@ -109,7 +115,7 @@ public final class ItemRecipeScreen extends Screen {
     public RecipeView snapshotView() {
         var all = new ArrayList<NeuData.Recipe>();
         for (var k : tabs) all.addAll(byKind.getOrDefault(k, List.of()));
-        return new RecipeView(targetId, usages, List.copyOf(all), currentTab, currentPage);
+        return new RecipeView(targetId, usages, List.copyOf(all), currentTab, currentPage, fusion != null);
     }
 
     private List<NeuData.Recipe> currentList() {
@@ -150,6 +156,11 @@ public final class ItemRecipeScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         UiTheme.apply();
+        if (fusion != null) {
+            fusion.render(this, g, font, mx, my);
+            ItemListOverlay.render(this, g, mx, my, delta);
+            return;
+        }
         boolean zh = ItemListFeature.isZh();
         var font = this.font;
         var cfg = ItemListFeature.config;
@@ -715,6 +726,7 @@ public final class ItemRecipeScreen extends Screen {
             return true;
         }
 
+        if (fusion != null) return fusion.click(this, event);
         if (btn == InputConstants.MOUSE_BUTTON_LEFT) {
             if (inside(mx, my, backBtnX, backBtnY, 14, 14) && ItemListFeature.canNavigateBack()) {
                 playClick(); ItemListFeature.navigateBack(); return true;
@@ -811,6 +823,7 @@ public final class ItemRecipeScreen extends Screen {
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (ItemListOverlay.scroll(this, x, y, vertical)) return true;
+        if (fusion != null) return fusion.scroll(x, y, vertical);
         if (inside(x, y, left, top, PANEL_W, PANEL_H)) {
             if (innerMaxScroll > 0 && y >= top + 26 && y <= top + 150) {
                 innerScroll = Math.clamp(innerScroll - vertical * 18.0, 0, innerMaxScroll);
@@ -842,6 +855,8 @@ public final class ItemRecipeScreen extends Screen {
         var mc = Minecraft.getInstance();
         double mx = mc.mouseHandler.xpos() * this.width / mc.getWindow().getScreenWidth();
         double my = mc.mouseHandler.ypos() * this.height / mc.getWindow().getScreenHeight();
+        if (fusion != null && ItemListFeature.keyRecipe != null && ItemListFeature.keyRecipe.matches(event)
+                && fusion.openIngredient(mx, my)) return true;
         var slot = hoveredSlot(mx, my);
         if (slot != null && !slot.neuId.isEmpty() && !"SKYBLOCK_COIN".equals(slot.neuId)) {
             if (ItemListFeature.keyRecipe != null && ItemListFeature.keyRecipe.matches(event)) {
