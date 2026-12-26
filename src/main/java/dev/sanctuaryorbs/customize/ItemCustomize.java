@@ -14,12 +14,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -104,12 +106,18 @@ public final class ItemCustomize {
 
     public static void init() {
         config = ItemCustomizeConfig.load();
+        BbmodelManager.init();
         bumpRevision();
     }
 
     public static void reload() {
         config = ItemCustomizeConfig.load();
+        BbmodelManager.reload();
         bumpRevision();
+    }
+
+    public static void shutdown() {
+        BbmodelManager.shutdown();
     }
 
     public static ItemCustomizeConfig config() {
@@ -321,6 +329,16 @@ public final class ItemCustomize {
                                     System.currentTimeMillis(), rule.rainbowSpeed, 0);
             case DEFAULT -> null;
         };
+    }
+
+    public static boolean populateBbmodel(
+            ItemStackRenderState state, ItemStack stack, ItemDisplayContext ctx) {
+        var cfg = config;
+        if (!cfg.enabled || cfg.isEmpty() || stack == null || stack.isEmpty() || BYPASS.get())
+            return false;
+        var rule = ruleFor(stack);
+        if (rule == null || rule.bbmodel.isBlank()) return false;
+        return BbmodelManager.populate(state, stack, ctx, rule);
     }
 
     public static ItemStack visualStack(ItemStack original) {

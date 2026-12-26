@@ -31,9 +31,12 @@ public final class ItemCustomizeScreen extends Screen {
 
     private record GridHit(int x, int y, int w, int h, ModelEntry entry) {}
 
+    private record BbRowHit(int x, int y, int w, int h, String path) {}
+
     private static final int MODEL_COLS = 7;
     private static final int MODEL_ROWS = 3;
     private static final int MODEL_PAGE_SIZE = MODEL_COLS * MODEL_ROWS;
+    private static final int BB_VISIBLE_ROWS = 5;
     private static final String[] COLOR_CODES = {
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"
     };
@@ -48,7 +51,7 @@ public final class ItemCustomizeScreen extends Screen {
 
     private final Screen parent;
     private boolean manageMode;
-    private int tab = 0; // 0=Name, 1=Model & Glint, 2=Leather Dye
+    private int tab = 0; // 0=Name, 1=Model & Glint, 2=BBModel, 3=Leather Dye
     private int panelX, panelY, panelW, panelH;
     private int leftW, rightX, rightW, bodyTop;
     private int previewX, previewY, previewSize;
@@ -69,7 +72,10 @@ public final class ItemCustomizeScreen extends Screen {
     private List<ModelEntry> filteredModels = List.of();
     private int modelPage = 0;
     private final List<GridHit> modelHits = new ArrayList<>();
+    private final List<BbRowHit> bbHits = new ArrayList<>();
     private final java.util.Map<String, ItemStack> previewCache = new java.util.HashMap<>();
+    private List<String> bbModels = List.of();
+    private int bbScroll = 0;
     private List<SavedRow> savedRows = List.of();
     private int listScroll = 0;
 
@@ -388,7 +394,10 @@ public final class ItemCustomizeScreen extends Screen {
 
         // Right tabs
         String[] tabLabels = {
-            zh() ? "名称" : "Name", zh() ? "模型与光效" : "Model & Glint", zh() ? "皮革染色" : "Leather Dye"
+            zh() ? "名称" : "Name",
+            zh() ? "模型光效" : "Model/Glint",
+            zh() ? "BB模型" : "BBModel",
+            zh() ? "皮革染色" : "Dye"
         };
         int tabGap = 4;
         int tabW = (rightW - tabGap * (tabLabels.length - 1)) / tabLabels.length;
@@ -411,7 +420,136 @@ public final class ItemCustomizeScreen extends Screen {
         int y = bodyTop + 28;
         if (tab == 0) buildNameTab(y, rule);
         else if (tab == 1) buildModelTab(y, rule);
+        else if (tab == 2) buildBbmodelTab(y, rule);
         else buildDyeTab(y, rule);
+    }
+
+    private void buildBbmodelTab(int y, ItemCustomizeConfig.Rule rule) {
+        bbModels = BbmodelManager.listAvailable();
+        int maxScroll = Math.max(0, bbModels.size() - BB_VISIBLE_ROWS);
+        bbScroll = Math.clamp(bbScroll, 0, maxScroll);
+
+        int gap = 4;
+        int thirdW = (rightW - gap * 2) / 3;
+        var folderBtn =
+                btn(
+                        zh() ? "打开目录" : "Folder",
+                        () -> {
+                            BbmodelManager.openModelsFolder();
+                            setStatus(
+                                    zh() ? "已打开 config/lus-models/" : "Opened config/lus-models/",
+                                    0xff55ff55);
+                        });
+        folderBtn.setRectangle(thirdW, 18, rightX, y);
+        addRenderableWidget(folderBtn);
+
+        var reloadBtn =
+                btn(
+                        zh() ? "刷新" : "Reload",
+                        () -> {
+                            BbmodelManager.reload();
+                            bbModels = BbmodelManager.listAvailable();
+                            setStatus(
+                                    zh()
+                                            ? "已刷新: " + bbModels.size() + " 个模型"
+                                            : "Reloaded: " + bbModels.size() + " models",
+                                    0xff55ff55);
+                            refreshWidgets();
+                        });
+        reloadBtn.setRectangle(thirdW, 18, rightX + thirdW + gap, y);
+        addRenderableWidget(reloadBtn);
+
+        var clearBtn =
+                btn(
+                        zh() ? "清除模型" : "Clear",
+                        () -> {
+                            ItemCustomize.updateRule(target, r -> r.bbmodel = "");
+                            setStatus(zh() ? "已清除 BBModel" : "Cleared BBModel", 0xffffcc55);
+                            refreshWidgets();
+                        });
+        clearBtn.setRectangle(rightW - (thirdW + gap) * 2, 18, rightX + (thirdW + gap) * 2, y);
+        addRenderableWidget(clearBtn);
+
+        int animY = y + 150;
+        String animDisplay =
+                rule.bbmodelAnim.isEmpty()
+                        ? (zh() ? "动画: 自动" : "Anim: Auto")
+                        : (rule.bbmodelAnim.equalsIgnoreCase("none")
+                                ? (zh() ? "动画: 关闭" : "Anim: Off")
+                                : (zh() ? "动画: " : "Anim: ") + rule.bbmodelAnim);
+        var animBtn =
+                btn(font.plainSubstrByWidth(animDisplay, rightW - 140), () -> cycleBbAnim(rule));
+        animBtn.setRectangle(rightW - 122, 18, rightX, animY);
+        addRenderableWidget(animBtn);
+
+        var animSlow = btn("-", () -> adjustBbAnimSpeed(-0.2f));
+        animSlow.setRectangle(22, 18, rightX + rightW - 48, animY);
+        addRenderableWidget(animSlow);
+        var animFast = btn("+", () -> adjustBbAnimSpeed(0.2f));
+        animFast.setRectangle(22, 18, rightX + rightW - 22, animY);
+        addRenderableWidget(animFast);
+
+        int footY = y + 176;
+        var scaleDown = btn("-", () -> adjustBbScale(-0.1f));
+        scaleDown.setRectangle(22, 18, rightX + 66, footY);
+        addRenderableWidget(scaleDown);
+        var scaleUp = btn("+", () -> adjustBbScale(0.1f));
+        scaleUp.setRectangle(22, 18, rightX + 92, footY);
+        addRenderableWidget(scaleUp);
+
+        var gui3dBtn =
+                btn(
+                        "GUI 3D: " + (rule.bbmodelGui3d ? "ON" : "OFF"),
+                        () -> {
+                            ItemCustomize.updateRule(target, r -> r.bbmodelGui3d = !r.bbmodelGui3d);
+                            refreshWidgets();
+                        });
+        gui3dBtn.selected = rule.bbmodelGui3d;
+        gui3dBtn.setRectangle(96, 18, rightX + rightW - 96, footY);
+        addRenderableWidget(gui3dBtn);
+    }
+
+    private void cycleBbAnim(ItemCustomizeConfig.Rule rule) {
+        var options = new ArrayList<String>();
+        options.add(""); // auto
+        options.add("none");
+        if (!rule.bbmodel.isBlank()) {
+            options.addAll(BbmodelManager.listAnimations(rule.bbmodel));
+        }
+        int idx = 0;
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).equalsIgnoreCase(rule.bbmodelAnim)) {
+                idx = i;
+                break;
+            }
+        }
+        String next = options.get((idx + 1) % options.size());
+        ItemCustomize.updateRule(target, r -> r.bbmodelAnim = next);
+        refreshWidgets();
+    }
+
+    private void adjustBbAnimSpeed(float delta) {
+        ItemCustomize.updateRule(
+                target,
+                r ->
+                        r.bbmodelAnimSpeed =
+                                Math.clamp(
+                                        Math.round((r.bbmodelAnimSpeed + delta) * 10f) / 10f,
+                                        0.1f,
+                                        3.0f));
+        refreshWidgets();
+    }
+
+    private void adjustBbScale(float delta) {
+        ItemCustomize.updateRule(
+                target,
+                r ->
+                        r.bbmodelScale =
+                                Math.clamp(
+                                        Math.round((r.bbmodelScale + delta) * 10f) / 10f,
+                                        0.2f,
+                                        3.0f));
+        refreshWidgets();
     }
 
     private void buildNameTab(int y, ItemCustomizeConfig.Rule rule) {
@@ -616,6 +754,7 @@ public final class ItemCustomizeScreen extends Screen {
                                     r -> {
                                         r.customSkullTexture = raw;
                                         r.customItem = "";
+                                        r.bbmodel = "";
                                     });
                             setStatus(zh() ? "已应用头颅外观" : "Applied custom skull", 0xff55ff55);
                             refreshWidgets();
@@ -845,6 +984,7 @@ public final class ItemCustomizeScreen extends Screen {
     private String summaryTags(ItemCustomizeConfig.Rule r) {
         var list = new ArrayList<String>();
         if (!r.customItem.isBlank()) list.add(zh() ? "模型" : "Model");
+        if (!r.bbmodel.isBlank()) list.add(zh() ? "BB模型" : "BBModel");
         if (!r.customSkullTexture.isBlank()) list.add(zh() ? "头颅" : "Skull");
         if (r.glint != ItemCustomizeConfig.GlintMode.DEFAULT) list.add(zh() ? "光效" : "Glint");
         if (r.dyeMode != ItemCustomizeConfig.DyeMode.DEFAULT) list.add(zh() ? "染色" : "Dye");
@@ -937,6 +1077,22 @@ public final class ItemCustomizeScreen extends Screen {
                     skullY + 1,
                     UiTheme.MUTED,
                     false);
+        } else if (tab == 2) {
+            renderBbmodelList(g, y + 24, mx, my, rule);
+            int animY = y + 150;
+            String spdText =
+                    (zh() ? "速率 " : "Spd ")
+                            + String.format(Locale.ROOT, "%.1fx", rule.bbmodelAnimSpeed);
+            g.text(font, spdText, rightX + rightW - 116, animY + 5, UiTheme.MUTED, false);
+            int footY = y + 176;
+            g.text(
+                    font,
+                    (zh() ? "缩放: " : "Scale: ")
+                            + String.format(Locale.ROOT, "%.1fx", rule.bbmodelScale),
+                    rightX,
+                    footY + 5,
+                    UiTheme.MUTED,
+                    false);
         } else {
             int swatchX = rightX + rightW - 82;
             int swatchY = y + 28;
@@ -952,6 +1108,69 @@ public final class ItemCustomizeScreen extends Screen {
                     UiTheme.MUTED,
                     false);
         }
+    }
+
+    private void renderBbmodelList(
+            GuiGraphicsExtractor g, int listTop, int mx, int my, ItemCustomizeConfig.Rule rule) {
+        bbHits.clear();
+        if (bbModels.isEmpty()) {
+            NvgUi.rounded(g, rightX, listTop, rightW, 118, 4, UiTheme.CARD);
+            UiTheme.border(g, rightX, listTop, rightW, 118, UiTheme.BORDER);
+            g.centeredText(
+                    font,
+                    Component.literal(zh() ? "未找到 .bbmodel 文件" : "No .bbmodel files found"),
+                    rightX + rightW / 2,
+                    listTop + 40,
+                    UiTheme.TEXT);
+            g.centeredText(
+                    font,
+                    Component.literal(
+                            zh()
+                                    ? "放入 config/lus-models/ 后点击刷新"
+                                    : "Drop files into config/lus-models/ and Reload"),
+                    rightX + rightW / 2,
+                    listTop + 58,
+                    UiTheme.MUTED);
+            return;
+        }
+        int rowH = 21;
+        int rowGap = 3;
+        for (int i = 0; i < BB_VISIBLE_ROWS; i++) {
+            int idx = bbScroll + i;
+            if (idx >= bbModels.size()) break;
+            String path = bbModels.get(idx);
+            int y = listTop + i * (rowH + rowGap);
+            boolean sel = path.equals(rule.bbmodel);
+            boolean hov = mx >= rightX && mx <= rightX + rightW && my >= y && my <= y + rowH;
+            int bg =
+                    sel
+                            ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.35f)
+                            : (hov ? UiTheme.mix(UiTheme.CARD, UiTheme.TEXT, 0.12f) : UiTheme.CARD);
+            NvgUi.rounded(g, rightX, y, rightW, rowH, 3, bg);
+            UiTheme.border(g, rightX, y, rightW, rowH, sel ? UiTheme.ACCENT : UiTheme.BORDER);
+            g.text(
+                    font,
+                    font.plainSubstrByWidth(path, rightW - 12),
+                    rightX + 6,
+                    y + 6,
+                    sel ? UiTheme.ACCENT : UiTheme.TEXT,
+                    false);
+            bbHits.add(new BbRowHit(rightX, y, rightW, rowH, path));
+        }
+        String info =
+                (bbScroll + 1)
+                        + "-"
+                        + Math.min(bbModels.size(), bbScroll + BB_VISIBLE_ROWS)
+                        + " / "
+                        + bbModels.size()
+                        + (rule.bbmodel.isEmpty() ? "" : "  · " + rule.bbmodel);
+        g.text(
+                font,
+                font.plainSubstrByWidth(info, rightW),
+                rightX,
+                listTop + BB_VISIBLE_ROWS * (rowH + rowGap) + 2,
+                UiTheme.MUTED,
+                false);
     }
 
     private void renderModelGrid(
@@ -1027,8 +1246,28 @@ public final class ItemCustomizeScreen extends Screen {
                             r -> {
                                 r.customItem = hit.entry.id;
                                 r.customSkullTexture = "";
+                                r.bbmodel = "";
                             });
                     setStatus((zh() ? "已更换模型: " : "Set model: ") + hit.entry.id, 0xff55ff55);
+                    refreshWidgets();
+                    return true;
+                }
+            }
+        }
+        if (!manageMode && tab == 2 && e.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            for (var hit : bbHits) {
+                if (e.x() >= hit.x
+                        && e.x() <= hit.x + hit.w
+                        && e.y() >= hit.y
+                        && e.y() <= hit.y + hit.h) {
+                    ItemCustomize.updateRule(
+                            target,
+                            r -> {
+                                r.bbmodel = hit.path;
+                                r.customItem = "";
+                                r.customSkullTexture = "";
+                            });
+                    setStatus((zh() ? "已绑定 BBModel: " : "Bound BBModel: ") + hit.path, 0xff55ff55);
                     refreshWidgets();
                     return true;
                 }
@@ -1048,6 +1287,11 @@ public final class ItemCustomizeScreen extends Screen {
         if (tab == 1) {
             int max = Math.max(0, (filteredModels.size() - 1) / MODEL_PAGE_SIZE);
             modelPage = Math.clamp(modelPage - (int) Math.signum(sy), 0, max);
+            return true;
+        }
+        if (tab == 2) {
+            int max = Math.max(0, bbModels.size() - BB_VISIBLE_ROWS);
+            bbScroll = Math.clamp(bbScroll - (int) Math.signum(sy), 0, max);
             return true;
         }
         return super.mouseScrolled(mx, my, sx, sy);

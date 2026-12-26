@@ -9,10 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WindowsUriOpenerTest {
     @Test
     void buildsExplorerCommandForLocalPathsWithCjkAndSpaces() {
-        Path p =
-                Path.of("D:\\skb 高版本\\.minecraft\\versions\\26.3-Fabric 0.20.1\\resourcepacks")
-                        .toAbsolutePath()
-                        .normalize();
+        Path p = Path.of("demo", "测试 路径", "config", "lus-models").toAbsolutePath().normalize();
         URI uri = p.toUri();
         assertEquals(List.of("explorer.exe", p.toString()), WindowsUriOpener.buildCommand(uri));
     }

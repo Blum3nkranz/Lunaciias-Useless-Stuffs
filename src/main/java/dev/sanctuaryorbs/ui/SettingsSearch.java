@@ -26,7 +26,7 @@ public final class SettingsSearch {
                         "chathistory.title",
                         null,
                         "聊天 历史 记录 日期 内容 复制 收藏 导出 日志 自动星标 稀有掉落 价格阈值 阈值 Chat History log bookmark"
-                            + " export rare drop auto favorite min value threshold"));
+                                + " export rare drop auto favorite min value threshold"));
         for (String key :
                 List.of(
                         "itemlist.title",
@@ -99,7 +99,7 @@ public final class SettingsSearch {
                             "storage." + key,
                             null,
                             "仓库 背包 列数 缩放 估值 价值 高亮 阈值 Storage Overlay Ender Chest Backpack value"
-                                + " summary highlight threshold"));
+                                    + " summary highlight threshold"));
         for (String key :
                 List.of("title", "enabled", "binding", "lore", "ignore_case", "color", "position"))
             entries.add(
@@ -129,7 +129,7 @@ public final class SettingsSearch {
                             "invbuttons." + key,
                             null,
                             "背包按钮 快捷按钮 按钮 文件夹 悬停 展开 分享码 编辑器 配置 方案 导出 导入 Inventory Buttons folder"
-                                + " hover expand share code shortcut editor profile"));
+                                    + " hover expand share code shortcut editor profile"));
         // #if CHEAT
         for (String id : List.of("leftclicker", "rightclicker")) {
             for (String key : List.of("title", "enabled", "binding"))
@@ -151,7 +151,7 @@ public final class SettingsSearch {
                                 "连点器 自动点击 持续 按住 AutoClicker"
                                         + (key.startsWith("whitelist")
                                                 ? " 物品 白名单 主手 添加 删除 清空 UUID SkyBlock ID item"
-                                                      + " whitelist main hand"
+                                                        + " whitelist main hand"
                                                 : "")));
         }
         for (String key : List.of("term", "term_cps", "disable_rend"))
@@ -244,9 +244,9 @@ public final class SettingsSearch {
                             "itemcustomize",
                             "itemcustomize." + key,
                             null,
-                            "物品外观 自定义 改名 染色 皮革 光效 附魔 模型 头颅 彩虹 渐变 分享码 lusrename luscustomize item"
-                                + " customize rename dye leather glint model skull rainbow gradient"
-                                + " share code"));
+                            "物品外观 自定义 改名 染色 皮革 光效 附魔 模型 头颅 彩虹 渐变 分享码 bbmodel Blockbench 3D 武器"
+                                + " lusrename luscustomize item customize rename dye leather glint"
+                                + " model skull rainbow gradient share code weapon"));
         entries.add(
                 new Entry(
                         "clickgui",
@@ -567,7 +567,7 @@ public final class SettingsSearch {
                             "closechest." + key,
                             null,
                             "自动关箱 自动关闭箱子 地牢 秘密 箱子 稀有 提示 音效 Title Secret Auto Close Chest rare"
-                                + " alert"));
+                                    + " alert"));
 
         // #endif
         for (String key :
@@ -701,7 +701,7 @@ public final class SettingsSearch {
                         "blueprint.title",
                         null,
                         "建筑 蓝图 投影 原理图 预览 分层 旋转 schematic litematic litematica blueprint"
-                            + " projection"));
+                                + " projection"));
         entries.add(
                 new Entry(
                         "greenhouse",
@@ -770,7 +770,7 @@ public final class SettingsSearch {
                                     + " "
                                     + (entry.section.equals("hud")
                                             ? "更好的快捷栏 Better Hotbar 快捷栏 资源球 血条 Resource Orb HUD"
-                                                  + " Better Health Bar "
+                                                    + " Better Health Bar "
                                             : "")
                                     + hudAliases(entry.key)
                                     + " "

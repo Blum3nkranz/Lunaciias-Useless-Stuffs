@@ -65,6 +65,11 @@ public final class ItemCustomizeConfig {
         public int dyeColor = 0xA06540;
         public String customItem = "";
         public String customSkullTexture = "";
+        public String bbmodel = "";
+        public float bbmodelScale = 1.0f;
+        public boolean bbmodelGui3d = true;
+        public String bbmodelAnim = "";
+        public float bbmodelAnimSpeed = 1.0f;
         public String lastOriginalName = "";
         public String lastItemId = "";
 
@@ -74,7 +79,8 @@ public final class ItemCustomizeConfig {
                     && (glint == null || glint == GlintMode.DEFAULT)
                     && (dyeMode == null || dyeMode == DyeMode.DEFAULT)
                     && (customItem == null || customItem.isBlank())
-                    && (customSkullTexture == null || customSkullTexture.isBlank());
+                    && (customSkullTexture == null || customSkullTexture.isBlank())
+                    && (bbmodel == null || bbmodel.isBlank());
         }
 
         public void normalize() {
@@ -92,6 +98,14 @@ public final class ItemCustomizeConfig {
             customSkullTexture = customSkullTexture.trim();
             if (customSkullTexture.length() > 4096)
                 customSkullTexture = customSkullTexture.substring(0, 4096);
+            bbmodel = sanitizeBbmodelPath(bbmodel);
+            if (!Float.isFinite(bbmodelScale)) bbmodelScale = 1.0f;
+            bbmodelScale = Math.clamp(bbmodelScale, 0.2f, 3.0f);
+            if (bbmodelAnim == null) bbmodelAnim = "";
+            bbmodelAnim = bbmodelAnim.trim();
+            if (bbmodelAnim.length() > 128) bbmodelAnim = bbmodelAnim.substring(0, 128);
+            if (!Float.isFinite(bbmodelAnimSpeed)) bbmodelAnimSpeed = 1.0f;
+            bbmodelAnimSpeed = Math.clamp(bbmodelAnimSpeed, 0.1f, 3.0f);
             if (lastOriginalName == null) lastOriginalName = "";
             if (lastOriginalName.length() > 256)
                 lastOriginalName = lastOriginalName.substring(0, 256);
@@ -110,10 +124,27 @@ public final class ItemCustomizeConfig {
             r.dyeColor = dyeColor;
             r.customItem = customItem;
             r.customSkullTexture = customSkullTexture;
+            r.bbmodel = bbmodel;
+            r.bbmodelScale = bbmodelScale;
+            r.bbmodelGui3d = bbmodelGui3d;
+            r.bbmodelAnim = bbmodelAnim;
+            r.bbmodelAnimSpeed = bbmodelAnimSpeed;
             r.lastOriginalName = lastOriginalName;
             r.lastItemId = lastItemId;
             return r;
         }
+    }
+
+    public static String sanitizeBbmodelPath(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim().replace('\\', '/');
+        while (s.startsWith("/")) s = s.substring(1);
+        if (s.isEmpty() || s.contains("\0") || s.contains(":")) return "";
+        if (s.length() > 256) return "";
+        for (String seg : s.split("/")) {
+            if (seg.equals("..") || seg.equals(".")) return "";
+        }
+        return s;
     }
 
     public static final String SHARE_PREFIX = "LUS-IC1:";

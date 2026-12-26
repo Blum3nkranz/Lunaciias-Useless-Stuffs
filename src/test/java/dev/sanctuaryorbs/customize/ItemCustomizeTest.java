@@ -94,6 +94,11 @@ class ItemCustomizeTest {
         rule.dyeMode = ItemCustomizeConfig.DyeMode.SOLID;
         rule.dyeColor = 0x17FE5678;
         rule.customItem = "DARK_CLAYMORE";
+        rule.bbmodel = "\\sub\\excalibur.bbmodel";
+        rule.bbmodelScale = 9.0f;
+        rule.bbmodelGui3d = false;
+        rule.bbmodelAnim = "idle_spin";
+        rule.bbmodelAnimSpeed = 9.5f;
         rule.lastOriginalName = "Hyperion";
         rule.lastItemId = "HYPERION";
         cfg.items.put("uuid-1234", rule);
@@ -110,12 +115,24 @@ class ItemCustomizeTest {
         assertEquals(3.0f, got.rainbowSpeed, 0.001f);
         assertEquals(0xFE5678, got.dyeColor);
         assertEquals(ItemCustomizeConfig.GlintMode.FORCE_ON, got.glint);
+        assertEquals("sub/excalibur.bbmodel", got.bbmodel);
+        assertEquals(3.0f, got.bbmodelScale, 0.001f);
+        assertFalse(got.bbmodelGui3d);
+        assertEquals("idle_spin", got.bbmodelAnim);
+        assertEquals(3.0f, got.bbmodelAnimSpeed, 0.001f);
+        assertEquals("", ItemCustomizeConfig.sanitizeBbmodelPath("../secret.bbmodel"));
+        assertEquals("", ItemCustomizeConfig.sanitizeBbmodelPath("C:/evil.bbmodel"));
 
         String code = ItemCustomizeConfig.exportRule(got);
         assertTrue(code.startsWith(ItemCustomizeConfig.SHARE_PREFIX));
         var imported = ItemCustomizeConfig.importRule(code);
         assertEquals(got.customName, imported.customName);
         assertEquals(got.customItem, imported.customItem);
+        assertEquals(got.bbmodel, imported.bbmodel);
+        assertEquals(got.bbmodelScale, imported.bbmodelScale, 0.001f);
+        assertEquals(got.bbmodelGui3d, imported.bbmodelGui3d);
+        assertEquals(got.bbmodelAnim, imported.bbmodelAnim);
+        assertEquals(got.bbmodelAnimSpeed, imported.bbmodelAnimSpeed, 0.001f);
         assertEquals(got.dyeColor, imported.dyeColor);
         assertEquals("", imported.lastOriginalName);
         assertEquals("", imported.lastItemId);

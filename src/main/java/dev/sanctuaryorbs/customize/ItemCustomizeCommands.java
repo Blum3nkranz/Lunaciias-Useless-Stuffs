@@ -1,6 +1,7 @@
 package dev.sanctuaryorbs.customize;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -63,6 +64,37 @@ public final class ItemCustomizeCommands {
                 }
                 for (var p : ItemCustomizeFormat.DYE_PRESETS) {
                     if (p.id().startsWith(rem)) builder.suggest(p.id());
+                }
+                return builder.buildFuture();
+            };
+
+    private static final SuggestionProvider<FabricClientCommandSource> BBMODEL_SUGGESTIONS =
+            (ctx, builder) -> {
+                String rem = builder.getRemaining().toLowerCase(Locale.ROOT);
+                for (String special : new String[] {"clear", "reload", "folder"}) {
+                    if (special.startsWith(rem)) builder.suggest(special);
+                }
+                for (String f : BbmodelManager.listAvailable()) {
+                    if (f.toLowerCase(Locale.ROOT).startsWith(rem)) builder.suggest(f);
+                }
+                return builder.buildFuture();
+            };
+
+    private static final SuggestionProvider<FabricClientCommandSource> BBANIM_SUGGESTIONS =
+            (ctx, builder) -> {
+                String rem = builder.getRemaining().toLowerCase(Locale.ROOT);
+                for (String special : new String[] {"auto", "none"}) {
+                    if (special.startsWith(rem)) builder.suggest(special);
+                }
+                var mc = Minecraft.getInstance();
+                if (mc.player != null) {
+                    var target = ItemCustomize.targetFor(mc.player.getMainHandItem());
+                    var rule = target == null ? null : ItemCustomize.ruleForTarget(target);
+                    if (rule != null && !rule.bbmodel.isBlank()) {
+                        for (String a : BbmodelManager.listAnimations(rule.bbmodel)) {
+                            if (a.toLowerCase(Locale.ROOT).startsWith(rem)) builder.suggest(a);
+                        }
+                    }
                 }
                 return builder.buildFuture();
             };
@@ -210,6 +242,61 @@ public final class ItemCustomizeCommands {
                                                                 ctx.getSource(),
                                                                 StringArgumentType.getString(
                                                                         ctx, "value")))))
+                .then(
+                        ClientCommands.literal("bbmodel")
+                                .then(
+                                        ClientCommands.argument(
+                                                        "file", StringArgumentType.greedyString())
+                                                .suggests(BBMODEL_SUGGESTIONS)
+                                                .executes(ctx ->
+                                                        setBbmodel(
+                                                                ctx.getSource(),
+                                                                StringArgumentType.getString(
+                                                                        ctx, "file")))))
+                .then(
+                        ClientCommands.literal("bbscale")
+                                .then(
+                                        ClientCommands.argument(
+                                                        "scale",
+                                                        FloatArgumentType.floatArg(0.2f, 3.0f))
+                                                .executes(ctx ->
+                                                        setBbScale(
+                                                                ctx.getSource(),
+                                                                FloatArgumentType.getFloat(
+                                                                        ctx, "scale")))))
+                .then(
+                        ClientCommands.literal("bbgui")
+                                .executes(ctx -> toggleBbGui(ctx.getSource(), null))
+                                .then(
+                                        ClientCommands.literal("on")
+                                                .executes(
+                                                        ctx -> toggleBbGui(ctx.getSource(), true)))
+                                .then(
+                                        ClientCommands.literal("off")
+                                                .executes(ctx ->
+                                                        toggleBbGui(ctx.getSource(), false))))
+                .then(
+                        ClientCommands.literal("bbanim")
+                                .then(
+                                        ClientCommands.argument(
+                                                        "name", StringArgumentType.greedyString())
+                                                .suggests(BBANIM_SUGGESTIONS)
+                                                .executes(ctx ->
+                                                        setBbAnim(
+                                                                ctx.getSource(),
+                                                                StringArgumentType.getString(
+                                                                        ctx, "name")))))
+                .then(
+                        ClientCommands.literal("bbanimspeed")
+                                .then(
+                                        ClientCommands.argument(
+                                                        "speed",
+                                                        FloatArgumentType.floatArg(0.1f, 3.0f))
+                                                .executes(ctx ->
+                                                        setBbAnimSpeed(
+                                                                ctx.getSource(),
+                                                                FloatArgumentType.getFloat(
+                                                                        ctx, "speed")))))
                 .then(ClientCommands.literal("copyuuid").executes(ctx -> copyUuid(ctx.getSource())))
                 .then(ClientCommands.literal("help").executes(ctx -> sendHelp(ctx.getSource())));
     }
@@ -410,6 +497,7 @@ public final class ItemCustomizeCommands {
                 r -> {
                     r.customItem = s;
                     r.customSkullTexture = "";
+                    r.bbmodel = "";
                 });
         src.sendFeedback(
                 msg(
@@ -441,7 +529,7 @@ public final class ItemCustomizeCommands {
                             ItemListFeature.text(
                                     "无效头颅：请输入玩家名、64位纹理哈希或Base64纹理",
                                     "Invalid skull: use player name, 64-char hash, or Base64"
-                                        + " texture"),
+                                            + " texture"),
                             ChatFormatting.RED));
             return 0;
         }
@@ -450,10 +538,127 @@ public final class ItemCustomizeCommands {
                 r -> {
                     r.customSkullTexture = s;
                     r.customItem = "";
+                    r.bbmodel = "";
                 });
         src.sendFeedback(
                 msg(
                         ItemListFeature.text("已应用自定义头颅外观", "Applied custom skull texture"),
+                        ChatFormatting.GREEN));
+        return 1;
+    }
+
+    private static int setBbmodel(FabricClientCommandSource src, String raw) {
+        String s = raw.trim();
+        if (s.equalsIgnoreCase("folder") || s.equalsIgnoreCase("dir")) {
+            BbmodelManager.openModelsFolder();
+            src.sendFeedback(
+                    msg(
+                            ItemListFeature.text(
+                                    "已打开模型目录: config/lus-models/",
+                                    "Opened models folder: config/lus-models/"),
+                            ChatFormatting.GREEN));
+            return 1;
+        }
+        if (s.equalsIgnoreCase("reload") || s.equalsIgnoreCase("refresh")) {
+            BbmodelManager.reload();
+            int count = BbmodelManager.listAvailable().size();
+            src.sendFeedback(
+                    msg(
+                            ItemListFeature.text(
+                                    "已刷新 .bbmodel 模型库，共 " + count + " 个模型",
+                                    "Reloaded .bbmodel library: " + count + " models"),
+                            ChatFormatting.GREEN));
+            return 1;
+        }
+        var target = requireTarget(src);
+        if (target == null) return 0;
+        if (s.equalsIgnoreCase("clear")
+                || s.equalsIgnoreCase("reset")
+                || s.equalsIgnoreCase("default")) {
+            ItemCustomize.updateRule(target, r -> r.bbmodel = "");
+            src.sendFeedback(
+                    msg(
+                            ItemListFeature.text(
+                                    "已清除 .bbmodel 武器模型", "Cleared .bbmodel weapon model"),
+                            ChatFormatting.YELLOW));
+            return 1;
+        }
+        String safe = ItemCustomizeConfig.sanitizeBbmodelPath(s);
+        if (safe.isEmpty()) {
+            src.sendFeedback(
+                    msg(ItemListFeature.text("无效模型路径", "Invalid model path"), ChatFormatting.RED));
+            return 0;
+        }
+        if (!safe.toLowerCase(Locale.ROOT).endsWith(".bbmodel")) safe = safe + ".bbmodel";
+        String finalPath = safe;
+        ItemCustomize.updateRule(
+                target,
+                r -> {
+                    r.bbmodel = finalPath;
+                    r.customItem = "";
+                    r.customSkullTexture = "";
+                });
+        src.sendFeedback(
+                msg(
+                        ItemListFeature.text("已绑定 .bbmodel 模型: ", "Bound .bbmodel: ") + finalPath,
+                        ChatFormatting.GREEN));
+        return 1;
+    }
+
+    private static int setBbScale(FabricClientCommandSource src, float scale) {
+        var target = requireTarget(src);
+        if (target == null) return 0;
+        float clamped = Math.clamp(scale, 0.2f, 3.0f);
+        ItemCustomize.updateRule(target, r -> r.bbmodelScale = clamped);
+        src.sendFeedback(
+                msg(
+                        ItemListFeature.text("BBModel 缩放已设为: ", "BBModel scale set to: ")
+                                + String.format(Locale.ROOT, "%.1fx", clamped),
+                        ChatFormatting.GREEN));
+        return 1;
+    }
+
+    private static int toggleBbGui(FabricClientCommandSource src, Boolean explicit) {
+        var target = requireTarget(src);
+        if (target == null) return 0;
+        final boolean[] next = new boolean[1];
+        ItemCustomize.updateRule(
+                target,
+                r -> {
+                    r.bbmodelGui3d = explicit != null ? explicit : !r.bbmodelGui3d;
+                    next[0] = r.bbmodelGui3d;
+                });
+        src.sendFeedback(
+                msg(
+                        ItemListFeature.text("BBModel GUI 3D 预览: ", "BBModel GUI 3D preview: ")
+                                + (next[0] ? "ON" : "OFF"),
+                        next[0] ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        return 1;
+    }
+
+    private static int setBbAnim(FabricClientCommandSource src, String raw) {
+        var target = requireTarget(src);
+        if (target == null) return 0;
+        String s = raw.trim();
+        String saved = s.equalsIgnoreCase("auto") ? "" : s;
+        ItemCustomize.updateRule(target, r -> r.bbmodelAnim = saved);
+        src.sendFeedback(
+                msg(
+                        ItemListFeature.text("BBModel 动画已设为: ", "BBModel animation set to: ")
+                                + (saved.isEmpty() ? "auto" : saved),
+                        ChatFormatting.GREEN));
+        return 1;
+    }
+
+    private static int setBbAnimSpeed(FabricClientCommandSource src, float speed) {
+        var target = requireTarget(src);
+        if (target == null) return 0;
+        float clamped = Math.clamp(speed, 0.1f, 3.0f);
+        ItemCustomize.updateRule(target, r -> r.bbmodelAnimSpeed = clamped);
+        src.sendFeedback(
+                msg(
+                        ItemListFeature.text("BBModel 动画速度: ", "BBModel animation speed: ")
+                                + String.format(Locale.ROOT, "%.1fx", clamped),
                         ChatFormatting.GREEN));
         return 1;
     }
@@ -532,7 +737,13 @@ public final class ItemCustomizeCommands {
         src.sendFeedback(
                 Component.literal(
                         "§e/lusrename color <#RRGGBB|rainbow|clear|preset> | item <id|clear> |"
-                            + " skull <val|clear>"));
+                                + " skull <val|clear>"));
+        src.sendFeedback(
+                Component.literal(
+                        "§e/lusrename bbmodel <file|clear|reload|folder> | bbscale <0.2-3.0> |"
+                                + " bbgui [on|off]"));
+        src.sendFeedback(
+                Component.literal("§e/lusrename bbanim <auto|none|clip> | bbanimspeed <0.1-3.0>"));
         return 1;
     }
 

@@ -12,6 +12,7 @@
 | Pet 成长 HUD / Pet Growth HUD | 支持 | 支持 |
 | 聊天历史 / Chat History（含稀有掉落自动星标） | 支持 | 支持 |
 | 物品百科 / Item list（联动行情、库存数量与 Shard 合成配方/Crocodile/买单切换） | 支持 | 支持 |
+| 物品外观自定义 / Item Customize（`/luscustomize` / `/lusrename`，含 `.bbmodel` 3D 武器模型与骨骼动画） | 支持 | 支持 |
 | 更好的输入 / Better Input 2.0（全场景木牌快捷按钮、Bazaar 64/160/1024、Bank Keep 1B） | 支持 | 支持 |
 | 储物覆盖界面 / Storage Overlay（含估值与高价值高亮） | 支持 | 支持 |
 | 背包快捷按钮 / Inventory Buttons（文件夹悬停展开与分享码） | 支持 | 支持 |

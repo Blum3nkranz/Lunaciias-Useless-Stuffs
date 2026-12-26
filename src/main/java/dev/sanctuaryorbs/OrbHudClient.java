@@ -130,6 +130,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     EquipmentPetCache.flush();
                     StorageOverlay.screenClosed();
                     dev.sanctuaryorbs.itemlist.ItemListOverlay.shutdown();
+                    dev.sanctuaryorbs.customize.ItemCustomize.shutdown();
                     ChatHistory.shutdown();
                     LocalWrites.await();
                 });
