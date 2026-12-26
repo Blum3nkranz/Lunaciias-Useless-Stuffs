@@ -36,6 +36,7 @@ public final class LusMixinPlugin implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig(){return null;}
     @Override public boolean shouldApplyMixin(String target,String mixin){
         if(mixin.equals("dev.sanctuaryorbs.mixin.CaxtonChromaMixin"))return CaxtonChromaCompat.active();
+        if(mixin.equals("dev.sanctuaryorbs.mixin.CaxtonRenderPassMixin"))return CaxtonChromaCompat.caxtonLoaded();
         return true;
     }
     @Override public void acceptTargets(Set<String> mine,Set<String> others){}

@@ -88,17 +88,18 @@ Offline previews export the same cached artwork used in the mod; their backgroun
 inventory contents and font are illustrative. Separately labeled native smoke screenshots
 show Minecraft rendering with demo values, not a connected Hypixel gameplay scene.
 
-- Item list (0.9.12 local): Skyblocker 6.10.4+26.1.2, LGPL-3.0-or-later,
-  fixed commit https://github.com/SkyblockerMod/Skyblocker/tree/64fd061b9eee19cdd2392d3baf96ef780acc6435.
-  REI integration supplies the four recipe categories and usage/identity behavior;
-  no market-price feature is included. The source's StackOverlays DATA_VERSION
-  4903 explicitly allows 26.2 item overlays; it is not claimed to be Minecraft
-  26.1.2's data-version number. Runtime recipes are read from NEU-REPO JSON.
-  Game concepts were checked in the local Wiki snapshot: Pets revision 857502,
-  https://hypixelskyblock.minecraft.wiki/?oldid=857502; Crafting revision 844190,
-  https://hypixelskyblock.minecraft.wiki/?oldid=844190; Kat revision 842631,
-  https://hypixelskyblock.minecraft.wiki/?oldid=842631. No Wiki template or numeric
-  recipe output is executed or substituted for the repository's actual data.
+- Item list (native NEU port, 0.9.13 local): NotEnoughUpdates, LGPL-3.0-or-later,
+  https://github.com/NotEnoughUpdates/NotEnoughUpdates (NEUOverlay, NEUManager,
+  GuiItemRecipe, RecipeType, RecipeHistory, APIManager, ItemPriceInformation,
+  AhBzKeybind, Itemlist). Replaces the earlier optional REI adapter with a
+  standalone native MC 26.3 sliding Item List, 7-type recipe/usage viewer
+  (Crafting, Forge, NPC Shop, Kat, Trade, Mob Loot, Essence Upgrades), left-side
+  in-game InfoPane + browser Wiki, and optional keyless Moulberry Lowest BIN +
+  Hypixel v2 Bazaar price sync. Legacy NBT/item conversion retains Skyblocker
+  6.10.4+26.1.2 (64fd061b9eee19cdd2392d3baf96ef780acc6435, LGPL-3.0-or-later)
+  adaptations (NeuItemBuilder, ItemIdentity, LegacyStringNbtReader).
+  Runtime data is read from MIT NEU-REPO JSON (items/, itemsOverlay/4903/,
+  constants/parents.json, constants/petnums.json, constants/essencecosts.json).
 - Chat history: sqlite-jdbc 3.53.4.0,
   https://github.com/xerial/sqlite-jdbc/releases/tag/3.53.4.0;
   FTS5 trigram behavior https://www.sqlite.org/fts5.html#the_trigram_tokenizer.
@@ -143,3 +144,16 @@ Wiki revision boundaries, deployment details and native/browser validation.
   only; retains the observed position until disabled or the lobby/world changes.
   Nameplate coordinates are not adjusted using an invented NPC/structure offset.
   Actual live-server nameplate representation remains unverified.
+
+- Wolf Slayer Helper: SkyPocket (`FriedLoop/Skypocket-for-hypixel-skyblock`),
+  commit `e58cae9993181a285aebe2c91b1e122d0eab499f`, Copyright (C) 2026 bitveil,
+  LGPL-3.0-or-later (`licenses/SkyPocket-LGPL-3.0.txt`). Adapted T1-T5 Wolf boss
+  recognition, T5 Packmaster Soul summon coat/riding detection, render-only summon
+  hiding, floating world marker, and local boss radar logic into LUS; uses original
+  procedural textures and adds strict unique-candidate summon resolution plus an
+  optional own-boss-only T5 marker toggle. Full attribution in THIRD_PARTY_NOTICES.md.
+
+- Item List official SkyBlock textures: Noamm9/PackDisabler (CC0-1.0, https://github.com/Noamm9/PackDisabler).
+  `hypixel-item-models.json` extracts only the `hypixelModel` entries from PackDisabler's `skyblock-items.json`,
+  and `HypixelItemModels` aligns ID normalization (`:` -> `-`) and `skin` -> `id` precedence while respecting
+  PackDisabler's whitelist and replacements at render time. Full notice in THIRD_PARTY_NOTICES.md.

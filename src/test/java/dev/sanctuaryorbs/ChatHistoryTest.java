@@ -75,4 +75,11 @@ class ChatHistoryTest {
             assertEquals(2,values.size());assertEquals("C:\\new",values.getLast().text());assertEquals(2000,values.getFirst().time()-values.getLast().time());assertTrue(values.getFirst().estimated());
         }
     }
+    @Test void favoriteRowTimestampIncludesDate(){
+        long epoch=LocalDateTime.of(2026,12,26,3,15,42).toInstant(ZoneOffset.ofHours(8)).toEpochMilli();
+        var normal=new ChatHistoryStore.Message(1,epoch,28800,"s","Alex","mc","SYSTEM_SERVER","hello","",false,false);
+        var favorite=new ChatHistoryStore.Message(2,epoch,28800,"s","Alex","mc","SYSTEM_SERVER","rare drop","",false,true);
+        assertEquals("[03:15:42]",ChatHistoryScreen.formatRowTimestamp(normal));
+        assertEquals("[2026-12-26 03:15:42]",ChatHistoryScreen.formatRowTimestamp(favorite));
+    }
 }

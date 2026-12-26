@@ -1,7 +1,8 @@
 package dev.sanctuaryorbs;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.nio.charset.*;
 import java.nio.file.*;
 import java.security.*;
 import java.time.*;
@@ -29,15 +30,52 @@ public final class ChatLogImporter {
         }
         return added;
     }
+    private static final int CHARSET_SAMPLE_BYTES = 65_536;
+    private static final Charset FALLBACK_CHARSET;
+    static {
+        Charset cs;
+        try { cs = Charset.forName("GB18030"); }
+        catch (Exception e) { cs = Charset.defaultCharset(); }
+        FALLBACK_CHARSET = cs;
+    }
+
+    static Charset detectCharset(Path path, long size, boolean gzip) throws IOException {
+        byte[] sample;
+        try (InputStream raw = Files.newInputStream(path);
+             InputStream bounded = new Limited(raw, size);
+             InputStream input = gzip ? new GZIPInputStream(bounded) : bounded) {
+            sample = input.readNBytes(CHARSET_SAMPLE_BYTES);
+        }
+        int len = sample.length;
+        // If we hit the sample cap, back up past any incomplete trailing UTF-8 continuation bytes.
+        if (len == CHARSET_SAMPLE_BYTES) {
+            int back = 0;
+            while (back < 3 && len - 1 - back >= 0 && (sample[len - 1 - back] & 0xC0) == 0x80) back++;
+            if (back > 0 && len - 1 - back >= 0 && (sample[len - 1 - back] & 0x80) != 0) len -= (back + 1);
+            else if (len > 0 && (sample[len - 1] & 0x80) != 0) len--;
+        }
+        try {
+            StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(sample, 0, len));
+            return StandardCharsets.UTF_8;
+        } catch (CharacterCodingException e) {
+            return FALLBACK_CHARSET;
+        }
+    }
+
     static int read(Path path,long size,long mtime,ChatHistoryStore store,BooleanSupplier cancelled,String activeSession) throws Exception {
+        boolean gzip=path.toString().endsWith(".gz");
+        Charset charset=detectCharset(path,size,gzip);
         var zone=ZoneId.systemDefault();var match=DATE.matcher(path.getFileName().toString());boolean estimated=!match.find();
         LocalDate date=estimated?Instant.ofEpochMilli(mtime).atZone(zone).toLocalDate():LocalDate.parse(match.group(1));
-        if(estimated)date=date.minusDays(rollovers(path,size,cancelled));
+        if(estimated)date=date.minusDays(rollovers(path,size,gzip,charset,cancelled));
         LocalTime previous=null;String session="log:"+path.getFileName();boolean owned=false;int added=0,batch=0;
         var occurrences=new HashMap<String,Integer>();var originalCounts=new HashMap<String,Long>();
         var digest=MessageDigest.getInstance("SHA-256");
         digest.update((date+"\n").getBytes(StandardCharsets.UTF_8));
-        try(InputStream raw=Files.newInputStream(path);InputStream bounded=new Limited(raw,size);InputStream input=path.toString().endsWith(".gz")?new GZIPInputStream(bounded):bounded;var reader=new BufferedReader(new InputStreamReader(input,StandardCharsets.UTF_8))){
+        try(InputStream raw=Files.newInputStream(path);InputStream bounded=new Limited(raw,size);InputStream input=gzip?new GZIPInputStream(bounded):bounded;var reader=new BufferedReader(new InputStreamReader(input,charset))){
             store.begin();
             try{
                 for(String line;(line=reader.readLine())!=null&&!cancelled.getAsBoolean();){
@@ -67,9 +105,9 @@ public final class ChatLogImporter {
         }
         return added;
     }
-    private static int rollovers(Path path,long size,BooleanSupplier cancelled)throws IOException{
+    private static int rollovers(Path path,long size,boolean gzip,Charset charset,BooleanSupplier cancelled)throws IOException{
         int days=0;LocalTime previous=null;
-        try(InputStream raw=Files.newInputStream(path);InputStream bounded=new Limited(raw,size);InputStream input=path.toString().endsWith(".gz")?new GZIPInputStream(bounded):bounded;var reader=new BufferedReader(new InputStreamReader(input,StandardCharsets.UTF_8))){
+        try(InputStream raw=Files.newInputStream(path);InputStream bounded=new Limited(raw,size);InputStream input=gzip?new GZIPInputStream(bounded):bounded;var reader=new BufferedReader(new InputStreamReader(input,charset))){
             for(String line;(line=reader.readLine())!=null&&!cancelled.getAsBoolean();){var clock=CLOCK.matcher(line);if(!clock.find())continue;LocalTime time=LocalTime.parse(clock.group(1));if(previous!=null&&previous.isAfter(time)&&Duration.between(time,previous).toHours()>12)days++;previous=time;}
         }
         return days;

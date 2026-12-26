@@ -35,6 +35,13 @@ public final class StorageOverlay {
     private static Object receivedMenu;
     private static Object geometryScreen;
     private static long geometryEpoch,cachedEpoch=-1,cachedKey,geometryBuilds;
+    private static long contentEpoch,cachedValEpoch=-1,cachedValPriceRev=-1,cachedValThreshold=-1;
+    private static String cachedValContext="";
+    private static StorageValuation.Summary cachedSummary=StorageValuation.Summary.EMPTY;
+    private static Map<Integer,BitSet> cachedValuablePages=Map.of();
+    private static long cachedOwnedEpoch=-1;
+    private static String cachedOwnedContext="";
+    private static Map<Integer,List<StorageValuation.ItemEntry>> cachedStorageEntries=Map.of();
     private static HudLayout hudLayout;
     private static boolean hudInventory,hudHotbar,hudEquipment;
     private static double pageScale;
@@ -48,10 +55,10 @@ public final class StorageOverlay {
         var mc=Minecraft.getInstance();return OrbHudClient.config!=null&&OrbHudClient.config.storage.enabled&&mc.player!=null&&OrbHudClient.onSkyblock()
             &&(AdventureFeatures.clean(screen.getTitle().getString()).equals("Storage")||StoragePage.parse(screen.getTitle().getString(),menu.getRowCount())!=null);
     }
-    public static void reset(){flush();connection=null;profile=profileName="";context="";current=null;receivedMenu=null;currentId=-1;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;geometryEpoch++;}
+    public static void reset(){flush();connection=null;profile=profileName="";context="";current=null;receivedMenu=null;currentId=-1;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;geometryEpoch++;contentEpoch++;}
     public static void received(Object menu){receivedMenu=menu;}
     public static void worldChanged(){
-        flush();profile=profileName=context="";receivedMenu=null;current=null;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;profileTicks=19;geometryEpoch++;
+        flush();profile=profileName=context="";receivedMenu=null;current=null;pendingPage=-1;slots.clear();tiles.clear();dirty=false;session++;profileTicks=19;geometryEpoch++;contentEpoch++;
     }
     public static void message(String text){
         if(OrbHudClient.config==null||!OrbHudClient.config.storage.enabled)return;
@@ -70,7 +77,7 @@ public final class StorageOverlay {
         if(connection!=mc.getConnection()||!who.equals(account)){flush();connection=mc.getConnection();account=who;profile=profileName="";context="";session++;}
         if(AdventureLocation.skyblock()&&!AdventureLocation.mode().isBlank())realm=EquipmentPetData.realm(AdventureLocation.mode());
         String key=account+"/"+(profile.isBlank()?"session:"+session:profile)+"/"+realm;
-        if(key.equals(context))return;flush();context=key;lockedEnder=lockedContexts.computeIfAbsent(key,k->new BitSet(9));pages=contexts.computeIfAbsent(key,k->load());dirty=false;slots.clear();geometryEpoch++;
+        if(key.equals(context))return;flush();context=key;lockedEnder=lockedContexts.computeIfAbsent(key,k->new BitSet(9));pages=contexts.computeIfAbsent(key,k->load());dirty=false;slots.clear();geometryEpoch++;contentEpoch++;
     }
     public static void tick(){
         if(!OrbHudClient.config.storage.enabled)return;
@@ -107,7 +114,7 @@ public final class StorageOverlay {
         if(pendingPage==current.index())pendingPage=-1;
         int size=current.rows()*9;var old=pages.get(current.index());boolean changed=old==null||old.items.size()!=size;
         if(!changed)for(int i=0;i<size;i++)if(!ItemStack.matches(old.items.get(i),menu.getSlot(i+9).getItem())){changed=true;break;}
-        if(changed){var content=new ArrayList<ItemStack>(size);for(int i=0;i<size;i++)content.add(menu.getSlot(i+9).getItem().copy());pages.put(current.index(),new Page(List.copyOf(content),current.rows()));dirty=true;flushAt=System.nanoTime()/1_000_000+500;}
+        if(changed){var content=new ArrayList<ItemStack>(size);for(int i=0;i<size;i++)content.add(menu.getSlot(i+9).getItem().copy());pages.put(current.index(),new Page(List.copyOf(content),current.rows()));dirty=true;contentEpoch++;flushAt=System.nanoTime()/1_000_000+500;}
     }
     private static Path path(){return FabricLoader.getInstance().getConfigDir().resolve("lus-storage").resolve(UUID.nameUUIDFromBytes(context.getBytes(StandardCharsets.UTF_8))+".json");}
     private static Map<Integer,Page> load(){
@@ -221,10 +228,92 @@ public final class StorageOverlay {
     }
     public static boolean scroll(double x,double y,double amount){if(!active())return false;geometry((AbstractContainerScreen<?>)Minecraft.getInstance().gui.screen());if(!panel.contains(x,y))return false;scroll-=amount*28;return true;}
     public static boolean slotInteractive(int slot){return active()&&slots.containsKey(slot);}
+    private static void ensureValuationCache(dev.sanctuaryorbs.itemlist.MarketPrices prices, long threshold){
+        if(!prices.hasData()){cachedSummary=StorageValuation.Summary.EMPTY;cachedValuablePages=Map.of();return;}
+        long priceRev=dev.sanctuaryorbs.itemlist.MarketPriceService.revision();
+        if(cachedValEpoch==contentEpoch&&cachedValPriceRev==priceRev&&cachedValThreshold==threshold&&Objects.equals(cachedValContext,context))return;
+        Map<Integer,List<StorageValuation.ItemEntry>> entries=new HashMap<>(pages.size()*2);
+        Map<Integer,BitSet> valuable=new HashMap<>(pages.size()*2);
+        for(var e:pages.entrySet()){
+            var items=e.getValue().items;
+            var list=new ArrayList<StorageValuation.ItemEntry>(items.size());
+            BitSet bits=null;
+            for(int i=0,n=items.size();i<n;i++){
+                var stack=items.get(i);
+                if(stack==null||stack.isEmpty())continue;
+                String pid=dev.sanctuaryorbs.itemlist.ItemIdentity.priceId(stack,prices);
+                boolean sb=dev.sanctuaryorbs.itemlist.ItemIdentity.isSoulbound(stack);
+                list.add(new StorageValuation.ItemEntry(pid,stack.getCount(),sb));
+                if(threshold>0&&StorageValuation.exceedsThreshold(pid,stack.getCount(),threshold,prices)){
+                    if(bits==null)bits=new BitSet(n);
+                    bits.set(i);
+                }
+            }
+            entries.put(e.getKey(),list);
+            if(bits!=null)valuable.put(e.getKey(),bits);
+        }
+        cachedSummary=StorageValuation.summarize(entries,prices);
+        cachedValuablePages=valuable;
+        cachedValEpoch=contentEpoch;cachedValPriceRev=priceRev;cachedValThreshold=threshold;cachedValContext=context;
+    }
+    private static StorageValuation.Summary valuation(AbstractContainerScreen<?> screen){
+        var prices=dev.sanctuaryorbs.itemlist.ItemListFeature.prices();
+        if(!prices.hasData())return StorageValuation.Summary.EMPTY;
+        ensureValuationCache(prices,OrbHudClient.config.storage.valueHighlightThreshold);
+        return cachedSummary;
+    }
+    /** Snapshot of item counts across player inventory (0..35) and cached storage pages. */
+    public static Map<String,Integer> ownedCounts(Minecraft mc){
+        if(mc==null||mc.player==null)return Map.of();
+        var inv=new ArrayList<StorageValuation.ItemEntry>(36);
+        var playerInv=mc.player.getInventory();
+        for(int i=0;i<36;i++){
+            var stack=playerInv.getItem(i);
+            if(stack==null||stack.isEmpty())continue;
+            String id=dev.sanctuaryorbs.itemlist.ItemIdentity.neuId(stack);
+            if(!id.isEmpty())inv.add(new StorageValuation.ItemEntry(id,stack.getCount()));
+        }
+        if(cachedOwnedEpoch!=contentEpoch||!Objects.equals(cachedOwnedContext,context)){
+            Map<Integer,List<StorageValuation.ItemEntry>> storagePages=new HashMap<>(pages.size()*2);
+            for(var e:pages.entrySet()){
+                var list=new ArrayList<StorageValuation.ItemEntry>(e.getValue().items.size());
+                for(var stack:e.getValue().items){
+                    if(stack==null||stack.isEmpty())continue;
+                    String id=dev.sanctuaryorbs.itemlist.ItemIdentity.neuId(stack);
+                    if(!id.isEmpty())list.add(new StorageValuation.ItemEntry(id,stack.getCount()));
+                }
+                storagePages.put(e.getKey(),list);
+            }
+            cachedStorageEntries=storagePages;
+            cachedOwnedEpoch=contentEpoch;cachedOwnedContext=context;
+        }
+        return StorageValuation.mergeOwnedCounts(inv,cachedStorageEntries);
+    }
     public static void render(AbstractContainerScreen<?> screen,GuiGraphicsExtractor g,int mx,int my,float delta){
         geometry(screen);UiTheme.apply();RarityBackgroundBridge.beginFrame();var mc=Minecraft.getInstance();drawing=true;
+        var prices=dev.sanctuaryorbs.itemlist.ItemListFeature.prices();
+        var storageCfg=OrbHudClient.config.storage;
+        if((storageCfg.showValueSummary||storageCfg.highlightValuable)&&prices.hasData()){
+            ensureValuationCache(prices,storageCfg.highlightValuable?storageCfg.valueHighlightThreshold:0L);
+        }
         try{
             g.fill(0,0,screen.width,screen.height,0xb0101218);g.text(mc.font,UiText.of("storage.title"),(int)panel.x(),7,UiTheme.TEXT,false);
+            StorageValuation.Summary valSummary=null;
+            int valX=0,valW=0;
+            if(storageCfg.showValueSummary&&prices.hasData()){
+                var summary=valuation(screen);
+                if(summary.totalCoins()>0){
+                    valSummary=summary;
+                    String totalStr=dev.sanctuaryorbs.itemlist.MarketPrices.formatShort(summary.totalCoins());
+                    String unsoulStr=dev.sanctuaryorbs.itemlist.MarketPrices.formatShort(summary.unsoulboundCoins());
+                    String text=current!=null
+                        ?UiText.of("storage.value_page_total",dev.sanctuaryorbs.itemlist.MarketPrices.formatShort(summary.pageTotal(current.index())),totalStr,unsoulStr).getString()
+                        :UiText.of("storage.value_total",totalStr,unsoulStr).getString();
+                    valW=mc.font.width(text);
+                    valX=(int)Math.max(panel.x()+120,panel.right()-valW);
+                    g.text(mc.font,text,valX,7,0xffffd54f,false);
+                }
+            }
             g.enableScissor((int)panel.x()-2,(int)panel.y(),(int)panel.right()+2,(int)panel.bottom());
             for(var entry:tiles.entrySet()){
                 int index=entry.getKey();var tile=entry.getValue();if(!tile.intersects(panel))continue;
@@ -234,8 +323,9 @@ public final class StorageOverlay {
                 g.pose().pushMatrix();g.pose().translate((float)tile.x(),(float)tile.y());g.pose().scale((float)pageScale,(float)pageScale);
                 g.text(mc.font,StoragePage.label(index)+(pendingPage==index?" …":""),5,5,selected?UiTheme.ACCENT:UiTheme.TEXT,false);g.pose().popMatrix();
                 var page=pages.get(index);
-                if(selected){for(int i=0;i<current.rows()*9;i++)draw(g,screen.getMenu().getSlot(i+9).getItem(),tile,i);}
-                else if(page!=null){for(int i=0;i<page.items.size();i++)draw(g,page.items.get(i),tile,i);}
+                var valBits=storageCfg.highlightValuable?cachedValuablePages.get(index):null;
+                if(selected){for(int i=0;i<current.rows()*9;i++){var item=screen.getMenu().getSlot(i+9).getItem();boolean val=storageCfg.highlightValuable&&!item.isEmpty()&&prices.hasData()&&StorageValuation.exceedsThreshold(dev.sanctuaryorbs.itemlist.ItemIdentity.priceId(item,prices),item.getCount(),storageCfg.valueHighlightThreshold,prices);draw(g,item,tile,i,val);}}
+                else if(page!=null){for(int i=0;i<page.items.size();i++)draw(g,page.items.get(i),tile,i,valBits!=null&&valBits.get(i));}
                 else {g.pose().pushMatrix();g.pose().translate((float)tile.x(),(float)tile.y());g.pose().scale((float)pageScale,(float)pageScale);g.text(mc.font,UiText.of("storage.unknown"),5,24,UiTheme.MUTED,false);g.pose().popMatrix();}
             }
             g.disableScissor();
@@ -250,14 +340,19 @@ public final class StorageOverlay {
             var hover=hovered(screen,mx,my);if(hover!=null){var r=slots.get(hover.index);g.fill((int)r.x(),(int)r.y(),(int)r.right(),(int)r.bottom(),0x33ffffff);((dev.sanctuaryorbs.mixin.ContainerAccess)screen).lus$tooltip(g,mx,my);}
             else if(screen.getMenu().getCarried().isEmpty())ItemTooltipBridge.queue(g,previewItem(screen,mx,my),mx,my);
             if(equipmentAt(mx,my))InventoryHudRenderer.renderTooltip(g,mx,my);
+            else if(valSummary!=null&&current!=null&&my>=4&&my<=18&&mx>=valX&&mx<=valX+valW){
+                String tip=UiText.of("storage.value_page_unsoulbound",dev.sanctuaryorbs.itemlist.MarketPrices.formatShort(valSummary.unsoulboundPageTotal(current.index()))).getString();
+                g.setTooltipForNextFrame(mc.font,net.minecraft.network.chat.Component.literal(tip),mx,my);
+            }
             InventorySearch.render(g,mx,my,delta);screen.extractCarriedItem(g,mx,my);
         }finally{drawing=false;}
     }
     private static HudLayout.Rect cell(HudLayout.Rect tile,int index){return new HudLayout.Rect(tile.x()+(3+index%9*20)*pageScale,tile.y()+(20+index/9*20)*pageScale,16*pageScale,16*pageScale);}
-    private static void draw(GuiGraphicsExtractor g,ItemStack item,HudLayout.Rect tile,int index){
+    private static void draw(GuiGraphicsExtractor g,ItemStack item,HudLayout.Rect tile,int index,boolean valuable){
         double rx=tile.x()+(3+index%9*20)*pageScale,ry=tile.y()+(20+index/9*20)*pageScale,size=16*pageScale;
         if(rx+size<=panel.x()||rx>=panel.right()||ry+size<=panel.y()||ry>=panel.bottom())return; // Scissor alone does not avoid item/model extraction.
-        g.fill((int)rx-1,(int)ry-1,(int)(rx+size)+1,(int)(ry+size)+1,UiTheme.BG);
+        g.fill((int)rx-1,(int)ry-1,(int)(rx+size)+1,(int)(ry+size)+1,valuable?0xffffd54f:UiTheme.BG);
+        if(valuable)g.fill((int)rx,(int)ry,(int)(rx+size),(int)(ry+size),UiTheme.BG);
         InventoryHudRenderer.screenItem(g,item,rx,ry,(float)pageScale,false);
     }
 }

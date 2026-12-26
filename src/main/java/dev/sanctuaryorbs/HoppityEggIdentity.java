@@ -28,13 +28,22 @@ public final class HoppityEggIdentity {
      * or automatically discovered via preset coordinate proximity.
      */
     public static final Set<String> KNOWN_HASHES = Set.of(
-        // Placeholder set kept intentionally conservative; live proximity to the 228 built-in
-        // island coordinates detects rotated/new egg skins automatically without false positives.
-        "4f9c92a23f01c8e99e3e1b4081c4f9749b2f5a5a3f1f5a5a3f1f5a5a3f1f5a5a"
+        // Live-verified Hypixel SkyBlock Hoppity Chocolate Egg skin texture hash.
+        "7ae6d2d31d8167bcaf95293b68a4acd872d66e751db5a34f2cbc6766a0356d0a"
+    );
+
+    /** Verified SkyBlock Power Orb skull texture hashes that must never be mistaken for eggs. */
+    public static final Set<String> EXCLUDED_HASHES = Set.of(
+        "c94d0a068ea50a9de2cef23a92bca4b3678d12ca8a1815d13beac94dfd557125", // Radiant Power Orb
+        "82ada1c7fcc8cf35defeb944a4f8ffa9a9d260560fc7f5f5826de8085435967c", // Mana Flux Power Orb
+        "20de5e8974940375934d32f71c91ad2d5728d38e51647dcc8f39206c099a54c2", // Overflux Power Orb
+        "83ed4ce23933e66e04df16070644f7599eeb55307f7eafe8d92f40fb3520863c"  // Plasmaflux Power Orb
     );
 
     private static final Pattern TEXTURE_URL = Pattern.compile("/texture/([0-9a-fA-F]{16,})");
     private static final Pattern EGG_TYPE = Pattern.compile("(?i)\\b(Breakfast|Lunch|Dinner|Brunch|D[eé]jeuner|Supper)\\b");
+    private static final Pattern EXCLUDED_NAMEPLATE = Pattern.compile("(?i)^(?:radiant|mana\\s*flux|overflux|plasmaflux|warning\\s*flare|alert\\s*flare|sos\\s*flare)\\b");
+    private static final Pattern LEVEL_PREFIX = Pattern.compile("(?i)^\\[lvl?\\s*\\d+]");
 
     private HoppityEggIdentity() {}
 
@@ -103,6 +112,7 @@ public final class HoppityEggIdentity {
     public static boolean isEggHash(String hash, Collection<String> customHashes) {
         if (hash == null || hash.isBlank()) return false;
         String lower = hash.toLowerCase(Locale.ROOT);
+        if (EXCLUDED_HASHES.contains(lower)) return false;
         if (KNOWN_HASHES.contains(lower)) return true;
         if (customHashes != null) {
             for (String h : customHashes) {
@@ -110,6 +120,24 @@ public final class HoppityEggIdentity {
             }
         }
         return false;
+    }
+
+    public static double armorStandHeadY(double feetY, boolean small) {
+        return feetY + (small ? 0.75 : 1.65);
+    }
+
+    public static boolean isExcludedHash(String hash) {
+        return hash != null && !hash.isBlank() && EXCLUDED_HASHES.contains(hash.strip().toLowerCase(Locale.ROOT));
+    }
+
+    public static boolean isExcludedNameplate(String rawText) {
+        if (rawText == null || rawText.isBlank()) return false;
+        String clean = SkyblockContext.stripFormatting(rawText).strip();
+        if (clean.isEmpty()) return false;
+        if (clean.indexOf('❤') >= 0 || clean.indexOf('♥') >= 0) return true;
+        if (EXCLUDED_NAMEPLATE.matcher(clean).find()) return true;
+        if (LEVEL_PREFIX.matcher(clean).find()) return true;
+        return CustomEsp.isPlayerPetLabel(EspCondition.normalizeName(clean));
     }
 
     public static Preset nearestPreset(List<Preset> presets, double x, double y, double z, double maxDist) {
@@ -131,7 +159,8 @@ public final class HoppityEggIdentity {
         String clean = SkyblockContext.stripFormatting(rawMessage).toLowerCase(Locale.ROOT);
         if (!clean.contains("hoppity's hunt") && !clean.contains("hoppity")) return ChatEventKind.NONE;
         if (clean.contains("egg has appeared") || clean.contains("egg appeared")) return ChatEventKind.SPAWNED;
-        if (clean.contains("you found") || clean.contains("already found")) return ChatEventKind.FOUND;
+        if ((clean.contains("you found") || clean.contains("already found"))
+            && clean.contains("egg") && !clean.contains("hitman")) return ChatEventKind.FOUND;
         return ChatEventKind.NONE;
     }
 
@@ -140,6 +169,78 @@ public final class HoppityEggIdentity {
         String clean = SkyblockContext.stripFormatting(rawMessage);
         Matcher m = EGG_TYPE.matcher(clean);
         return m.find() ? m.group(1) : "Egg";
+    }
+
+    public static final double CRIT_HORIZONTAL_RADIUS = 1.35;
+    public static final double CRIT_VERTICAL_BELOW = 0.75;
+    public static final double CRIT_VERTICAL_ABOVE = 1.75;
+    public static final long CRIT_WINDOW_MS = 5_000L;
+    public static final int CRIT_CONFIRM_HITS = 2;
+
+    /**
+     * Checks whether a crit particle sits around an observed egg head position.
+     * {@code eggBaseY} is {@code Math.floor(headY)} for ArmorStand eggs or block Y for skull blocks,
+     * so {@code [eggBaseY - 0.75, eggBaseY + 1.75]} centers on {@code eggBaseY + 0.5 ± 1.25}.
+     */
+    public static boolean isCritNearEgg(double eggX, double eggBaseY, double eggZ, double px, double py, double pz) {
+        double dx = px - eggX;
+        double dz = pz - eggZ;
+        if (dx * dx + dz * dz > CRIT_HORIZONTAL_RADIUS * CRIT_HORIZONTAL_RADIUS) return false;
+        return py >= eggBaseY - CRIT_VERTICAL_BELOW && py <= eggBaseY + CRIT_VERTICAL_ABOVE;
+    }
+
+    /** Tracks repeated crit particles per egg key to suppress already-claimed Hoppity Eggs. */
+    public static final class CritTracker {
+        private static final class Sample {
+            int hits;
+            long firstMs;
+
+            Sample(int hits, long firstMs) {
+                this.hits = hits;
+                this.firstMs = firstMs;
+            }
+        }
+
+        private final Map<String, Sample> pending = new HashMap<>();
+        private final Set<String> claimed = new HashSet<>();
+
+        public boolean record(String key, int packetCount, long nowMs) {
+            if (key == null || key.isEmpty()) return false;
+            if (claimed.contains(key)) return true;
+            int add = Math.max(1, packetCount);
+            Sample s = pending.get(key);
+            if (s == null || nowMs - s.firstMs > CRIT_WINDOW_MS) {
+                s = new Sample(add, nowMs);
+                pending.put(key, s);
+            } else {
+                s.hits += add;
+            }
+            if (s.hits >= CRIT_CONFIRM_HITS) {
+                pending.remove(key);
+                claimed.add(key);
+                return true;
+            }
+            return false;
+        }
+
+        public void markClaimed(String key) {
+            if (key == null || key.isEmpty()) return;
+            pending.remove(key);
+            claimed.add(key);
+        }
+
+        public boolean isClaimed(String key) {
+            return key != null && claimed.contains(key);
+        }
+
+        public void prune(long nowMs) {
+            pending.values().removeIf(s -> nowMs - s.firstMs > CRIT_WINDOW_MS);
+        }
+
+        public void clear() {
+            pending.clear();
+            claimed.clear();
+        }
     }
 
     public static String prettyPresetName(String id) {

@@ -10,8 +10,6 @@
   "license": "GPL-3.0-only",
   "environment": "client",
   "entrypoints": {
-    "rei_client": ["dev.sanctuaryorbs.itemlist.LusReiPlugin"],
-    "rei_common": ["dev.sanctuaryorbs.itemlist.LusReiCommonPlugin"],
     "client": [
       "dev.sanctuaryorbs.OrbHudClient"
     ]

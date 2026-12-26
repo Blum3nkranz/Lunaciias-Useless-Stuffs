@@ -1,6 +1,7 @@
 package dev.sanctuaryorbs.invbuttons;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.sanctuaryorbs.NativeUi;
 import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.UiText;
 import dev.sanctuaryorbs.UiTheme;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Visual editor for positioning, styling, searching icons, importing/exporting, and saving button profiles. */
+/** Visual editor for positioning, styling, searching icons, configuring folders, importing/exporting, and saving profiles. */
 public final class InvButtonEditorScreen extends Screen {
     private static final Identifier INVENTORY_TEXTURE = Identifier.fromNamespaceAndPath("minecraft", "textures/gui/container/inventory.png");
     private static final Identifier BUTTONS_TEXTURE = OrbHudClient.id("textures/invbuttons/buttons.png");
@@ -29,8 +30,8 @@ public final class InvButtonEditorScreen extends Screen {
 
     private static final int INV_W = InvButtonLayout.STANDARD_INV_WIDTH;
     private static final int INV_H = InvButtonLayout.STANDARD_INV_HEIGHT;
-    private static final int EDITOR_W = 150;
-    private static final int EDITOR_H = 224;
+    private static final int EDITOR_W = 156;
+    private static final int EDITOR_H = 266;
     private static final int GRID_COLS = 7;
     private static final int GRID_CELL = 19;
 
@@ -81,8 +82,10 @@ public final class InvButtonEditorScreen extends Screen {
     private double pressX, pressY;
     private boolean isDragging, dragMoved, pressedSameButton, isEditorOpen, isSavePanelOpen;
     private boolean localGridSnap;
+    private boolean suppressFieldResponder;
 
     private InvButtonData editingButton;
+    private InvButtonData editingChild;
     private EditBox commandTextField, iconTextField, addSkullField, saveProfileField;
     private InvCommandSuggestor commandSuggestor;
 
@@ -99,6 +102,18 @@ public final class InvButtonEditorScreen extends Screen {
         this.localGridSnap = InvButtonsConfig.get().gridSnap;
     }
 
+    private InvButtonData activeTarget() {
+        return editingChild != null ? editingChild : editingButton;
+    }
+
+    private boolean editingFolderMeta() {
+        return editingButton != null && editingButton.folder && editingChild == null;
+    }
+
+    private int iconSectionTop() {
+        return editingFolderMeta() ? editorTop + 136 : editorTop + 96;
+    }
+
     @Override
     protected void init() {
         UiTheme.apply();
@@ -107,20 +122,25 @@ public final class InvButtonEditorScreen extends Screen {
         guiTop = Math.max(24, (height - INV_H) / 2 - 10);
         updateEditorCoordinates();
 
-        commandTextField = new UiTheme.RoundedEditBox(font, editorLeft + 6, editorTop + 16, EDITOR_W - 12, 16, UiText.of("invbuttons.editor.command"));
+        commandTextField = new UiTheme.RoundedEditBox(font, editorLeft + 6, editorTop + 34, EDITOR_W - 12, 16, UiText.of("invbuttons.editor.command"));
         commandTextField.setMaxLength(256);
         commandTextField.setHint(UiText.of("invbuttons.editor.command_hint"));
         commandTextField.setResponder(text -> {
-            if (editingButton != null) {
-                editingButton.command = text;
+            if (suppressFieldResponder) return;
+            if (editingFolderMeta()) {
+                editingButton.folderName = text;
                 InvButtonsConfig.save();
+                if (commandSuggestor != null) commandSuggestor.hide();
+            } else if (activeTarget() != null) {
+                activeTarget().command = text;
+                InvButtonsConfig.save();
+                if (commandSuggestor != null) commandSuggestor.refresh();
             }
-            if (commandSuggestor != null) commandSuggestor.refresh();
         });
         addWidget(commandTextField);
         commandSuggestor = new InvCommandSuggestor(minecraft, commandTextField);
 
-        iconTextField = new UiTheme.RoundedEditBox(font, editorLeft + 6, editorTop + 102, EDITOR_W - 12, 15, UiText.of("invbuttons.editor.icon"));
+        iconTextField = new UiTheme.RoundedEditBox(font, editorLeft + 6, iconSectionTop() + 11, EDITOR_W - 12, 15, UiText.of("invbuttons.editor.icon"));
         iconTextField.setMaxLength(120);
         iconTextField.setHint(UiText.of("invbuttons.editor.icon_hint"));
         iconTextField.setResponder(s -> {
@@ -129,7 +149,7 @@ public final class InvButtonEditorScreen extends Screen {
         });
         addWidget(iconTextField);
 
-        addSkullField = new UiTheme.RoundedEditBox(font, editorLeft + 6, editorTop + 201, EDITOR_W - 26, 15, UiText.of("invbuttons.editor.skull"));
+        addSkullField = new UiTheme.RoundedEditBox(font, editorLeft + 6, iconSectionTop() + 109, EDITOR_W - 26, 15, UiText.of("invbuttons.editor.skull"));
         addSkullField.setMaxLength(256);
         addSkullField.setHint(UiText.of("invbuttons.editor.skull_hint"));
         addWidget(addSkullField);
@@ -140,9 +160,7 @@ public final class InvButtonEditorScreen extends Screen {
         saveProfileField.setHint(UiText.of("invbuttons.editor.profile_name"));
         addWidget(saveProfileField);
 
-        if (editingButton != null) {
-            commandTextField.setValue(editingButton.command == null ? "/" : editingButton.command);
-        }
+        syncEditorFields();
         syncWidgetVisibility();
         search(iconTextField.getValue());
     }
@@ -155,9 +173,28 @@ public final class InvButtonEditorScreen extends Screen {
             editorLeft = Math.max(4, guiLeft - EDITOR_W - 10);
         }
         editorTop = Math.clamp((height - EDITOR_H) / 2, 4, Math.max(4, height - EDITOR_H - 4));
-        if (commandTextField != null) commandTextField.setPosition(editorLeft + 6, editorTop + 16);
-        if (iconTextField != null) iconTextField.setPosition(editorLeft + 6, editorTop + 102);
-        if (addSkullField != null) addSkullField.setPosition(editorLeft + 6, editorTop + 201);
+        int iconTop = iconSectionTop();
+        if (commandTextField != null) commandTextField.setPosition(editorLeft + 6, editorTop + 34);
+        if (iconTextField != null) iconTextField.setPosition(editorLeft + 6, iconTop + 11);
+        if (addSkullField != null) addSkullField.setPosition(editorLeft + 6, iconTop + 109);
+    }
+
+    private void syncEditorFields() {
+        updateEditorCoordinates();
+        if (commandTextField == null) return;
+        suppressFieldResponder = true;
+        try {
+            if (editingFolderMeta()) {
+                commandTextField.setHint(UiText.of("invbuttons.editor.folder_name_hint"));
+                commandTextField.setValue(editingButton.folderName == null ? "" : editingButton.folderName);
+            } else if (activeTarget() != null) {
+                commandTextField.setHint(UiText.of("invbuttons.editor.command_hint"));
+                commandTextField.setValue(activeTarget().command == null ? "/" : activeTarget().command);
+            }
+        } finally {
+            suppressFieldResponder = false;
+        }
+        if (commandSuggestor != null) commandSuggestor.hide();
     }
 
     private void syncWidgetVisibility() {
@@ -170,11 +207,15 @@ public final class InvButtonEditorScreen extends Screen {
 
     private void selectButton(InvButtonData btn, boolean openPanel) {
         this.editingButton = btn;
+        this.editingChild = null;
         this.isEditorOpen = openPanel && btn != null;
-        if (btn != null && commandTextField != null) {
-            commandTextField.setValue(btn.command == null ? "/" : btn.command);
-        }
-        if (commandSuggestor != null) commandSuggestor.hide();
+        syncEditorFields();
+        syncWidgetVisibility();
+    }
+
+    private void selectChild(InvButtonData child) {
+        this.editingChild = child;
+        syncEditorFields();
         syncWidgetVisibility();
     }
 
@@ -195,7 +236,6 @@ public final class InvButtonEditorScreen extends Screen {
         // Vanilla inventory texture preview
         g.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_TEXTURE, guiLeft, guiTop, 0f, 0f, INV_W, INV_H, 256, 256);
 
-        // Grid snap indicators inside player inventory when enabled
         if (localGridSnap) {
             for (var slot : InvButtonLayout.INVENTORY_FIXED_SLOTS) {
                 g.fill(guiLeft + slot.x(), guiTop + slot.y(), guiLeft + slot.x() + 18, guiTop + slot.y() + 18, 0x2855FFAA);
@@ -205,19 +245,13 @@ public final class InvButtonEditorScreen extends Screen {
         // Draw buttons
         InvButtonData hoveredBtn = null;
         InvButtonLayout.Pos hoveredPos = null;
+        InvButtonLayout.Pos editingFolderAnchor = null;
         for (var btn : InvButtonsConfig.get().buttons) {
             InvButtonLayout.Pos pos = InvButtonLayout.resolvePosition(btn, guiLeft, guiTop, INV_W, INV_H, true);
             if (pos == null) continue;
-            int bgIdx = Math.clamp(btn.backgroundIndex, 0, InvButtonLayout.BACKGROUND_COUNT - 1);
-            g.blit(RenderPipelines.GUI_TEXTURED, BUTTONS_TEXTURE, pos.x(), pos.y(), bgIdx * 18f, 18f, 18, 18, 90, 36);
-            Identifier customTex = InvButtonData.resolveCustomTexture(btn.itemId);
-            if (customTex != null) {
-                g.blit(RenderPipelines.GUI_TEXTURED, customTex, pos.x() + 1, pos.y() + 1, 0f, 0f, 16, 16, 16, 16);
-            } else {
-                ItemStack stack = btn.getItemStack();
-                if (!stack.isEmpty()) g.item(stack, pos.x() + 1, pos.y() + 1);
-                else g.centeredText(font, Component.literal("?"), pos.x() + 9, pos.y() + 5, 0xFFFFFFFF);
-            }
+            boolean expandedPreview = btn == editingButton && btn.folder;
+            if (expandedPreview) editingFolderAnchor = pos;
+            InvButtonsOverlay.drawButtonVisual(g, font, btn, pos.x(), pos.y(), expandedPreview);
             if (btn == editingButton) {
                 drawBorder(g, pos.x() - 1, pos.y() - 1, 20, 20, 0xFFFFD54F);
             }
@@ -228,6 +262,23 @@ public final class InvButtonEditorScreen extends Screen {
         }
         if (hoveredBtn != null && hoveredPos != null && !isSavePanelOpen) {
             drawBorder(g, hoveredPos.x(), hoveredPos.y(), 18, 18, 0xFFFFFFFF);
+        }
+
+        // Live expanded folder preview on the inventory canvas
+        if (editingButton != null && editingButton.folder && editingFolderAnchor != null && !editingButton.children.isEmpty()) {
+            var layout = InvButtonLayout.resolveFolderLayout(editingButton, editingFolderAnchor, guiLeft, guiTop, INV_W, INV_H, width, height);
+            if (layout != null && !layout.childPositions().isEmpty()) {
+                NativeUi.rounded(g, layout.trayX(), layout.trayY(), layout.trayW(), layout.trayH(), 4, 0xd015171d, false);
+                NativeUi.rounded(g, layout.trayX(), layout.trayY(), layout.trayW(), layout.trayH(), 4, UiTheme.ACCENT, true);
+                for (int i = 0; i < layout.childPositions().size() && i < editingButton.children.size(); i++) {
+                    var child = editingButton.children.get(i);
+                    var cpos = layout.childPositions().get(i);
+                    InvButtonsOverlay.drawButtonVisual(g, font, child, cpos.x(), cpos.y(), false);
+                    if (child == editingChild) {
+                        drawBorder(g, cpos.x() - 1, cpos.y() - 1, 20, 20, 0xFF6EE7B7);
+                    }
+                }
+            }
         }
 
         // Bottom hints + action buttons
@@ -280,39 +331,88 @@ public final class InvButtonEditorScreen extends Screen {
     }
 
     private void renderEditorPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        updateEditorCoordinates();
+        var target = activeTarget();
+        if (target == null) return;
+
         g.fill(editorLeft, editorTop, editorLeft + EDITOR_W, editorTop + EDITOR_H, 0xEE181B22);
         drawBorder(g, editorLeft, editorTop, EDITOR_W, EDITOR_H, UiTheme.BORDER);
 
-        g.text(font, UiText.of("invbuttons.editor.command"), editorLeft + 6, editorTop + 5, UiTheme.TEXT, false);
+        // Top mode header (Button/Folder toggle OR Back-to-Folder + child reorder)
+        int topY = editorTop + 6;
+        if (editingChild == null) {
+            int chipW = (EDITOR_W - 16) / 2;
+            drawToggleChip(g, editorLeft + 6, topY, chipW, 14, UiText.of("invbuttons.editor.type_button").getString(), !editingButton.folder, mouseX, mouseY);
+            drawToggleChip(g, editorLeft + 10 + chipW, topY, chipW, 14, UiText.of("invbuttons.editor.type_folder").getString(), editingButton.folder, mouseX, mouseY);
+        } else {
+            int idx = editingButton.children.indexOf(editingChild);
+            drawToggleChip(g, editorLeft + 6, topY, 74, 14, UiText.of("invbuttons.editor.back_folder").getString(), false, mouseX, mouseY);
+            drawToggleChip(g, editorLeft + 84, topY, 16, 14, "◀", idx > 0, mouseX, mouseY);
+            drawToggleChip(g, editorLeft + 102, topY, 16, 14, "▶", idx >= 0 && idx < editingButton.children.size() - 1, mouseX, mouseY);
+            g.centeredText(font, (idx + 1) + "/" + editingButton.children.size(), editorLeft + 136, topY + 3, UiTheme.MUTED);
+        }
+
+        // Command or Folder Name input
+        g.text(font, UiText.of(editingFolderMeta() ? "invbuttons.editor.folder_name" : "invbuttons.editor.command"), editorLeft + 6, editorTop + 23, UiTheme.TEXT, false);
         commandTextField.extractRenderState(g, mouseX, mouseY, delta);
 
-        // Background selector + anchor/delete toggles
-        g.text(font, UiText.of("invbuttons.editor.style"), editorLeft + 6, editorTop + 36, UiTheme.MUTED, false);
-        int bgY = editorTop + 47;
+        // Background selector + delete button
+        g.text(font, UiText.of("invbuttons.editor.style"), editorLeft + 6, editorTop + 53, UiTheme.MUTED, false);
+        int bgY = editorTop + 63;
         for (int i = 0; i < InvButtonLayout.BACKGROUND_COUNT; i++) {
             int bx = editorLeft + 6 + i * 21;
             g.blit(RenderPipelines.GUI_TEXTURED, BUTTONS_TEXTURE, bx, bgY, i * 18f, 18f, 18, 18, 90, 36);
-            if (editingButton.backgroundIndex == i) drawBorder(g, bx - 1, bgY - 1, 20, 20, 0xFFFFD54F);
+            if (target.backgroundIndex == i) drawBorder(g, bx - 1, bgY - 1, 20, 20, 0xFFFFD54F);
         }
-
-        // Delete button at right of style row
         int delX = editorLeft + EDITOR_W - 22, delY = bgY;
         boolean hoverDel = mouseX >= delX && mouseX <= delX + 16 && mouseY >= delY && mouseY <= delY + 18;
         g.fill(delX, delY, delX + 16, delY + 18, hoverDel ? 0xAA882222 : 0x66441111);
         g.blit(RenderPipelines.GUI_TEXTURED, TRASH_ICON_TEXTURE, delX, delY + 1, 0f, 0f, 16, 16, 16, 16);
         if (hoverDel) g.setTooltipForNextFrame(font, UiText.of("invbuttons.editor.delete"), mouseX, mouseY);
 
-        // Anchor toggles (Anchor Right / Anchor Bottom)
-        int ancY = editorTop + 69;
-        int ancW = (EDITOR_W - 16) / 2;
-        drawToggleChip(g, editorLeft + 6, ancY, ancW, 14, UiText.of("invbuttons.editor.anchor_right").getString(), editingButton.anchorRight, mouseX, mouseY);
-        drawToggleChip(g, editorLeft + 10 + ancW, ancY, ancW, 14, UiText.of("invbuttons.editor.anchor_bottom").getString(), editingButton.anchorBottom, mouseX, mouseY);
+        // Anchor toggles (for top-level) or folder controls
+        if (editingChild == null) {
+            int ancY = editorTop + 83;
+            int ancW = (EDITOR_W - 16) / 2;
+            drawToggleChip(g, editorLeft + 6, ancY, ancW, 13, UiText.of("invbuttons.editor.anchor_right").getString(), editingButton.anchorRight, mouseX, mouseY);
+            drawToggleChip(g, editorLeft + 10 + ancW, ancY, ancW, 13, UiText.of("invbuttons.editor.anchor_bottom").getString(), editingButton.anchorBottom, mouseX, mouseY);
+        }
 
-        g.text(font, UiText.of("invbuttons.editor.icon"), editorLeft + 6, editorTop + 90, UiTheme.MUTED, false);
+        // Folder-specific controls: Expand Direction + Child Button Strip
+        if (editingFolderMeta()) {
+            int dirY = editorTop + 99;
+            String dirLbl = UiText.of("invbuttons.editor.expand_dir", UiText.of("invbuttons.dir." + editingButton.expandDirection.toLowerCase(Locale.ROOT)).getString()).getString();
+            drawToggleChip(g, editorLeft + 6, dirY, EDITOR_W - 12, 13, dirLbl, false, mouseX, mouseY);
+
+            int childY = editorTop + 115;
+            int cx = editorLeft + 6;
+            int maxShown = Math.min(editingButton.children.size(), 6);
+            for (int i = 0; i < maxShown; i++) {
+                var child = editingButton.children.get(i);
+                InvButtonsOverlay.drawButtonVisual(g, font, child, cx, childY, false);
+                if (mouseX >= cx && mouseX < cx + 18 && mouseY >= childY && mouseY < childY + 18) {
+                    drawBorder(g, cx, childY, 18, 18, 0xFFFFFFFF);
+                    String tip = (child.command == null || child.command.isBlank()) ? "#" + (i + 1) : child.command;
+                    g.setTooltipForNextFrame(font, Component.literal(tip), mouseX, mouseY);
+                }
+                cx += 20;
+            }
+            // Add child '+' button
+            if (cx + 18 <= editorLeft + EDITOR_W - 4) {
+                boolean hoverAdd = mouseX >= cx && mouseX < cx + 18 && mouseY >= childY && mouseY < childY + 18;
+                g.fill(cx, childY, cx + 18, childY + 18, hoverAdd ? 0xAA2B5B46 : 0xAA1F2937);
+                drawBorder(g, cx, childY, 18, 18, hoverAdd ? 0xFF6EE7B7 : UiTheme.BORDER);
+                g.centeredText(font, "+", cx + 9, childY + 5, 0xFF7CF5A4);
+                if (hoverAdd) g.setTooltipForNextFrame(font, UiText.of("invbuttons.editor.add_child"), mouseX, mouseY);
+            }
+        }
+
+        // Shared Icon Picker section
+        int iconTop = iconSectionTop();
+        g.text(font, UiText.of("invbuttons.editor.icon"), editorLeft + 6, iconTop, UiTheme.MUTED, false);
         iconTextField.extractRenderState(g, mouseX, mouseY, delta);
 
-        // Filter mode tabs
-        int tabY = editorTop + 120;
+        int tabY = iconTop + 29;
         FilterMode[] modes = FilterMode.values();
         int tabW = (EDITOR_W - 12 - (modes.length - 1) * 2) / modes.length;
         for (int i = 0; i < modes.length; i++) {
@@ -325,29 +425,28 @@ public final class InvButtonEditorScreen extends Screen {
             if (hov) g.setTooltipForNextFrame(font, UiText.of(modes[i].key), mouseX, mouseY);
         }
 
-        // Scrollable icon list
-        int listX = editorLeft + 6, listY = editorTop + 141, listW = EDITOR_W - 12, listH = 44;
+        int listX = editorLeft + 6, listY = iconTop + 50, listW = EDITOR_W - 12, listH = 44;
         renderIconList(g, listX, listY, listW, listH, mouseX, mouseY);
 
-        // Custom Skull ID input + info icon
-        g.text(font, UiText.of("invbuttons.editor.skull"), editorLeft + 6, editorTop + 189, UiTheme.MUTED, false);
+        g.text(font, UiText.of("invbuttons.editor.skull"), editorLeft + 6, iconTop + 98, UiTheme.MUTED, false);
         addSkullField.extractRenderState(g, mouseX, mouseY, delta);
-        int infoX = editorLeft + EDITOR_W - 16, infoY = editorTop + 203;
+        int infoX = editorLeft + EDITOR_W - 16, infoY = iconTop + 111;
         g.blit(RenderPipelines.GUI_TEXTURED, INFO_ICON_TEXTURE, infoX, infoY, 0f, 0f, 10, 10, 10, 10);
         if (mouseX >= infoX - 1 && mouseX <= infoX + 11 && mouseY >= infoY - 1 && mouseY <= infoY + 11) {
             g.setTooltipForNextFrame(font, UiText.of("invbuttons.editor.skull_info"), mouseX, mouseY);
         }
 
-        // Command autocomplete overlay on top
-        g.nextStratum();
-        commandSuggestor.render(g, mouseX, mouseY, width, height);
+        if (!editingFolderMeta()) {
+            g.nextStratum();
+            commandSuggestor.render(g, mouseX, mouseY, width, height);
+        }
     }
 
     private void drawToggleChip(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean on, int mouseX, int mouseY) {
         boolean hov = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
         g.fill(x, y, x + w, y + h, on ? 0xAA2B5B46 : (hov ? 0xAA333A48 : 0xAA222630));
         drawBorder(g, x, y, w, h, on ? 0xFF6EE7B7 : 0xFF4A5060);
-        g.centeredText(font, font.plainSubstrByWidth(label, w - 4), x + w / 2, y + 3, 0xFFFFFFFF);
+        g.centeredText(font, font.plainSubstrByWidth(label, w - 4), x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
     }
 
     private void renderIconList(GuiGraphicsExtractor g, int listX, int listY, int listW, int listH, int mouseX, int mouseY) {
@@ -476,7 +575,7 @@ public final class InvButtonEditorScreen extends Screen {
         }
 
         if (isEditorOpen && editingButton != null) {
-            if (commandSuggestor.mouseClicked(mx, my, btn)) return true;
+            if (!editingFolderMeta() && commandSuggestor.mouseClicked(mx, my, btn)) return true;
 
             if (mx >= editorLeft && mx <= editorLeft + EDITOR_W && my >= editorTop && my <= editorTop + EDITOR_H) {
                 if (commandTextField.isMouseOver(mx, my)) { setFocused(commandTextField); return commandTextField.mouseClicked(e, doubled); }
@@ -486,32 +585,110 @@ public final class InvButtonEditorScreen extends Screen {
                 commandSuggestor.hide();
 
                 if (btn == InputConstants.MOUSE_BUTTON_LEFT) {
-                    int bgY = editorTop + 47;
+                    int topY = editorTop + 6;
+                    if (my >= topY && my <= topY + 14) {
+                        if (editingChild == null) {
+                            int chipW = (EDITOR_W - 16) / 2;
+                            if (mx >= editorLeft + 6 && mx <= editorLeft + 6 + chipW && editingButton.folder) {
+                                editingButton.folder = false;
+                                if (editingButton.usesDefaultFolderIcon() || InvButtonData.FOLDER_CLOSED_TEX.toString().equals(editingButton.itemId)) {
+                                    editingButton.itemId = "minecraft:compass";
+                                    editingButton.invalidateCache();
+                                }
+                                InvButtonsConfig.save();
+                                syncEditorFields();
+                                return true;
+                            }
+                            if (mx >= editorLeft + 10 + chipW && mx <= editorLeft + 10 + chipW * 2 && !editingButton.folder) {
+                                editingButton.folder = true;
+                                if (editingButton.itemId == null || editingButton.itemId.isEmpty() || "minecraft:compass".equals(editingButton.itemId)) {
+                                    editingButton.itemId = InvButtonData.FOLDER_CLOSED_TEX.toString();
+                                    editingButton.invalidateCache();
+                                }
+                                editingButton.normalize();
+                                InvButtonsConfig.save();
+                                syncEditorFields();
+                                return true;
+                            }
+                        } else {
+                            if (mx >= editorLeft + 6 && mx <= editorLeft + 80) {
+                                selectChild(null);
+                                return true;
+                            }
+                            int idx = editingButton.children.indexOf(editingChild);
+                            if (mx >= editorLeft + 84 && mx <= editorLeft + 100 && idx > 0) {
+                                Collections.swap(editingButton.children, idx, idx - 1);
+                                InvButtonsConfig.save();
+                                return true;
+                            }
+                            if (mx >= editorLeft + 102 && mx <= editorLeft + 118 && idx >= 0 && idx < editingButton.children.size() - 1) {
+                                Collections.swap(editingButton.children, idx, idx + 1);
+                                InvButtonsConfig.save();
+                                return true;
+                            }
+                        }
+                    }
+
+                    int bgY = editorTop + 63;
                     for (int i = 0; i < InvButtonLayout.BACKGROUND_COUNT; i++) {
                         int bx = editorLeft + 6 + i * 21;
                         if (mx >= bx && mx <= bx + 18 && my >= bgY && my <= bgY + 18) {
-                            editingButton.backgroundIndex = i;
+                            activeTarget().backgroundIndex = i;
                             InvButtonsConfig.save();
                             return true;
                         }
                     }
                     int delX = editorLeft + EDITOR_W - 22;
                     if (mx >= delX && mx <= delX + 16 && my >= bgY && my <= bgY + 18) {
-                        deleteEditingButton();
+                        deleteActiveTarget();
                         return true;
                     }
-                    int ancY = editorTop + 69, ancW = (EDITOR_W - 16) / 2;
-                    if (my >= ancY && my <= ancY + 14) {
-                        if (mx >= editorLeft + 6 && mx <= editorLeft + 6 + ancW) {
-                            toggleAnchorRight();
-                            return true;
-                        }
-                        if (mx >= editorLeft + 10 + ancW && mx <= editorLeft + 10 + ancW * 2) {
-                            toggleAnchorBottom();
-                            return true;
+
+                    if (editingChild == null) {
+                        int ancY = editorTop + 83, ancW = (EDITOR_W - 16) / 2;
+                        if (my >= ancY && my <= ancY + 13) {
+                            if (mx >= editorLeft + 6 && mx <= editorLeft + 6 + ancW) {
+                                toggleAnchorRight();
+                                return true;
+                            }
+                            if (mx >= editorLeft + 10 + ancW && mx <= editorLeft + 10 + ancW * 2) {
+                                toggleAnchorBottom();
+                                return true;
+                            }
                         }
                     }
-                    int tabY = editorTop + 120;
+
+                    if (editingFolderMeta()) {
+                        int dirY = editorTop + 99;
+                        if (mx >= editorLeft + 6 && mx <= editorLeft + EDITOR_W - 6 && my >= dirY && my <= dirY + 13) {
+                            int idx = InvButtonData.EXPAND_DIRECTIONS.indexOf(editingButton.expandDirection);
+                            editingButton.expandDirection = InvButtonData.EXPAND_DIRECTIONS.get((idx + 1) % InvButtonData.EXPAND_DIRECTIONS.size());
+                            InvButtonsConfig.save();
+                            return true;
+                        }
+                        int childY = editorTop + 115;
+                        if (my >= childY && my <= childY + 18) {
+                            int cx = editorLeft + 6;
+                            int maxShown = Math.min(editingButton.children.size(), 6);
+                            for (int i = 0; i < maxShown; i++) {
+                                if (mx >= cx && mx < cx + 18) {
+                                    selectChild(editingButton.children.get(i));
+                                    return true;
+                                }
+                                cx += 20;
+                            }
+                            if (cx + 18 <= editorLeft + EDITOR_W - 4 && mx >= cx && mx < cx + 18) {
+                                var created = new InvButtonData(0, 0, "/", "minecraft:compass");
+                                editingButton.children.add(created);
+                                InvButtonsConfig.save();
+                                selectChild(created);
+                                return true;
+                            }
+                        }
+                    }
+
+                    int iconTop = iconSectionTop();
+                    int tabY = iconTop + 29;
                     FilterMode[] modes = FilterMode.values();
                     int tabW = (EDITOR_W - 12 - (modes.length - 1) * 2) / modes.length;
                     for (int i = 0; i < modes.length; i++) {
@@ -523,9 +700,25 @@ public final class InvButtonEditorScreen extends Screen {
                             return true;
                         }
                     }
-                    int listX = editorLeft + 6, listY = editorTop + 141, listW = EDITOR_W - 12, listH = 44;
+                    int listX = editorLeft + 6, listY = iconTop + 50, listW = EDITOR_W - 12, listH = 44;
                     if (mx >= listX && mx <= listX + listW && my >= listY && my <= listY + listH) {
                         handleListClick(mx - listX, my - listY);
+                        return true;
+                    }
+                }
+                return true;
+            }
+        }
+
+        // Click a child directly inside the live expanded folder preview on the canvas
+        if (editingButton != null && editingButton.folder && !editingButton.children.isEmpty()) {
+            var anchor = InvButtonLayout.resolvePosition(editingButton, guiLeft, guiTop, INV_W, INV_H, true);
+            var layout = InvButtonLayout.resolveFolderLayout(editingButton, anchor, guiLeft, guiTop, INV_W, INV_H, width, height);
+            if (layout != null && layout.contains(mx, my)) {
+                for (int i = 0; i < layout.childPositions().size() && i < editingButton.children.size(); i++) {
+                    if (InvButtonLayout.contains(layout.childPositions().get(i), mx, my)) {
+                        isEditorOpen = true;
+                        selectChild(editingButton.children.get(i));
                         return true;
                     }
                 }
@@ -543,7 +736,7 @@ public final class InvButtonEditorScreen extends Screen {
             }
         }
 
-        // Hit existing button
+        // Hit existing top-level button
         var buttons = InvButtonsConfig.get().buttons;
         for (int i = buttons.size() - 1; i >= 0; i--) {
             var b = buttons.get(i);
@@ -556,7 +749,7 @@ public final class InvButtonEditorScreen extends Screen {
                 return true;
             }
             if (btn == InputConstants.MOUSE_BUTTON_LEFT) {
-                pressedSameButton = (b == editingButton);
+                pressedSameButton = (b == editingButton && editingChild == null);
                 selectButton(b, isEditorOpen);
                 isDragging = true;
                 dragMoved = false;
@@ -588,6 +781,7 @@ public final class InvButtonEditorScreen extends Screen {
         setFocused(null);
         commandSuggestor.hide();
         isEditorOpen = false;
+        editingChild = null;
         syncWidgetVisibility();
         return super.mouseClicked(e, doubled);
     }
@@ -627,14 +821,15 @@ public final class InvButtonEditorScreen extends Screen {
     }
 
     private void handleListClick(double relX, double relY) {
-        if (editingButton == null) return;
+        var target = activeTarget();
+        if (target == null) return;
         int col = (int) ((relX - 3) / GRID_CELL);
         int row = (int) ((relY - 3 + iconScroll) / GRID_CELL);
         if (col < 0 || col >= GRID_COLS || row < 0) return;
         int idx = row * GRID_COLS + col;
         if (idx >= 0 && idx < searchedIcons.size()) {
-            editingButton.itemId = searchedIcons.get(idx).configId();
-            editingButton.invalidateCache();
+            target.itemId = searchedIcons.get(idx).configId();
+            target.invalidateCache();
             InvButtonsConfig.save();
         }
     }
@@ -653,7 +848,13 @@ public final class InvButtonEditorScreen extends Screen {
         InvButtonsConfig.save();
     }
 
-    private void deleteEditingButton() {
+    private void deleteActiveTarget() {
+        if (editingChild != null && editingButton != null) {
+            editingButton.children.remove(editingChild);
+            InvButtonsConfig.save();
+            selectChild(null);
+            return;
+        }
         if (editingButton == null) return;
         InvButtonsConfig.get().buttons.remove(editingButton);
         InvButtonsConfig.save();
@@ -662,7 +863,7 @@ public final class InvButtonEditorScreen extends Screen {
 
     private void handleExport() {
         try {
-            String encoded = InvButtonLayout.exportButtons(InvButtonsConfig.get().buttons);
+            String encoded = InvButtonLayout.exportShareCode(InvButtonsConfig.get().buttons);
             if (minecraft != null && minecraft.keyboardHandler != null) {
                 minecraft.keyboardHandler.setClipboard(encoded);
                 setStatus(UiText.of("invbuttons.editor.status.exported").getString());
@@ -727,8 +928,8 @@ public final class InvButtonEditorScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         if (isEditorOpen && editingButton != null) {
-            if (commandSuggestor.mouseScrolled(mx, my, vertical)) return true;
-            int listX = editorLeft + 6, listY = editorTop + 141, listW = EDITOR_W - 12, listH = 44;
+            if (!editingFolderMeta() && commandSuggestor.mouseScrolled(mx, my, vertical)) return true;
+            int listX = editorLeft + 6, listY = iconSectionTop() + 50, listW = EDITOR_W - 12, listH = 44;
             if (mx >= listX && mx <= listX + listW && my >= listY && my <= listY + listH) {
                 iconScroll -= (int) Math.round(vertical * 19);
                 return true;
@@ -758,15 +959,16 @@ public final class InvButtonEditorScreen extends Screen {
             || (iconTextField != null && iconTextField.isFocused())
             || (addSkullField != null && addSkullField.isFocused()));
 
-        if (isEditorOpen && commandTextField.isFocused() && commandSuggestor.keyPressed(event)) {
+        if (isEditorOpen && !editingFolderMeta() && commandTextField.isFocused() && commandSuggestor.keyPressed(event)) {
             return true;
         }
 
         if (isEditorOpen && addSkullField.isFocused() && (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER)) {
             String raw = addSkullField.getValue().trim();
-            if (!raw.isEmpty() && editingButton != null) {
-                editingButton.itemId = raw.startsWith("skull:") ? raw : "skull:" + raw;
-                editingButton.invalidateCache();
+            var target = activeTarget();
+            if (!raw.isEmpty() && target != null) {
+                target.itemId = raw.startsWith("skull:") ? raw : "skull:" + raw;
+                target.invalidateCache();
                 InvButtonsConfig.save();
                 addSkullField.setValue("");
             }
@@ -779,11 +981,15 @@ public final class InvButtonEditorScreen extends Screen {
         }
 
         if (!typing && editingButton != null && (key == InputConstants.KEY_BACKSPACE || key == InputConstants.KEY_DELETE)) {
-            deleteEditingButton();
+            deleteActiveTarget();
             return true;
         }
 
         if (key == InputConstants.KEY_ESCAPE) {
+            if (editingChild != null) {
+                selectChild(null);
+                return true;
+            }
             if (isEditorOpen) {
                 isEditorOpen = false;
                 syncWidgetVisibility();

@@ -43,10 +43,11 @@ public final class CustomEsp {
             &&!HEALTH_RATIO.matcher(normalizedName).find();
     }
     private static final class NameEntry {
-        String raw="",normalized="";long seen;
+        String raw="",normalized="",mobType;long seen;
         AABB box;Vec3 position;
         boolean living;int minCX,maxCX,minCZ,maxCZ;double distSq;
         String name(Entity e){String value=e.getName().getString();if(!value.equals(raw)){raw=value;normalized=EspCondition.normalizeName(value);nameBuilds++;}return normalized;}
+        String mobType(Entity e){if(mobType==null){var key=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());mobType=key==null?"":EspMobTypes.normalize(key.toString());}return mobType;}
     }
     private record Link(long revision,AABB box,Vec3 position,Entity mob){}
     private static java.util.Set<DiscoveryMessages.Key> observed=java.util.Set.of();
@@ -147,7 +148,8 @@ public final class CustomEsp {
             var entityNames=scratchNames.get(entity);
             if(entityNames==null)continue;
             double distSq=namesCache.get(entity).distSq;
-            var style=matcher.matchAndCount(new EspCondition.Subject(entityNames,Math.sqrt(distSq),onSkyblock,currentMode,currentPhase),counts,index->{
+            String mobType=namesCache.get(entity).mobType(entity);
+            var style=matcher.matchAndCount(new EspCondition.Subject(entityNames,Math.sqrt(distSq),onSkyblock,currentMode,currentPhase,mobType),counts,index->{
                 var source=matcher.source(index);var discovery=source.effectiveDiscovery(OrbHudClient.config.esp.discovery);if(!discovery.sendCoordinates&&!discovery.localCoordinates)return;
                 var key=new DiscoveryMessages.Key(source,entity.getUUID());discoveries.add(key);
                 String name=source.name.isBlank()?UiText.of("esp.unnamed").getString():source.name;

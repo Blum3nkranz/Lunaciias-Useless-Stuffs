@@ -12,7 +12,7 @@ public final class HudLayout {
     private static final class LayoutCache {
         HudLayout layout;
         int width,height,flags,textExtra;
-        double scale,pad,inventory,hotbar;
+        double scale,pad,inventory,hotbar,wolfRadarSide;
         final double[] x=new double[COMPONENTS.length],y=new double[COMPONENTS.length];
         boolean positions(OrbConfig c,boolean store){
             boolean same=true;
@@ -72,11 +72,18 @@ public final class HudLayout {
         // Hidden inventory rows do not reserve space above the hotbar while E is open.
         double invScale=Math.min(c.inventoryHud.inventoryScale,Math.min(width/(wantPetFrame?194d:182d),height/62d));
         double hotScale=Math.min(c.inventoryHud.hotbarScale,Math.min(width/206d,height/22d));
+        double wolfRadarSide=c.wolfSlayer.radarSide();
         int textExtra=0;
         int flags=(c.enabled?1:0)|(c.inventoryHud.replaceHotbar?2:0)|(c.inventoryHud.enabled?4:0)|(c.inventoryHud.equipment?8:0)
-            |(c.experienceBar?16:0)|(c.lifeOrb?32:0)|(c.manaOrb?64:0)|(c.inventorySearch.enabled?128:0)|(petFrame?256:0)|(hideInventory?512:0);
+            |(c.experienceBar?16:0)|(c.lifeOrb?32:0)|(c.manaOrb?64:0)|(c.inventorySearch.enabled?128:0)|(petFrame?256:0)|(hideInventory?512:0)
+            |(c.wolfSlayer.enabled&&c.wolfSlayer.radarEnabled?1024:0)
+// #if CHEAT
+            |(c.hollows.enabled&&c.hollows.summaryHud?2048:0)
+// #endif
+            ;
         if(CACHE.layout!=null&&CACHE.width==width&&CACHE.height==height&&CACHE.scale==s&&CACHE.pad==pad
-            &&CACHE.inventory==invScale&&CACHE.hotbar==hotScale&&CACHE.textExtra==textExtra&&CACHE.flags==flags&&CACHE.positions(c,false))return CACHE.layout;
+            &&CACHE.inventory==invScale&&CACHE.hotbar==hotScale&&CACHE.wolfRadarSide==wolfRadarSide
+            &&CACHE.textExtra==textExtra&&CACHE.flags==flags&&CACHE.positions(c,false))return CACHE.layout;
         var layout=new HudLayout(width,height,s,pad,12*hotScale,petFrame);
         var hotbar=new Rect((width-182*hotScale)/2,height-22*hotScale,182*hotScale,22*hotScale);
         layout.add(c,HudComponent.HOTBAR,hotbar,c.enabled&&c.inventoryHud.replaceHotbar);
@@ -108,8 +115,12 @@ public final class HudLayout {
         double notificationHeight=Math.max(90,2*(2*(11+textExtra)+14)+6);
         layout.add(c,HudComponent.NOTIFICATIONS,new Rect(width-232,height-32-notificationHeight,220,notificationHeight),true);
         layout.add(c,HudComponent.SEARCH,new Rect(width-204,4,200,22),c.inventorySearch.enabled);
+        layout.add(c,HudComponent.WOLF_RADAR,new Rect((width-wolfRadarSide)/2.0,(height-wolfRadarSide)/2.0,wolfRadarSide,wolfRadarSide),c.wolfSlayer.enabled&&c.wolfSlayer.radarEnabled);
+// #if CHEAT
+        layout.add(c,HudComponent.HOLLOWS_SUMMARY,new Rect(8,8,HollowsSummaryHud.DEFAULT_WIDTH,HollowsSummaryHud.DEFAULT_HEIGHT),c.hollows.enabled&&c.hollows.summaryHud);
+// #endif
         CACHE.layout=layout;CACHE.width=width;CACHE.height=height;CACHE.scale=s;CACHE.pad=pad;CACHE.inventory=invScale;
-        CACHE.hotbar=hotScale;CACHE.textExtra=textExtra;CACHE.flags=flags;CACHE.positions(c,true);builds++;
+        CACHE.hotbar=hotScale;CACHE.wolfRadarSide=wolfRadarSide;CACHE.textExtra=textExtra;CACHE.flags=flags;CACHE.positions(c,true);builds++;
         return layout;
     }
     private void add(OrbConfig c,HudComponent component,Rect fallback,boolean visible){

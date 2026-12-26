@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class NotificationConfig {
-    public static final List<String> MODULES=List.of("hud","esp","scoreboard","motionblur","leap","fishing","hollows","corpses","hoppity","screens","fonts","clickgui").stream().filter(BuildEdition::feature).toList();
+    public static final List<String> MODULES=List.of("hud","esp","scoreboard","motionblur","leap","fishing","hollows","corpses","hoppity","wolfslayer","screens","fonts","clickgui").stream().filter(BuildEdition::feature).toList();
     public int maxVisible=3;
     public Map<String,Integer> seconds=new LinkedHashMap<>();
     public NotificationConfig(){normalize();}

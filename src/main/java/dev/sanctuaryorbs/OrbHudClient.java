@@ -23,6 +23,7 @@ public final class OrbHudClient implements ClientModInitializer {
     public static final OrbState STATE = new OrbState();
     public static OrbConfig config;
     public static boolean preview;
+    public static void openPage(String page) { openPage = page; }
     private static String openPage;
     private static Object cachedSidebarLevel,cachedSidebarObjective;
     private static Component cachedSidebarDisplay;
@@ -34,13 +35,15 @@ public final class OrbHudClient implements ClientModInitializer {
         config = OrbConfig.load();
         UpdateChecker.startAsyncCheck();
         dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load();
+        dev.sanctuaryorbs.customize.ItemCustomize.init();
         ChatHistory.init();
+        dev.sanctuaryorbs.itemlist.HypixelItemModels.registerReloadListener();
         dev.sanctuaryorbs.itemlist.ItemListFeature.init(OrbHudClient::onSkyblock);
         ItemListHudBridge.init();
 // #if CHEAT
         ManualLeap.init();
 // #endif
-        EspRenderer.init();GreenhouseProjection.init();
+        EspRenderer.init();WolfSlayerRenderer.init();GreenhouseProjection.init();
         NvgUiRenderer.init();
         MotionBlur.init();
         CaxtonChromaCompat.init();
@@ -50,26 +53,29 @@ public final class OrbHudClient implements ClientModInitializer {
         var greenhouseKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.sanctuary_orbs.greenhouse",com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),category));
         EspShortcut.init(category);
         AdventureFeatures.init(category);ContainerFeatures.init(category);
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{EquipmentPetCache.flush();StorageOverlay.screenClosed();ChatHistory.shutdown();LocalWrites.await();});
+        dev.sanctuaryorbs.itemlist.ItemListFeature.initKeys(category);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{WolfSlayerCapture.stop("shutdown");EquipmentPetCache.flush();StorageOverlay.screenClosed();dev.sanctuaryorbs.itemlist.ItemListOverlay.shutdown();ChatHistory.shutdown();LocalWrites.await();});
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->
             ScreenEvents.afterExtract(screen).register((s,graphics,mx,my,delta)->{if(!(s instanceof HudEditorScreen))NotificationHud.render(graphics);}));
         // Observe the original message before other mods can remove its stats.
         var phase = id("observe_original_actionbar");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(phase, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(phase, (message, overlay) -> {
-            if(!overlay)ContainerFeatures.message(message.getString());
-            if(!overlay)EspLocation.onMessage(message.getString());
-            if(!overlay)HoppityEggs.onMessage(message.getString());
-            if(!overlay)MineshaftCorpses.onMessage(message.getString());
+            String raw = message.getString();
+            if(!overlay)ContainerFeatures.message(raw);
+            if(!overlay)EspLocation.onMessage(raw);
+            if(!overlay)HoppityEggs.onMessage(raw);
+            if(!overlay)MineshaftCorpses.onMessage(raw);
 // #if CHEAT
-            if(!overlay)AutoExperiments.onMessage(message.getString());
+            if(!overlay)AutoExperiments.onMessage(raw);
+            if(!overlay)AutoCloseChest.onMessage(raw);
 // #endif
-            if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(message.getString());
+            if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(raw);
 // #if CHEAT
-            if (!overlay) ManualLeap.chat(message.getString());
+            if (!overlay) ManualLeap.chat(raw);
 // #endif
             if (overlay && onSkyblock()) {
-                var update = ActionBarParser.parse(message.getString());
+                var update = ActionBarParser.parse(raw);
                 STATE.update(update, System.currentTimeMillis());
                 var player = Minecraft.getInstance().player;
                 if (update.health() != null && player != null)
@@ -96,7 +102,7 @@ public final class OrbHudClient implements ClientModInitializer {
             if (client.level == null || !onSkyblock()) STATE.clear();
             while(openKey.consumeClick())if(client.gui.screen()==null)openPage="settings";
             while(greenhouseKey.consumeClick())if(client.gui.screen()==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
-            if(openPage!=null){String page=openPage;openPage=null;client.gui.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "greenhouse"->new GreenhouseScreen(null);case "invbuttons"->new LusScreen("invbuttons",null,false,"");case "invbuttons_edit"->new dev.sanctuaryorbs.invbuttons.InvButtonEditorScreen(null);default->new OrbSettingsScreen();});}
+            if(openPage!=null){String page=openPage;openPage=null;client.gui.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "wolfslayer"->new LusScreen("wolfslayer",null,false,"");case "greenhouse"->new GreenhouseScreen(null);case "invbuttons"->new LusScreen("invbuttons",null,false,"");case "invbuttons_edit"->new dev.sanctuaryorbs.invbuttons.InvButtonEditorScreen(null);case "itemlist"->new LusScreen("itemlist",null,false,"");case "itemcustomize"->new dev.sanctuaryorbs.customize.ItemCustomizeScreen(null,false);case "itemcustomize_list"->new dev.sanctuaryorbs.customize.ItemCustomizeScreen(null,true);case "itemcustomize_settings"->new LusScreen("itemcustomize",null,false,"");default->new OrbSettingsScreen();});}
         });
         for (var element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR,
                 VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.FOOD_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR}) {
@@ -123,6 +129,10 @@ public final class OrbHudClient implements ClientModInitializer {
         HudElementRegistry.addLast(id("notifications"),(graphics,delta)->{
             if(Minecraft.getInstance().gui.screen()==null)NotificationHud.render(graphics);
         });
+        HudElementRegistry.addLast(id("wolf_radar"),(graphics,delta)->WolfSlayerRenderer.renderHud(graphics,false));
+// #if CHEAT
+        HudElementRegistry.addLast(id("hollows_summary"),(graphics,delta)->HollowsSummaryHud.render(graphics,false));
+// #endif
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
             com.mojang.brigadier.suggestion.SuggestionProvider<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> profileSuggest = (ctx, builder) -> {
                 for (String p : dev.sanctuaryorbs.invbuttons.InvButtonsConfig.getProfileNames()) builder.suggest(p);
@@ -139,11 +149,22 @@ public final class OrbHudClient implements ClientModInitializer {
                 }
                 return 1;
             };
-            var command=dispatcher.register(literal("lus")
+            var lusRoot = literal("lus")
             .executes(ctx -> { openPage = "settings"; return 1; })
             .then(literal("esp").executes(ctx->{openPage="esp";return 1;}))
+            .then(literal("wolf").executes(ctx->{openPage="wolfslayer";return 1;})
+                .then(literal("capture").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("toggle")));return 1;})
+                    .then(literal("start").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("start")));return 1;}))
+                    .then(literal("stop").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("stop")));return 1;}))
+                    .then(literal("status").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("status")));return 1;}))
+                    .then(literal("mark").executes(ctx->{ctx.getSource().sendFeedback(Component.literal("[LUS] "+WolfSlayerCapture.command("mark")));return 1;}))))
             .then(literal("greenhouse").executes(ctx->{openPage="greenhouse";return 1;}))
             .then(literal("gh").executes(ctx->{openPage="greenhouse";return 1;}))
+// #if CHEAT
+            .then(literal("hollows").then(literal("share").executes(ctx->{HollowsScanner.shareSummary(Minecraft.getInstance());return 1;})))
+// #endif
+            .then(literal("itemlist").executes(ctx->{openPage="itemlist";return 1;})
+                .then(literal("refresh").executes(ctx->{dev.sanctuaryorbs.itemlist.ItemListFeature.refresh();ctx.getSource().sendFeedback(Component.literal("[LUS] ").append(dev.sanctuaryorbs.itemlist.ItemListFeature.label("已开始刷新物品百科与行情数据","Refreshing Item List & market prices")));return 1;})))
             .then(literal("invbuttons").executes(ctx->{openPage="invbuttons";return 1;})
                 .then(literal("edit").executes(ctx->{openPage="invbuttons_edit";return 1;}))
                 .then(literal("profile").then(net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
@@ -162,13 +183,15 @@ public final class OrbHudClient implements ClientModInitializer {
 // #if CHEAT
 ManualLeap.cancel();
 // #endif
-AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); FontSizing.invalidate();return 1; }))
+AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load(); dev.sanctuaryorbs.itemlist.ItemListFeature.reloadConfig(); dev.sanctuaryorbs.invbuttons.InvButtonsConfig.load(); dev.sanctuaryorbs.customize.ItemCustomize.reload(); MotionBlur.reset(); OrbRenderer.reset(); CustomEsp.invalidate(); FontSizing.invalidate();return 1; }))
             .then(literal("status").executes(ctx -> {
                 var status=UiText.of("lus.status",config.enabled,preview,onSkyblock(),STATE.fresh(System.currentTimeMillis()),active());
                 ctx.getSource().sendFeedback(status);
                 LoggerFactory.getLogger("sanctuary_orbs").info(status.getString());
                 return 1;
-            })));
+            }));
+            dev.sanctuaryorbs.customize.ItemCustomizeCommands.register(dispatcher, lusRoot);
+            var command=dispatcher.register(lusRoot);
             dispatcher.register(literal("orbhud").executes(ctx->{openPage="settings";return 1;}).redirect(command));
             if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("inventorybuttons")) {
                 for (String alias : new String[]{"invbuttons", "inventorybuttons"}) {
@@ -189,7 +212,7 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
             }
         });
     }
-    private static void reset(boolean disconnected) { ContainerFeatures.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
+    private static void reset(boolean disconnected) { WolfSlayerCapture.stop(disconnected?"disconnect":"world_change"); ContainerFeatures.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
 // #if CHEAT
 ManualLeap.reset();
 // #endif

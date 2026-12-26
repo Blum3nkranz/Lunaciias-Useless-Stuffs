@@ -4,16 +4,11 @@ plugins {
 repositories { mavenCentral(); maven { url 'https://api.modrinth.com/maven' } }
 repositories { maven { url 'https://repo.hypixel.net/repository/Hypixel/' } }
 repositories {
-    maven { url 'https://maven.shedaniel.me/'; content { includeGroup 'me.shedaniel'; includeGroup 'me.shedaniel.cloth'; includeGroup 'dev.architectury' } }
     maven { url 'https://maven.azureaaron.net/releases'; content { includeGroup 'net.azureaaron' } }
 }
 loom { accessWidenerPath = file('src/main/resources/lus.accesswidener') }
 configurations { bundledLibrarySources }
 dependencies {
-    // REI is an optional installed mod, never bundled into LUS.
-    compileOnly('me.shedaniel:RoughlyEnoughItems-api-fabric:26.3.824') { transitive = false }
-    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
-    compileOnly('dev.architectury:architectury-fabric:22.1.7') { transitive = false }
     implementation('net.azureaaron:legacy-item-dfu:1.0.6+26.2') { transitive = false }
     include('net.azureaaron:legacy-item-dfu:1.0.6+26.2') { transitive = false }
     implementation('org.xerial:sqlite-jdbc:3.53.4.0') { transitive = false }

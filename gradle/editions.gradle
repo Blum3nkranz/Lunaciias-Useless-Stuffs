@@ -8,11 +8,12 @@ version = project.version.toString().replace('+', "-${edition}+")
 
 def cheatFiles = ['ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
                   'AutoCloseChest.java', 'CloseChestConfig.java', 'CloseChestPacketMixin.java',
-                  'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java',
+                  'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java', 'HollowsSummaryHud.java',
+                  'MineshaftRoute.java',
                   'HollowsPacketMixin.java', 'LeapScreenMixin.java', 'AutoFishing.java', 'FishingCycle.java', 'FishingSignals.java', 'FishingPacketMixin.java',
                   'AutoClicker.java', 'AutoClickerConfig.java', 'AutoClickSchedule.java', 'MinecraftClickAccess.java', 'AutoClickInputMixin.java', 'RareRewardScreen.java',
                   'AutoExperiments.java', 'ExperimentFullAuto.java', 'ExperimentPacketMixin.java', 'ExperimentConfig.java', 'SuperpairsHandler.java', 'SequenceExperiment.java', 'ExperimentRewards.java'] as Set
-def cheatTests = ['AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java', 'AutoCloseChestTest.java',
+def cheatTests = ['AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java', 'AutoCloseChestTest.java', 'CheatEnhancementsTest.java',
                   'NotificationRevisionTest.java', 'Regression092Test.java', 'Automation0911Test.java', 'ExperimentFullAutoTest.java', 'AutoClickerTest.java'] as Set
 def preprocess = { String text ->
     def enabled = [true]
@@ -59,7 +60,7 @@ tasks.named('processResources').configure {
         def metadata = new groovy.json.JsonSlurper().parse(metadataFile, 'UTF-8')
         metadata.name = "Lunaciia's Useless Stuffs (${edition.capitalize()})"
         metadata.custom = [lusEdition: edition]
-        metadata.description = lusCheat ? 'Full LUS edition: HUD, Storage Overlay, Inventory Search, ESP, AutoClicker, AutoFish, AutoExperiments, HOTSPOT, Quick Leap, Crystal Hollows and corpses.' : 'LUS Legit: HUD, Storage Overlay, Inventory Search, depth-tested Custom ESP, HOTSPOT and visible corpses. No AutoClicker, AutoFish, AutoExperiments, Quick Leap or Crystal Hollows scanner.'
+        metadata.description = lusCheat ? 'Full LUS edition: HUD, Storage Overlay, Item List, InvButtons, Wolf Slayer, Hoppity, ESP, AutoClicker, AutoFish, AutoExperiments, Quick Leap, AutoCloseChest, Crystal Hollows and corpses.' : 'LUS Legit: HUD, Storage Overlay, Item List, InvButtons, Wolf Slayer, Hoppity, depth-tested Custom ESP, HOTSPOT and visible corpses.'
         metadataFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
         if (!lusCheat) {
             def mixinsFile = new File(root, 'lus.mixins.json')

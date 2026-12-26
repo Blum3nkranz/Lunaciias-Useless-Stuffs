@@ -35,7 +35,7 @@ public final class AutoClicker {
     private static boolean allowed(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.isWindowActive()&&mc.gui.overlay()==null&&!AutoFishing.operating();}
     public static boolean suppresses(int button){
         var mc=Minecraft.getInstance();if(sending||OrbHudClient.config==null||mc.gui.screen()!=null)return false;
-        if(!allowed(mc)||AutoExperiments.recognized()||InventorySearch.focused()){reset();return false;}
+        if(!allowed(mc)||AutoExperiments.recognized()||InventorySearch.focused()||dev.sanctuaryorbs.itemlist.ItemListOverlay.focused()){reset();return false;}
         var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
         return requested(mc,c,button,button==0&&term(mc,c),heldItem(mc.player.getMainHandItem()));
     }
@@ -57,7 +57,7 @@ public final class AutoClicker {
         if(!OrbHudClient.config.leftClicker.enabled&&!OrbHudClient.config.rightClicker.enabled){reset();return;}
         if(mc.level!=bossLevel){bossLevel=mc.level;boss=false;reset();}
         if(!allowed(mc)){reset();return;}
-        if(AutoExperiments.recognized()||InventorySearch.focused()){reset();return;}
+        if(AutoExperiments.recognized()||InventorySearch.focused()||dev.sanctuaryorbs.itemlist.ItemListOverlay.focused()){reset();return;}
         var item=heldItem(mc.player.getMainHandItem());
         for(int button=0;button<2;button++){
             var c=button==0?OrbHudClient.config.leftClicker:OrbHudClient.config.rightClicker;
@@ -68,7 +68,7 @@ public final class AutoClicker {
                 if(!c.gui||!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)){reset(button);continue;}
                 x=mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth();y=mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight();
                 var slot=((ContainerAccess)screen).lus$hovered(x,y);
-                if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y)||slot==null||!slot.isActive()||!slot.mayPickup(mc.player)){reset(button);continue;}
+                if(StorageOverlay.equipmentAt(x,y)||InventorySearch.hit(x,y)||dev.sanctuaryorbs.itemlist.ItemListOverlay.hit(screen,x,y)||slot==null||!slot.isActive()||!slot.mayPickup(mc.player)){reset(button);continue;}
             }
             int min=Math.clamp(c.minCps,1,20),max=Math.clamp(c.maxCps,min,20);
             int cps=term?Math.clamp(c.termCps,5,10):ThreadLocalRandom.current().nextInt(min,max+1);

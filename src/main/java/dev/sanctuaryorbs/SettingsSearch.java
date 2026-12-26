@@ -9,11 +9,11 @@ public final class SettingsSearch {
     public record Entry(String section,String key,EspConfig.Rule rule,String extra) {}
     public static List<Entry> entries(OrbConfig config) {
         var entries=new ArrayList<Entry>();
-        entries.add(new Entry("chathistory","chathistory.title",null,"聊天 历史 记录 日期 内容 复制 收藏 导出 日志 Chat History log bookmark export"));
-        for(String key:List.of("itemlist.title","itemlist.enabled","itemlist.collapse"))entries.add(new Entry("itemlist",key,null,"物品 百科 导入 折叠 条目 配方 合成 用途 collapse entries Item list import REI recipe usage Crafting Forge NPC Kat"));
-        for(String key:List.of("title","enabled","binding","hud_interaction","columns","scale"))entries.add(new Entry("storage","storage."+key,null,"仓库 背包 列数 缩放 Storage Overlay Ender Chest Backpack"));
+        entries.add(new Entry("chathistory","chathistory.title",null,"聊天 历史 记录 日期 内容 复制 收藏 导出 日志 自动星标 稀有掉落 价格阈值 阈值 Chat History log bookmark export rare drop auto favorite min value threshold"));
+        for(String key:List.of("itemlist.title","itemlist.enabled","itemlist.status","itemlist.refresh","itemlist.tab_open","itemlist.keep_open","itemlist.open_when_searching","itemlist.auto_turnoff_search","itemlist.round_slots","itemlist.grid_columns","itemlist.grid_rows","itemlist.pane_width","itemlist.pane_padding","itemlist.item_spacing","itemlist.bg_opacity","itemlist.slot_opacity","itemlist.bg_color","itemlist.slot_color","itemlist.fav_color","itemlist.collapse","itemlist.official_textures","itemlist.show_vanilla","itemlist.always_monsters","itemlist.right_click_wiki","itemlist.fetch_prices","itemlist.tooltip_prices","itemlist.compact_prices","itemlist.tooltip_hints","itemlist.supercraft_calc","itemlist.key.recipe","itemlist.key.usage","itemlist.key.favourite","itemlist.key.prev_recipe","itemlist.key.next_recipe","itemlist.key.toggle","itemlist.key.close","itemlist.key.ah_bz","itemlist.key.give"))entries.add(new Entry("itemlist",key,null,"物品 百科 面板 行数 列数 每行 每列 间距 间隔 透明度 背景 槽位 收藏 折叠 变体 配方 合成 用途 价格 行情 精简 集市 拍卖 排序 筛选 官方 材质包 贴图 Wiki 右键 侧栏 精华 掉落 交易 NEU Item list panel rows columns spacing gap padding opacity alpha background slot favourite collapse recipe usage Crafting Forge NPC Kat Trade Mob Loot Essence Bazaar Lowest BIN price compact sort filter official textures PackDisabler wiki info pane supercraft 超级合成 全部制作 缺料"));
+        for(String key:List.of("title","enabled","binding","hud_interaction","columns","scale","show_value","highlight_valuable","value_threshold"))entries.add(new Entry("storage","storage."+key,null,"仓库 背包 列数 缩放 估值 价值 高亮 阈值 Storage Overlay Ender Chest Backpack value summary highlight threshold"));
         for(String key:List.of("title","enabled","binding","lore","ignore_case","color","position"))entries.add(new Entry("search","search."+key,null,"物品 搜索 计算 移动 inventory search calculator && ||"));
-        for(String key:List.of("title","enabled","binding","tooltips","hide_creative","grid_snap","open_editor","open_folder","profiles"))entries.add(new Entry("invbuttons","invbuttons."+key,null,"背包按钮 快捷按钮 按钮 编辑器 配置 方案 导出 导入 Inventory Buttons shortcut editor profile"));
+        for(String key:List.of("title","enabled","binding","tooltips","hide_creative","grid_snap","hover_expand","close_on_click","export_code","import_code","open_editor","open_folder","profiles"))entries.add(new Entry("invbuttons","invbuttons."+key,null,"背包按钮 快捷按钮 按钮 文件夹 悬停 展开 分享码 编辑器 配置 方案 导出 导入 Inventory Buttons folder hover expand share code shortcut editor profile"));
 // #if CHEAT
         for(String id:List.of("leftclicker","rightclicker")){
             for(String key:List.of("title","enabled","binding"))entries.add(new Entry(id,id+"."+key,null,"连点器 自动点击 持续 按住 AutoClicker"));
@@ -25,11 +25,12 @@ public final class SettingsSearch {
 // #endif
         for(String key:List.of("title","enabled","hide_date","hide_server_id","replace_ip","server_ip","replace_title","custom_title"))entries.add(new Entry("scoreboard","scoreboard."+key,null,"计分板 标题 第一行 日期 服务器 IP scoreboard title SKYBLOCK date server id"));
         for(String key:List.of("title","enabled","strength"))entries.add(new Entry("motionblur","motionblur."+key,null,"动态模糊 运动模糊 motion blur strength"));
+        for(String key:List.of("title","enabled","open","manage"))entries.add(new Entry("itemcustomize","itemcustomize."+key,null,"物品外观 自定义 改名 染色 皮革 光效 附魔 模型 头颅 彩虹 渐变 分享码 lusrename luscustomize item customize rename dye leather glint model skull rainbow gradient share code"));
         entries.add(new Entry("clickgui","notifications.duration.clickgui",null,"通知 时长 全局 notification duration seconds global"));
         entries.add(new Entry("clickgui","notifications.limit",null,"通知 数量 上限 notification maximum limit"));
         for(String key:List.of("title","enabled","binding","status","hotspots","hotspot_color"))entries.add(new Entry("fishing","fishing."+key,null,"钓鱼 热点 Fishing HOTSPOT"));
 // #if CHEAT
-        for(String key:List.of("title","enabled","binding","tracers","distance","coordinates","repeat_lobby","rescan","send_coords","coords_channel","local_coords"))entries.add(new Entry("hollows","hollows."+key,null,"水晶洞窟 Crystal Hollows"));
+        for(String key:List.of("title","enabled","binding","tracers","distance","coordinates","repeat_lobby","summary_hud","summary_edit","share","rescan","send_coords","coords_channel","local_coords"))entries.add(new Entry("hollows","hollows."+key,null,"水晶洞窟 汇总 分享 Crystal Hollows summary share hud"));
         for(var type:HollowsPatterns.Type.values()){
             for(String suffix:List.of("",".enabled",".color",".status",".discovery_override"))entries.add(new Entry("hollows",type.key()+suffix,null,"水晶洞窟 Crystal Hollows "+type.name()+(suffix.equals(".discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
             if(config.hollows.targets.get(type.name()).discoveryOverride)for(String suffix:List.of(".send_coords",".coords_channel",".local_coords"))entries.add(new Entry("hollows",type.key()+suffix,null,"水晶洞窟 Crystal Hollows "+type.name()));
@@ -37,10 +38,15 @@ public final class SettingsSearch {
 
 // #endif
         for(String key:List.of("title","enabled","binding","status","tracers","distance","send_coords","coords_channel","local_coords"))entries.add(new Entry("corpses","corpses."+key,null,"矿井 尸体 Mineshaft Frozen Corpse"));
+// #if CHEAT
+        for(String key:List.of("route_line","route_color"))entries.add(new Entry("corpses","corpses."+key,null,"矿井 尸体 最短 巡航 路线 连线 Mineshaft route path"));
+// #endif
         for(String key:List.of("title","enabled","binding","status","color","distance","alerts","clear","scan"))entries.add(new Entry("hoppity","hoppity."+key,null,"Hoppity Egg 彩蛋 巧克力蛋 复活节 头颅 skull esp"));
 // #if CHEAT
         for(String key:List.of("tracers","presets"))entries.add(new Entry("hoppity","hoppity."+key,null,"Hoppity Egg 彩蛋 巧克力蛋 射线 预设 坐标 tracer waypoint"));
 // #endif
+        for(String key:List.of("title","enabled","binding","status","hide_summons","instant_tp_lock","glide_prediction","reveal_invisible_boss","hitbox_enabled","ground_ring_enabled","ring_radius","box_line_width","boss_color","possessed_color","tracer_enabled","tracer_offscreen_only","tracer_min_angle","tracer_line_width","offscreen_enabled","offscreen_margin","offscreen_arrow_size","marker_enabled","marker_own_only","marker_scale","marker_height","marker_bob","marker_color","radar_enabled","radar_edit","radar_reset_pos","radar_radius","radar_scale","radar_arc_width","radar_triangle_size","radar_head_size","radar_near_distance","radar_mid_distance","radar_far_distance","radar_near_color","radar_mid_color","radar_far_color"))
+            entries.add(new Entry("wolfslayer","wolfslayer."+key,null,"狼 猎手 狼猎手 狼slayer Sven Packmaster Soul T5 召唤物 附身 瞬移 传送 零延迟 轨迹 显形 隐身 落点 预测 滑行 碰撞箱 高亮盒 光环 射线 tracer 离屏 指示器 距离 高低差 标记 箭头 雷达 wolf slayer radar summon boss box ring offscreen arrow teleport reveal glide predict"));
         for(var type:CorpseIdentity.values()){
             for(String suffix:List.of("",".enabled",".color",".discovery_override"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()+(suffix.equals(".discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
             if(config.corpses.types.get(type.name()).discoveryOverride)for(String suffix:List.of(".send_coords",".coords_channel",".local_coords"))entries.add(new Entry("corpses",type.key()+suffix,null,"矿井 尸体 Mineshaft Frozen Corpse "+type.name()));
@@ -53,24 +59,26 @@ public final class SettingsSearch {
         for(String key:List.of("hud.defense","hud.reduction","hud.text.defense","hud.text.reduction","hud.text.life","hud.text.life_max",
             "hud.text.shield","hud.text.mana","hud.text.mana_max","hud.text.overflow","hud.text.vitality","hud.text.vitality_max","hud.text.level"))
             entries.add(new Entry("hud",key,null,key.startsWith("hud.text.")?"字体大小 字号 font size text size":""));
-        for(String key:List.of("esp.title","esp.enabled","esp.binding","esp.through_walls","esp.add_rule","esp.send_coords","esp.coords_channel","esp.local_coords"))entries.add(new Entry("esp",key,null,key.equals("esp.binding")?"快捷键 按键 keybind hotkey shortcut":""));
+        for(String key:List.of("esp.title","esp.enabled","esp.binding","esp.through_walls","esp.add_rule","esp.export_all","esp.import_rules","esp.presets","esp.send_coords","esp.coords_channel","esp.local_coords"))entries.add(new Entry("esp",key,null,key.equals("esp.binding")?"快捷键 按键 keybind hotkey shortcut":"模板 预设 分享码 导入 导出 mobtype preset share"));
 // #if CHEAT
         for(String key:List.of("leap.title","leap.enabled","leap.menu_only","leap.binding","leap.mode","leap.blood","leap.melody","leap.preset"))entries.add(new Entry("leap",key,null,"Spirit Leap InfiniLeap 手动 传送 快捷键 更合法"));
         for(var context:LeapConfig.Context.values())entries.add(new Entry("leap",context.key(),null,config.leap.targets.get(context).name+" "+context.name()));
-        for(String key:List.of("title","enabled","dungeon_only","skip_boss"))entries.add(new Entry("closechest","closechest."+key,null,"自动关箱 自动关闭箱子 地牢 秘密 箱子 Secret Auto Close Chest"));
+        for(String key:List.of("title","enabled","dungeon_only","skip_boss","rare_alert","rare_threshold"))entries.add(new Entry("closechest","closechest."+key,null,"自动关箱 自动关闭箱子 地牢 秘密 箱子 稀有 提示 音效 Title Secret Auto Close Chest rare alert"));
 
 // #endif
         for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));
         entries.add(new Entry("clickgui","lus.language",null,"language 中文 English 通用设置 General settings"));
         entries.add(new Entry("clickgui","updates.check",null,"更新 检查 更新推送 新版本 GitHub Release update check version"));
         entries.add(new Entry("clickgui","updates.check_now",null,"立即检查更新 手动更新 check update now github release"));
+        entries.add(new Entry("clickgui","share.config.export",null,"分享码 导出 配置快照 share code export config snapshot"));
+        entries.add(new Entry("clickgui","share.config.import",null,"分享码 导入 配置快照 share code import config snapshot"));
         for(String key:List.of("clickgui.title","clickgui.binding","clickgui.style","clickgui.accent","clickgui.background","clickgui.panel","clickgui.text","clickgui.opacity","clickgui.rounding","clickgui.reset"))
             entries.add(new Entry("clickgui",key,null,"ClickGUI 下拉 侧栏 dropdown sidebar 颜色 color 样式 style"+(key.equals("clickgui.binding")?" 快捷键 按键 hotkey keybind":"")));
         for(var rule:config.esp.rules) {
             for(String key:List.of("esp.rule_name","esp.rule_enabled","esp.color","esp.width","esp.tracer","esp.edit_conditions","esp.simple","esp.discovery_override"))
                 entries.add(new Entry("esp",key,rule,rule.name+(key.equals("esp.discovery_override")?" 自动发送坐标 聊天框 发送频道 local coordinates channel":"")));
             if(rule.discoveryOverride)for(String key:List.of("esp.send_coords","esp.coords_channel","esp.local_coords"))entries.add(new Entry("esp",key,rule,rule.name));
-            if(rule.simpleMode){entries.add(new Entry("esp","esp.name_contains",rule,rule.name+" "+rule.nameContains));entries.add(new Entry("esp","esp.max_distance",rule,rule.name+" 距离 范围 distance range"));}
+            if(rule.simpleMode){entries.add(new Entry("esp","esp.name_contains",rule,rule.name+" "+rule.nameContains));entries.add(new Entry("esp","esp.skyblock_mob_type",rule,rule.name+" "+rule.skyblockMobType+" mobtype skyblock 生物类型 undead skeletal arthropod ender"));entries.add(new Entry("esp","esp.max_distance",rule,rule.name+" 距离 范围 distance range"));}
             else conditions(entries,rule,rule.condition,0);
         }
         entries.add(new Entry("greenhouse","greenhouse.title",null,"温室 模拟 突变 投影 预设 greenhouse simulator mutation projection preset"));
@@ -91,7 +99,7 @@ public final class SettingsSearch {
         String[] terms=normalized.split("\\s+");var result=new ArrayList<Entry>();
         for(var entry:entries(config)) {
             String owner=entry.section.equals("hud")?"lus.feature":entry.section.equals("esp")?"esp.title":entry.section.equals("leap")?"leap.title":entry.section.equals("screens")?"screens.title":entry.section.equals("clickgui")?"clickgui.title":entry.section+".title";
-            String haystack=(entry.extra+" "+(entry.section.equals("hud")?"资源球 血条 Resource Orb HUD Better Health Bar ":"")+hudAliases(entry.key)+" "+entry.key+" "+UiStrings.text(UiLanguage.EN_US,"en_us",entry.key)+" "+
+            String haystack=(entry.extra+" "+(entry.section.equals("hud")?"更好的快捷栏 Better Hotbar 快捷栏 资源球 血条 Resource Orb HUD Better Health Bar ":"")+hudAliases(entry.key)+" "+entry.key+" "+UiStrings.text(UiLanguage.EN_US,"en_us",entry.key)+" "+
                 UiStrings.text(UiLanguage.ZH_CN,"zh_cn",entry.key)+" "+UiStrings.text(UiLanguage.EN_US,"en_us",owner)+" "+
                 UiStrings.text(UiLanguage.ZH_CN,"zh_cn",owner)).toLowerCase(Locale.ROOT);
             boolean all=true;for(String term:terms)if(!haystack.contains(term)){all=false;break;}

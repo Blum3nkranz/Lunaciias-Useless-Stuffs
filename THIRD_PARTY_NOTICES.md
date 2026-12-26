@@ -211,22 +211,32 @@ BSD-2-Clause notices) with SQLite. It is bundled independently of all game data.
 Upstream: https://github.com/xerial/sqlite-jdbc/releases/tag/3.53.4.0.
 The archive, log importer and chat page are original LUS code.
 
-Item list adapts the REI integration, legacy NBT reader and necessary item
-conversion/identity helpers from Skyblocker, hysky and contributors,
-LGPL-3.0-or-later, commit 64fd061b9eee19cdd2392d3baf96ef780acc6435.
-LUS replaces its repository parser/downloader and surrounding feature framework
-with its own Gson reader, background archive cache and optional REI provider.
-No upstream ItemPrice service, JGit, neurepoparser or complete Skyblocker mod is
-bundled. The adapted source remains available in the LUS source distribution.
+Item list replaces the earlier optional REI adapter with a standalone native
+MC 26.3 implementation inspired by and adapted from NotEnoughUpdates
+(Copyright (C) 2022-2024 NotEnoughUpdates contributors, LGPL-3.0-or-later,
+https://github.com/NotEnoughUpdates/NotEnoughUpdates): `NEUOverlay.java`,
+`NEUManager.java`, `GuiItemRecipe.java`, `RecipeType.java`, `RecipeHistory.java`,
+`APIManager.java`, `ItemPriceInformation.java`, `AhBzKeybind.java`, and
+`options/separatesections/Itemlist.java`. Complete LGPL notice:
+`licenses/NotEnoughUpdates-LGPL-3.0.txt`; GPL terms: `LICENSE`.
+LUS adapts the search syntax/inverted prefix indexing, category filters, rarity/value
+sorting, favourite pinning, parent/child subgroup popup, 7 recipe types (Crafting,
+Forge, NPC Shop, Kat, Trade, Mob Loot, Essence Upgrades), recipe history, in-game
+info pane, and optional keyless Moulberry Lowest BIN / Hypixel Bazaar price lookups
+to native MC 26.3 rendering, PackDisabler official textures, and unified
+InventorySearch/StorageOverlay behavior. No REI, Architectury, MoulConfig, or
+NotEnoughUpdates JAR is required or bundled.
+
+Legacy NBT reading and item conversion/identity helpers retain adaptations from
+Skyblocker, hysky and contributors, LGPL-3.0-or-later, commit
+64fd061b9eee19cdd2392d3baf96ef780acc6435. The adapted source remains available
+in the LUS source distribution.
 
 NEU-REPO JSON is MIT licensed, NotEnoughUpdates contributors; its MIT license is
 included in licenses/NotEnoughUpdates-REPO-MIT.txt. This independently downloaded
 runtime data is unrelated to the project's development-only Wiki corpus.
-Legacy Item DFU 1.0.4+26.1.2, AzureAaron and contributors, Apache-2.0, performs the
+Legacy Item DFU 1.0.6+26.2, AzureAaron and contributors, Apache-2.0, performs the
 legacy ItemStack conversion; its notices are included alongside the library.
-REI (shedaniel and contributors, MIT) and Architectury are optional installed
-mods, not bundled copies. The optional Skyblocker bridge does not alter its
-configuration.
 
 ## Storage, search and Terminator conditions (0.9.11)
 
@@ -309,3 +319,30 @@ lifecycle, adding SDL3/GLFW `InputConstants` portability across MC 26.2/26.3,
 bilingual UI, ClickGUI integration, `StorageOverlay` cooperation, cached skull
 stacks, lazy Hypixel skull catalog loading, and retaining compatibility with
 `config/inventorybuttons/invbuttons.json`.
+
+## Wolf Slayer Helper
+
+SkyPocket (`FriedLoop/Skypocket-for-hypixel-skyblock`), Copyright (C) 2026 bitveil,
+GNU Lesser General Public License v3.0 or later.
+Fixed source commit: `e58cae9993181a285aebe2c91b1e122d0eab499f`.
+Complete LGPL notice: `licenses/SkyPocket-LGPL-3.0.txt`; GPL terms: `LICENSE`.
+This adaptation is distributed in the combined GPL-3.0-only work as permitted by
+LGPL section 2(b)/3. Adapted into `WolfSlayerConfig`, `WolfSlayerLogic`,
+`WolfSlayerHelper`, `WolfSlayerRenderer`, `WolfEntityStateDuck`, and five mixins
+(`WolfEntityStateMixin`, `WolfVariantAccessor`, `TextDisplayAccessor`,
+`WolfSummonRenderMixin`, `WolfSummonNameTagMixin`). LUS changes: integrated with
+`OrbConfig`, `HudLayout`/`HudEditorScreen`, `AdventureFeatures`, and bilingual
+ClickGUI/search; replaced external icon/atlas PNGs with procedural `NativeImage`
+textures; fixed fallback summon resolution to require a strictly unique coat match
+instead of guessing the nearest candidate; added an optional `markerOwnOnly` toggle
+for T5 world markers. Available in both Cheat and Legit editions (render-only QoL).
+
+## Item List official textures matching
+
+Noamm9/PackDisabler, CC0-1.0 (`https://github.com/Noamm9/PackDisabler`).
+`src/main/resources/assets/sanctuary_orbs/itemlist/hypixel-item-models.json`
+extracts only the `hypixelModel` ID-to-model entries from PackDisabler's
+`skyblock-items.json` (no player-head base64 textures or Wiki data), and
+`HypixelItemModels` follows PackDisabler's `:` -> `-` normalization and
+`skin` -> `id` lookup order while keeping full compatibility with PackDisabler's
+runtime whitelist and replacements. No PackDisabler binary is bundled.

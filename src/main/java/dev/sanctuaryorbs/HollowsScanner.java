@@ -133,6 +133,30 @@ public final class HollowsScanner {
         return type==Type.FAIRY_GROTTO&&c.enabled&&active&&c.targets.get(type.name()).enabled&&scan.results().containsKey(type)?text+" · "+grottoLabel():text;
     }
     private static String grottoLabel(){return UiText.of("hollows.grotto_count",grotto.count(),UiText.of("hollows.count."+grotto.status().name().toLowerCase(Locale.ROOT)).getString()).getString();}
+    public static Map<Type,Pos> discovered(){return scan.results().isEmpty()?Map.of():Map.copyOf(scan.results());}
+    public static String grottoSummary(){return scan.results().containsKey(Type.FAIRY_GROTTO)?grottoLabel():"";}
+    public static void shareSummary(Minecraft mc){
+        if(mc==null||mc.player==null)return;
+        String summary=HollowsSummaryHud.formatShareSummary(scan.results(),grottoSummary());
+        if(summary.isEmpty()){
+            mc.player.sendSystemMessage(UiText.of("hollows.share_empty"));
+            return;
+        }
+        String text="Crystal Hollows: "+summary;
+        var discovery=OrbHudClient.config.hollows.discovery;
+        if(discovery.sendCoordinates&&mc.getConnection()!=null){
+            String cmd=switch(discovery.channel){
+                case PARTY -> "pc ";
+                case GUILD -> "gc ";
+                case COOP -> "cc ";
+                default -> "";
+            };
+            if(cmd.isEmpty())mc.getConnection().sendChat(text);
+            else mc.getConnection().sendCommand(cmd+text);
+        } else {
+            mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("[LUS] "+text));
+        }
+    }
     public static List<LocalWaypoint> waypoints(){
         var c=OrbHudClient.config.hollows;if(!c.enabled||!active)return List.of();
         var result=new ArrayList<LocalWaypoint>();scan.results().forEach((type,p)->{

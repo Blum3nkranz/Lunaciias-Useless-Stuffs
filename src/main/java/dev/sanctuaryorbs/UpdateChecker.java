@@ -221,7 +221,7 @@ public final class UpdateChecker {
         return FabricLoader.getInstance()
             .getModContainer("sanctuary_orbs")
             .map(c -> c.getMetadata().getVersion().getFriendlyString())
-            .orElse("0.9.12");
+            .orElse("0.9.13");
     }
 
     private static UpdateInfo fetchLatest(String currentVersion) throws Exception {

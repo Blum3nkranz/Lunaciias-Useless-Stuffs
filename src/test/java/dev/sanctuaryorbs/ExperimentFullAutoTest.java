@@ -456,4 +456,36 @@ class ExperimentFullAutoTest {
         assertTrue(joined.contains("251,000"), joined); // 54k + 49k + 148k
         assertTrue(joined.contains("Sharpness VI"), joined);
     }
+
+    @Test void enchantmentTitleFormattingProducesProperCasingAndRomanNumerals() {
+        assertEquals("Drain IV", ExperimentRewards.formatEnchantment("drain iv"));
+        assertEquals("Drain IV", ExperimentRewards.formatEnchantment("drain 4"));
+        assertEquals("Respite III", ExperimentRewards.formatEnchantment("respite iii"));
+        assertEquals("Woodsplitter VI", ExperimentRewards.formatEnchantment("woodsplitter vi"));
+        assertEquals("Projectile Protection VI", ExperimentRewards.formatEnchantment("projectile_protection 6"));
+        assertEquals("Triple-Strike IV", ExperimentRewards.formatEnchantment("triple-strike iv"));
+        assertEquals("Bane of Arthropods VI", ExperimentRewards.formatEnchantment("bane_of_arthropods 6"));
+        assertEquals("Ultimate Wise V", ExperimentRewards.formatEnchantment("ultimate_wise 5"));
+    }
+
+    @Test void summaryCountsMatchedEnchantedBooksAsSingleCopiesNotLevels() {
+        var fa = new ExperimentFullAuto();
+        fa.resetForTest(0);
+        var drain4 = new SuperpairsHandler.Reward("book:[drain iv]:1", "Drain IV", SuperpairsHandler.Tier.RARE, SuperpairsHandler.RewardKind.ITEM, 1);
+        var respite3 = new SuperpairsHandler.Reward("book:[respite iii]:1", "Respite III", SuperpairsHandler.Tier.RARE, SuperpairsHandler.RewardKind.ITEM, 1);
+        fa.observeMatchedRewards(List.of(
+            new SuperpairsHandler.Card(10, SuperpairsHandler.State.MATCHED, drain4),
+            new SuperpairsHandler.Card(11, SuperpairsHandler.State.MATCHED, drain4),
+            new SuperpairsHandler.Card(12, SuperpairsHandler.State.MATCHED, respite3),
+            new SuperpairsHandler.Card(13, SuperpairsHandler.State.MATCHED, respite3)
+        ));
+        var lines = fa.summaryLines("experiments.full_auto.cannot_renew", 5_000,
+            (key, args) -> UiStrings.text(UiLanguage.ZH_CN, "zh_cn", key, args));
+        String itemsLine = lines.stream().filter(l -> l.contains("Drain IV")).findFirst().orElse("");
+        assertTrue(itemsLine.contains("Drain IV"), itemsLine);
+        assertTrue(itemsLine.contains("Respite III"), itemsLine);
+        assertFalse(itemsLine.contains("Drain IV ×4"), itemsLine);
+        assertFalse(itemsLine.contains("Respite III ×3"), itemsLine);
+        assertFalse(itemsLine.contains("drain iv"), itemsLine);
+    }
 }

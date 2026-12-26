@@ -12,11 +12,11 @@ public final class ContainerFeatures {
     private static Object screen,level;
     private static boolean changed;
     public static boolean key(net.minecraft.client.input.KeyEvent event,int action){
-        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused())return false;
+        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||dev.sanctuaryorbs.itemlist.ItemListOverlay.focused())return false;
         for(var e:keys.entrySet())if(e.getValue().matches(event)){if(action==InputConstants.PRESS)shortcut(e.getKey());return action!=InputConstants.RELEASE;}return false;
     }
     public static boolean mouse(net.minecraft.client.input.MouseButtonEvent event,int action){
-        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||action!=InputConstants.PRESS)return false;
+        var mc=Minecraft.getInstance();if(!(mc.gui.screen() instanceof AbstractContainerScreen<?>)||InventorySearch.focused()||dev.sanctuaryorbs.itemlist.ItemListOverlay.focused()||action!=InputConstants.PRESS)return false;
         for(var e:keys.entrySet())if(e.getValue().matchesMouse(event)){shortcut(e.getKey());return true;}return false;
     }
     private static void shortcut(String id){
@@ -55,13 +55,13 @@ public final class ContainerFeatures {
             AutoFishing.reset();AutoClicker.reset();AutoExperiments.fullReset();
 // #endif
         }
-        if(screen!=mc.gui.screen()){StorageOverlay.screenClosed();ItemTooltipBridge.resetContext();screen=mc.gui.screen();changed=true;InventorySearch.reset();
+        if(screen!=mc.gui.screen()){StorageOverlay.screenClosed();ItemTooltipBridge.resetContext();screen=mc.gui.screen();changed=true;InventorySearch.reset();dev.sanctuaryorbs.itemlist.ItemListOverlay.onScreenChanged(mc.gui.screen());dev.sanctuaryorbs.invbuttons.InvButtonsOverlay.onScreenChanged();
 // #if CHEAT
             AutoClicker.reset();AutoExperiments.screenChanged();if(mc.gui.screen()!=null)AutoFishing.pause();
 // #endif
         }
         for(var e:keys.entrySet())while(e.getValue().consumeClick()){
-            if(!(mc.gui.screen() instanceof LusScreen)&&!InventorySearch.focused())toggle(e.getKey());
+            if(!(mc.gui.screen() instanceof LusScreen)&&!InventorySearch.focused()&&!dev.sanctuaryorbs.itemlist.ItemListOverlay.focused())toggle(e.getKey());
         }
         StorageOverlay.tick();if(changed){changed=false;StorageOverlay.updated();}
 // #if CHEAT
@@ -73,7 +73,7 @@ public final class ContainerFeatures {
         AutoExperiments.manual();
 // #endif
     }
-    public static void reset(){StorageOverlay.reset();InventorySearch.reset();ItemTooltipBridge.resetContext();screen=level=null;changed=false;
+    public static void reset(){StorageOverlay.reset();InventorySearch.reset();dev.sanctuaryorbs.itemlist.ItemListOverlay.resetTransientState();dev.sanctuaryorbs.invbuttons.InvButtonsOverlay.onScreenChanged();ItemTooltipBridge.resetContext();screen=level=null;changed=false;
 // #if CHEAT
         AutoFishing.reset();AutoClicker.reset();AutoExperiments.fullReset();
 // #endif

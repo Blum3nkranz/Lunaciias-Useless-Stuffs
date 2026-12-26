@@ -12,19 +12,29 @@ public final class EspMatcher {
     public EspMatcher(EspConfig config) {
         rules=config.rules.stream().filter(r->r.enabled)
             .map(r->{
-                var condition=r.condition;
-                if(r.simpleMode){condition=new EspCondition();condition.text=r.nameContains;}
-                if(condition==null||!condition.valid())return null;
-                Predicate<EspCondition.Subject> predicate=condition.compile();
+                Predicate<EspCondition.Subject> predicate;
+                double max;
                 if(r.simpleMode){
-                    var names=predicate;
+                    String nameTerm=EspCondition.normalizeName(r.nameContains);
+                    String sbMobType=EspSkyblockMobTypes.normalize(r.skyblockMobType);
+                    String mobType=EspMobTypes.normalize(r.mobType);
+                    if(nameTerm.isBlank()&&sbMobType.isEmpty()&&mobType.isEmpty())return null;
                     double radius=Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40;
                     String loc=EspLocation.normalize(r.location);
-                    predicate=loc.isEmpty()
-                        ?s->s.distance()<=radius&&names.test(s)
-                        :s->s.distance()<=radius&&EspLocation.matches(loc,s.skyblock(),s.location(),s.dungeonPhase())&&names.test(s);
+                    predicate=s->{
+                        if(s.distance()>radius)return false;
+                        if(!loc.isEmpty()&&!EspLocation.matches(loc,s.skyblock(),s.location(),s.dungeonPhase()))return false;
+                        if(!sbMobType.isEmpty()&&!EspSkyblockMobTypes.matches(sbMobType,s.names()))return false;
+                        if(!mobType.isEmpty()&&!mobType.equals(EspMobTypes.normalize(s.mobType())))return false;
+                        return nameTerm.isBlank()||s.names().stream().anyMatch(n->n.contains(nameTerm));
+                    };
+                    max=radius;
+                } else {
+                    var condition=r.condition;
+                    if(condition==null||!condition.valid())return null;
+                    predicate=condition.compile();
+                    max=condition.upperDistance();
                 }
-                double max=r.simpleMode?(Double.isFinite(r.maxDistance)?Math.clamp(r.maxDistance,1,256):40):condition.upperDistance();
                 return new Compiled(predicate,new Style(r.argb(),r.width,r.tracer),r.name,r,max);
             }).filter(java.util.Objects::nonNull).toList();
     }

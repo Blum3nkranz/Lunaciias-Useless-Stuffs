@@ -31,10 +31,57 @@ public final class ExperimentRewards {
         }
         return false;
     }
+    private static final Pattern ENCHANT_LINE=Pattern.compile("(?i)^([A-Za-z][A-Za-z '\\-]+?)\\s+([IVXLCDM]+|\\d+)$");
+    private static final Set<String> LOWER_WORDS=Set.of("of","the");
+    public static String toRoman(int level){
+        return switch(level){
+            case 1->"I";case 2->"II";case 3->"III";case 4->"IV";case 5->"V";
+            case 6->"VI";case 7->"VII";case 8->"VIII";case 9->"IX";case 10->"X";
+            default->Integer.toString(level);
+        };
+    }
+    public static String formatEnchantment(String raw){
+        if(raw==null)return "";
+        String cleaned=AdventureFeatures.clean(raw).replace('_',' ').replaceAll("\\s+"," ").strip();
+        if(cleaned.isEmpty())return "";
+        var m=ENCHANT_LINE.matcher(cleaned);
+        String body=cleaned,levelText="";
+        if(m.matches()){
+            body=m.group(1).strip();
+            String lv=m.group(2).strip();
+            if(lv.chars().allMatch(Character::isDigit)){
+                try{levelText=toRoman(Integer.parseInt(lv));}catch(NumberFormatException ignored){levelText=lv;}
+            }else{
+                levelText=lv.toUpperCase(Locale.ROOT);
+            }
+        }
+        String[] words=body.split(" ");
+        var sb=new StringBuilder(cleaned.length());
+        for(int i=0;i<words.length;i++){
+            if(words[i].isEmpty())continue;
+            if(sb.length()>0)sb.append(' ');
+            String lower=words[i].toLowerCase(Locale.ROOT);
+            if(i>0&&LOWER_WORDS.contains(lower)){sb.append(lower);continue;}
+            // Capitalize segments separated by hyphen (e.g., Triple-Strike, Counter-Strike)
+            String[] parts=lower.split("-",-1);
+            for(int p=0;p<parts.length;p++){
+                if(p>0)sb.append('-');
+                String part=parts[p];
+                if(!part.isEmpty())sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+            }
+        }
+        if(!levelText.isEmpty()){
+            if(sb.length()>0)sb.append(' ');
+            sb.append(levelText);
+        }
+        return sb.toString();
+    }
     public static SuperpairsHandler.Reward reward(ItemStack stack){
         if(stack.isEmpty()||glass(stack)||powerup(stack))return null;
         var lore=lore(stack);String name=name(stack),id=AdventureFeatures.itemId(stack);var tier=SuperpairsHandler.tier(lore);
-        int quantity=stack.getCount();var count=QUANTITY.matcher(name);if(count.find())quantity=Integer.parseInt(count.group(1)!=null?count.group(1):count.group(2));
+        var count=QUANTITY.matcher(name);
+        boolean explicitQty=count.find();
+        int quantity=explicitQty?Integer.parseInt(count.group(1)!=null?count.group(1):count.group(2)):stack.getCount();
         boolean bottle=Set.of("EXP_BOTTLE","GRAND_EXP_BOTTLE","TITANIC_EXP_BOTTLE","COLOSSAL_EXP_BOTTLE").contains(id)
             ||name.toLowerCase(Locale.ROOT).matches("(?:\\d+x?\\s+)?(?:grand |titanic |colossal )?(?:experience|exp) bottle(?:s)?(?:\\s+x\\d+)?");
         if(bottle)return new SuperpairsHandler.Reward("bottle:"+(id.isBlank()?name.replaceAll("(?i)\\d+x?\\s*|\\s*x\\d+","").toLowerCase(Locale.ROOT):id)+":"+quantity,name,tier,SuperpairsHandler.RewardKind.BOTTLE,quantity);
@@ -46,11 +93,18 @@ public final class ExperimentRewards {
         var tag=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompoundOrEmpty("enchantments");
         var enchants=new TreeMap<String,Integer>();for(String key:tag.keySet())enchants.put(key,tag.getIntOr(key,0));
         if(stack.is(Items.ENCHANTED_BOOK)||name.equalsIgnoreCase("Enchanted Book")){
-            if(!enchants.isEmpty()){id="book:"+enchants;name=enchants.entrySet().stream().map(e->e.getKey().replace('_',' ')+" "+e.getValue()).collect(java.util.stream.Collectors.joining(", "));}
-            else{
-                var lines=new TreeSet<String>();for(String line:lore)if(line.matches("[A-Za-z][A-Za-z '\\-]+ [IVXLCDM]+"))lines.add(line.toLowerCase(Locale.ROOT));
+            // Superpairs stores enchantment tier in ItemStack count (e.g. count=4 for Drain IV); a matched book is 1 book unless explicitly quantified.
+            if(!explicitQty)quantity=1;
+            if(!enchants.isEmpty()){
+                id="book:"+enchants;
+                name=enchants.entrySet().stream().map(e->formatEnchantment(e.getKey()+" "+e.getValue())).collect(java.util.stream.Collectors.joining(", "));
+            }else{
+                var lines=new TreeSet<String>();
+                for(String line:lore)if(line.matches("[A-Za-z][A-Za-z '\\-]+ [IVXLCDM]+"))lines.add(line.toLowerCase(Locale.ROOT));
                 if(name.matches("[A-Za-z][A-Za-z '\\-]+ [IVXLCDM]+"))lines.add(name.toLowerCase(Locale.ROOT));
-                if(lines.isEmpty())return null;id="book:"+lines;name=String.join(", ",lines);
+                if(lines.isEmpty())return null;
+                id="book:"+lines;
+                name=lines.stream().map(ExperimentRewards::formatEnchantment).collect(java.util.stream.Collectors.joining(", "));
             }
         }
         if(id.isBlank())id="item:"+net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())+":"+name.toLowerCase(Locale.ROOT);

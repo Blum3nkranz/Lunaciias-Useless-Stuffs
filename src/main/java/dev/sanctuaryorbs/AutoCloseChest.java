@@ -1,14 +1,23 @@
 package dev.sanctuaryorbs;
 
+import dev.sanctuaryorbs.itemlist.ItemIdentity;
+import dev.sanctuaryorbs.itemlist.ItemListFeature;
+import dev.sanctuaryorbs.itemlist.MarketPrices;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.PlayerTeam;
 
@@ -21,6 +30,11 @@ public final class AutoCloseChest {
     static final String KEY_CHEST = "container.chest";
     static final String KEY_LARGE_CHEST = "container.chestDouble";
     private static final Pattern FLOOR_PATTERN = Pattern.compile("The Catacombs \\(([FM][1-7]|E)\\)");
+    private static final long ALERT_WINDOW_MS = 1_500L;
+    private static final Pattern RARE_CHAT_PATTERN = Pattern.compile("(?i)(?:^|\\b)(?:(?:very|crazy|insane|pray to rngesus)\\s+)?rare drop!|you found a .*treasure talisman");
+    private static int lastClosedContainerId = -1;
+    private static long lastClosedAtMs = 0L;
+    private static boolean alertedCurrentChest = false;
 
     private AutoCloseChest() {}
 
@@ -52,7 +66,97 @@ public final class AutoCloseChest {
         }
 
         connection.send(new ServerboundContainerClosePacket(packet.getContainerId()));
+        lastClosedContainerId = packet.getContainerId();
+        lastClosedAtMs = System.currentTimeMillis();
+        alertedCurrentChest = false;
         return true;
+    }
+
+    public static void onContainerContent(ClientboundContainerSetContentPacket packet) {
+        if (packet == null || alertedCurrentChest) return;
+        var config = OrbHudClient.config == null ? null : OrbHudClient.config.closeChest;
+        if (config == null || !config.enabled || !config.rareAlert) return;
+        if (packet.containerId() != lastClosedContainerId || System.currentTimeMillis() - lastClosedAtMs > ALERT_WINDOW_MS) return;
+        var items = packet.items();
+        int chestSlots = Math.max(0, items.size() - 36);
+        var prices = ItemListFeature.prices();
+        for (int i = 0; i < chestSlots; i++) {
+            ItemStack stack = items.get(i);
+            if (stack == null || stack.isEmpty()) continue;
+            String cleanName = SkyblockContext.stripFormatting(stack.getHoverName().getString()).strip();
+            String hit = matchRareItem(cleanName, ItemIdentity.neuId(stack), stack.getCount(), config, prices);
+            if (hit != null) {
+                triggerRareAlert(hit);
+                return;
+            }
+        }
+    }
+
+    public static void onContainerSlot(ClientboundContainerSetSlotPacket packet) {
+        if (packet == null || alertedCurrentChest) return;
+        var config = OrbHudClient.config == null ? null : OrbHudClient.config.closeChest;
+        if (config == null || !config.enabled || !config.rareAlert) return;
+        if (packet.getContainerId() != lastClosedContainerId || System.currentTimeMillis() - lastClosedAtMs > ALERT_WINDOW_MS) return;
+        ItemStack stack = packet.getItem();
+        if (stack == null || stack.isEmpty()) return;
+        String cleanName = SkyblockContext.stripFormatting(stack.getHoverName().getString()).strip();
+        String hit = matchRareItem(cleanName, ItemIdentity.neuId(stack), stack.getCount(), config, ItemListFeature.prices());
+        if (hit != null) triggerRareAlert(hit);
+    }
+
+    public static void onMessage(String raw) {
+        if (alertedCurrentChest || raw == null || raw.isBlank()) return;
+        var config = OrbHudClient.config == null ? null : OrbHudClient.config.closeChest;
+        if (config == null || !config.enabled || !config.rareAlert) return;
+        if (System.currentTimeMillis() - lastClosedAtMs > ALERT_WINDOW_MS) return;
+        String hit = matchRareChat(raw, config);
+        if (hit != null) triggerRareAlert(hit);
+    }
+
+    static String matchRareItem(String cleanItemName, String neuId, int count, CloseChestConfig cfg, MarketPrices prices) {
+        if (cfg == null) return null;
+        if (cleanItemName != null && !cleanItemName.isBlank() && cfg.rareKeywords != null) {
+            String lower = cleanItemName.toLowerCase(Locale.ROOT);
+            for (String kw : cfg.rareKeywords) {
+                if (kw != null && !kw.isBlank() && lower.contains(kw.toLowerCase(Locale.ROOT))) {
+                    return cleanItemName;
+                }
+            }
+        }
+        if (cfg.rareValueThreshold > 0 && StorageValuation.exceedsThreshold(neuId, count, cfg.rareValueThreshold, prices)) {
+            double val = StorageValuation.itemValue(neuId, count, prices);
+            return (cleanItemName == null || cleanItemName.isBlank() ? neuId : cleanItemName)
+                + " (~" + MarketPrices.formatShort(val) + ")";
+        }
+        return null;
+    }
+
+    static String matchRareChat(String rawMessage, CloseChestConfig cfg) {
+        if (cfg == null || rawMessage == null || rawMessage.isBlank()) return null;
+        String clean = SkyblockContext.stripFormatting(rawMessage).strip();
+        if (clean.isEmpty()) return null;
+        if (RARE_CHAT_PATTERN.matcher(clean).find()) return clean;
+        if (cfg.rareKeywords != null) {
+            String lower = clean.toLowerCase(Locale.ROOT);
+            if (lower.contains("found") || lower.contains("drop") || lower.contains("chest")) {
+                for (String kw : cfg.rareKeywords) {
+                    if (kw != null && !kw.isBlank() && lower.contains(kw.toLowerCase(Locale.ROOT))) {
+                        return clean;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void triggerRareAlert(String detail) {
+        alertedCurrentChest = true;
+        var mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return;
+        mc.gui.hud.setTimes(5, 45, 10);
+        mc.gui.hud.setTitle(UiText.of("closechest.rare_title").copy().withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+        mc.gui.hud.setSubtitle(Component.literal(detail).withColor(0xffffff55));
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0F));
     }
 
     static boolean isChestMenu(MenuType<?> type) {

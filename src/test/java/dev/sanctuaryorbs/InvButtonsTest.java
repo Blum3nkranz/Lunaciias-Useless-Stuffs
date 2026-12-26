@@ -147,4 +147,42 @@ class InvButtonsTest {
         assertTrue(SettingsSearch.find(config, "Inventory Buttons").stream().anyMatch(e -> e.section().equals("invbuttons")));
         assertTrue(SettingsSearch.find(config, "快捷按钮 编辑器").stream().anyMatch(e -> e.key().equals("invbuttons.open_editor")));
     }
+
+    @Test
+    void folderButtonNormalizesExpandsAndRoundTripsExportImport() {
+        InvButtonData folder = new InvButtonData(178, 10, "/", InvButtonData.FOLDER_CLOSED_TEX.toString());
+        folder.folder = true;
+        folder.folderName = "Warps";
+        folder.expandDirection = "auto";
+        InvButtonData nested = new InvButtonData(0, 0, "/warp hub", "minecraft:compass");
+        nested.folder = true; // Nested folders must be flattened on normalize
+        folder.children.add(nested);
+        folder.children.add(new InvButtonData(0, 0, "/ec", "minecraft:ender_chest"));
+        folder.normalize();
+
+        assertTrue(folder.folder);
+        assertEquals("AUTO", folder.expandDirection);
+        assertTrue(folder.usesDefaultFolderIcon());
+        assertFalse(folder.children.get(0).folder);
+        assertNotNull(InvButtonData.resolveCustomTexture(InvButtonData.FOLDER_CLOSED_TEX.toString()));
+        assertNotNull(InvButtonData.resolveCustomTexture(InvButtonData.FOLDER_OPEN_TEX.toString()));
+
+        // Right-side folder auto-expands RIGHT when room is available
+        var anchor = InvButtonLayout.resolvePosition(folder, 100, 60, 176, 166, true);
+        var layout = InvButtonLayout.resolveFolderLayout(folder, anchor, 100, 60, 176, 166, 640, 360);
+        assertNotNull(layout);
+        assertEquals("RIGHT", layout.direction());
+        assertEquals(2, layout.childPositions().size());
+        assertTrue(layout.trayX() > anchor.x());
+
+        // Export & import preserves folder metadata and children
+        String encoded = InvButtonLayout.exportButtons(List.of(folder));
+        var restored = InvButtonLayout.importButtons(encoded);
+        assertEquals(1, restored.size());
+        assertTrue(restored.getFirst().folder);
+        assertEquals("Warps", restored.getFirst().folderName);
+        assertEquals(2, restored.getFirst().children.size());
+        assertEquals("/warp hub", restored.getFirst().children.get(0).command);
+        assertEquals("/ec", restored.getFirst().children.get(1).command);
+    }
 }

@@ -13,5 +13,6 @@ public abstract class HudTooltipMixin {
     @Inject(method="extractRenderStateWithTooltipAndSubtitles",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V"))
     private void lus$tooltip(GuiGraphicsExtractor g,int x,int y,float delta,CallbackInfo ci){
         InventoryHudRenderer.screenTooltip((Screen)(Object)this,g,x,y);
+        dev.sanctuaryorbs.itemlist.ItemListOverlay.renderTooltip((Screen)(Object)this,g,x,y);
     }
 }

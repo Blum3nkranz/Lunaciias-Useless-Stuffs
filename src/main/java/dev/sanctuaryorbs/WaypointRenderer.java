@@ -18,9 +18,14 @@ public final class WaypointRenderer {
         var marks=new ArrayList<LocalWaypoint>();
 // #if CHEAT
 marks.addAll(HollowsScanner.waypoints());
+var route=MineshaftCorpses.routePolyline(mc.player.position());
 // #endif
 marks.addAll(MineshaftCorpses.waypoints());marks.addAll(FishingHelper.waypoints());marks.addAll(HoppityEggs.waypoints());
-        if(marks.isEmpty())return;
+        boolean hasRoute=false;
+// #if CHEAT
+        hasRoute=route.size()>=2;
+// #endif
+        if(marks.isEmpty()&&!hasRoute)return;
         var start=Vec3.directionFromRotation(camera.xRot,camera.yRot);
         var cameraPos=camera.pos;
         ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(),lines,(pose,vertices)->{
@@ -31,6 +36,16 @@ marks.addAll(MineshaftCorpses.waypoints());marks.addAll(FishingHelper.waypoints(
                 EspGeometry.box(draw,b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ);
                 if(mark.tracer()){var end=b.getCenter();draw.line(start.x,start.y,start.z,end.x,end.y,end.z);}
             }
+// #if CHEAT
+            if(route.size()>=2){
+                var routeStyle=new EspMatcher.Style(OrbHudClient.config.corpses.routeColor|0xff000000,2.5f,false);
+                for(int i=0;i<route.size()-1;i++){
+                    var a=route.get(i).subtract(cameraPos);
+                    var b=route.get(i+1).subtract(cameraPos);
+                    EspRenderer.line(vertices,pose,a.x,a.y,a.z,b.x,b.y,b.z,routeStyle);
+                }
+            }
+// #endif
         });
         for(var mark:marks){
             double distance=mc.player.position().distanceTo(mark.position());

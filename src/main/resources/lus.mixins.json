@@ -38,7 +38,18 @@
     "AutoClickInputMixin",
     "StorageBackgroundMixin",
     "NoammStorageMixin",
-    "CaxtonChromaMixin"
+    "CaxtonChromaMixin",
+    "CaxtonRenderPassMixin",
+    "WolfEntityStateMixin",
+    "WolfVariantAccessor",
+    "TextDisplayAccessor",
+    "WolfSummonRenderMixin",
+    "WolfSummonNameTagMixin",
+    "WolfCapturePacketMixin",
+    "ItemStackCustomizeMixin",
+    "DyedItemColorMixin",
+    "ItemModelResolverMixin",
+    "Blaze3DOpenUriMixin"
   ],
   "injectors": {
     "defaultRequire": 1

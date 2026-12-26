@@ -169,11 +169,51 @@ public final class AutoExperiments {
             int recommended=pairs.recommendation();
             for(var card:pairs.cards()){if(card.slot()>=menu.slots.size())continue;var slot=menu.getSlot(card.slot());int x=access.lus$left()+slot.x,y=access.lus$top()+slot.y;
                 if(card.reward()!=null&&card.state()!=SuperpairsHandler.State.MATCHED){var expCfg=OrbHudClient.config.experiments;int p=card.reward().priority(Set.copyOf(expCfg.rareRewards),expCfg.effectiveMinXp(),expCfg.superpairsPolicy());int color=p==0?0xffee55ff:p==1?0xff55ffff:p==2?0xff55ff55:p==3?0xffffff55:0xff777777;g.fill(x,y,x+16,y+2,color);
-                    if(mx>=x&&mx<x+16&&my>=y&&my<y+16)g.setTooltipForNextFrame(net.minecraft.network.chat.Component.literal(card.reward().name()+" · "+card.reward().tier()),mx,my);
+                    // Only override tooltip when the card is covered (HIDDEN_KNOWN). When REVEALED,
+                    // let the real item's vanilla + price tooltip render untouched.
+                    if(card.state()==SuperpairsHandler.State.HIDDEN_KNOWN&&mx>=x&&mx<x+16&&my>=y&&my<y+16){
+                        var tipLines=new ArrayList<net.minecraft.network.chat.Component>();
+                        tipLines.add(net.minecraft.network.chat.Component.literal(card.reward().name()+" · "+card.reward().tier()));
+                        var itemCfg=dev.sanctuaryorbs.itemlist.ItemListFeature.config;
+                        if(itemCfg.tooltipPrices&&itemCfg.fetchPrices){
+                            var prices=dev.sanctuaryorbs.itemlist.ItemListFeature.prices();
+                            String priceId=resolveRewardPriceId(card.reward(),prices);
+                            if(!priceId.isEmpty()){
+                                for(String line:prices.formatTooltipLines(priceId,dev.sanctuaryorbs.itemlist.ItemListFeature.data(),1,false,false,itemCfg.compactTooltipPrices)){
+                                    tipLines.add(line.isEmpty()?net.minecraft.network.chat.Component.empty():dev.sanctuaryorbs.itemlist.NeuItemBuilder.legacy(line));
+                                }
+                            }
+                        }
+                        g.setTooltipForNextFrame(mc.font,tipLines,Optional.empty(),mx,my,null);
+                    }
                 }
                 if(card.slot()==recommended){g.fill(x,y+15,x+16,y+16,UiTheme.ACCENT);g.fill(x,y,x+1,y+16,UiTheme.ACCENT);g.fill(x+15,y,x+16,y+16,UiTheme.ACCENT);}
             }
         }
+    }
+    static String resolveRewardPriceId(SuperpairsHandler.Reward reward,dev.sanctuaryorbs.itemlist.MarketPrices prices){
+        if(reward==null||prices==null||!prices.hasData())return "";
+        String id=reward.identity();
+        if(id.startsWith("book:")){
+            String first=reward.name().split(",")[0].strip();
+            String neuId=dev.sanctuaryorbs.itemlist.ItemIdentity.enchantmentNeuId(first);
+            return dev.sanctuaryorbs.itemlist.ItemIdentity.resolvePriceId(neuId,"ENCHANTED_BOOK",false,0,0,0,prices);
+        }
+        if(id.startsWith("bottle:")){
+            String[] parts=id.split(":");
+            if(parts.length>=2){
+                String raw=parts[1].toUpperCase(Locale.ROOT);
+                if(prices.value(raw)>0)return raw;
+                if(raw.contains("TITANIC")&&prices.value("TITANIC_EXP_BOTTLE")>0)return "TITANIC_EXP_BOTTLE";
+                if(raw.contains("GRAND")&&prices.value("GRAND_EXP_BOTTLE")>0)return "GRAND_EXP_BOTTLE";
+                if(raw.contains("COLOSSAL")&&prices.value("COLOSSAL_EXP_BOTTLE")>0)return "COLOSSAL_EXP_BOTTLE";
+                if(prices.value("EXP_BOTTLE")>0)return "EXP_BOTTLE";
+            }
+        }
+        String base=id.replaceAll(":\\d+$","");
+        if(!base.contains(":")&&prices.value(base)>0)return base;
+        String guess=reward.name().replaceAll("(?i)\\s*[x×]\\s*\\d+$","").strip().toUpperCase(Locale.ROOT).replace(' ','_');
+        return prices.value(guess)>0?guess:"";
     }
     public static boolean click(AbstractContainerScreen<?> screen,MouseButtonEvent event){
         if(fullAutoButton!=null&&fullAutoButton.contains(event.x(),event.y())){

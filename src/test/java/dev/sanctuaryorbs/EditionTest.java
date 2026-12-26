@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditionTest {
     @TempDir Path dir;
     @Test void removedImplementationsAreNotOnTheLegitClasspath() {
-        for(String name:List.of("ManualLeap","LeapConfig","LeapState","AutoCloseChest","CloseChestConfig","HollowsScanner","HollowsPatterns","HollowsScan","GrottoPaneCounter","AutoFishing","FishingCycle","AutoClicker","AutoExperiments","SuperpairsHandler","SequenceExperiment","ExperimentRewards"))
+        for(String name:List.of("ManualLeap","LeapConfig","LeapState","AutoCloseChest","CloseChestConfig","HollowsScanner","HollowsPatterns","HollowsScan","GrottoPaneCounter","HollowsSummaryHud","MineshaftRoute","AutoFishing","FishingCycle","AutoClicker","AutoExperiments","SuperpairsHandler","SequenceExperiment","ExperimentRewards"))
             assertEquals(BuildEdition.CHEAT,getClass().getResource("/dev/sanctuaryorbs/"+name+".class")!=null,name);
     }
     @Test void oldConfigCannotEnableRemovedFeaturesOrBypassDepth() throws Exception {

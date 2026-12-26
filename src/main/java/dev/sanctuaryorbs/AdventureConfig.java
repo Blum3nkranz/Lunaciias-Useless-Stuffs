@@ -38,7 +38,7 @@ public final class AdventureConfig {
         public StructureMark(int color){this.color=color;}
     }
     public static final class Hollows {
-        public boolean enabled,tracers,repeatLobby;
+        public boolean enabled,tracers,repeatLobby,summaryHud;
         public DiscoveryConfig discovery=new DiscoveryConfig();
         public boolean distance=true,coordinates=true;
         public Map<String,StructureMark> targets=new LinkedHashMap<>();
@@ -52,6 +52,10 @@ public final class AdventureConfig {
 // #endif
     public static final class Corpses {
         public boolean enabled,tracers,distance=true;
+// #if CHEAT
+        public boolean routeLine=false;
+        public int routeColor=0xff38bdf8;
+// #endif
         public DiscoveryConfig discovery=new DiscoveryConfig();
         public Map<String,Mark> types=new LinkedHashMap<>();
         public Corpses(){normalize();}

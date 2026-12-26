@@ -40,12 +40,198 @@ public final class ChatHistory {
     private static void importLogs(){IMPORTS.execute(()->{try(var store=new ChatHistoryStore(database)){
         var failures=new ArrayList<String>();ChatLogImporter.scan(root.resolve("logs"),store,()->stopping,name->{status=name;if(name.startsWith("! ")){failures.add(name);LOG.warn("Chat log import skipped {}",name);}},SESSION);status=String.join("; ",failures);
     }catch(Exception ex){failed(ex);}});}
+    private static final java.util.regex.Pattern RARE_DROP_PATTERN = java.util.regex.Pattern.compile(
+        "(?i)^(?:(?:VERY|CRAZY|INSANE)\\s+)?RARE\\s+DROP!|^PRAY TO RNGESUS\\s+(?:RARE\\s+)?DROP!|^PET DROP!|^RNG METER!?(?:\\s+(?:reset|reseting|resetting|activated|guaranteed|dropped)\\b)|^(?:GREAT|GOOD|OUTSTANDING) CATCH!|^MYTHIC FISH\\b|^DUNGEON CHEST\\b.*(?:HANDLE|SCROLL|CLAYMORE)|^OH!\\s+YOU\\s+FOUND\\s+A\\s+.*RECOMBOBULATOR");
+    private static final java.util.regex.Pattern RNG_METER_PROGRESS_PATTERN = java.util.regex.Pattern.compile(
+        "(?i)^rng\\s+meter\\s*[-–—]\\s*[\\d,.]+\\s*stored\\s+xp\\b");
+    private static final java.util.regex.Pattern PLAYER_CHAT_PREFIX = java.util.regex.Pattern.compile(
+        "^(?:\\[[^\\]]+]\\s*)*[A-Za-z0-9_]{1,16}\\s*:");
+    private static final java.util.regex.Pattern DROP_PAREN_ITEM = java.util.regex.Pattern.compile(
+        "(?:DROP!|CATCH!)\\s*\\((?:([\\d,]+)\\s*x\\s+)?([^)]+)\\)", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern DROP_PLAIN_ITEM = java.util.regex.Pattern.compile(
+        "(?:DROP!|CATCH!)\\s+(?:([\\d,]+)\\s*x\\s+)?(.+?)(?:\\s*\\([^)]*(?:Magic Find|MF|Pet Luck|✯)[^)]*\\))?$", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern COIN_THRESHOLD = java.util.regex.Pattern.compile(
+        "^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*([kmbKMB]?)\\s*$");
+    private static final java.util.regex.Pattern COLOR_BEFORE_NAME = java.util.regex.Pattern.compile(
+        "(?i)(?:DROP!|CATCH!)\\s*(?:\\(\\s*(?:[\\d,]+\\s*x\\s+)?)?(?:§[lrno])*§([0-9a-f])");
+    private static final int[] LEGACY_RGB = {
+        0x000000, 0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xffaa00, 0xaaaaaa,
+        0x555555, 0x5555ff, 0x55ff55, 0x55ffff, 0xff5555, 0xff55ff, 0xffff55, 0xffffff
+    };
+    private static final char[] LEGACY_CHARS = "0123456789abcdef".toCharArray();
+
+    private static volatile dev.sanctuaryorbs.itemlist.NeuData cachedDropData;
+    private static volatile Map<String, List<String>> dropIdsByName = Map.of();
+
+    public record ParsedDrop(String itemName, int count, char colorCode) {}
+
+    public static boolean isRareDropMessage(String rawText) {
+        if (rawText == null || rawText.isBlank()) return false;
+        String clean = SkyblockContext.stripFormatting(rawText).strip();
+        if (clean.isEmpty() || PLAYER_CHAT_PREFIX.matcher(clean).find()) return false;
+        if (RNG_METER_PROGRESS_PATTERN.matcher(clean).find()) return false;
+        return RARE_DROP_PATTERN.matcher(clean).find();
+    }
+
+    public static ParsedDrop parseDropItem(String rawText) {
+        if (rawText == null || rawText.isBlank()) return null;
+        String clean = SkyblockContext.stripFormatting(rawText).strip();
+        char color = 0;
+        var cm = COLOR_BEFORE_NAME.matcher(rawText);
+        if (cm.find()) color = Character.toLowerCase(cm.group(1).charAt(0));
+        var m = DROP_PAREN_ITEM.matcher(clean);
+        if (!m.find()) {
+            m = DROP_PLAIN_ITEM.matcher(clean);
+            if (!m.find()) return null;
+        }
+        int count = 1;
+        if (m.group(1) != null && !m.group(1).isBlank()) {
+            try { count = Math.max(1, Integer.parseInt(m.group(1).replace(",", ""))); }
+            catch (NumberFormatException ignored) {}
+        }
+        String name = m.group(2).replaceFirst("(?i)^You caught (?:a|an)\\s+", "").replaceAll("!+$", "").strip();
+        return name.isEmpty() ? null : new ParsedDrop(name, count, color);
+    }
+
+    public static long parseCoinThreshold(String raw) {
+        if (raw == null) return -1L;
+        String cleaned = raw.replace(",", "").strip();
+        if (cleaned.isEmpty()) return 0L;
+        var m = COIN_THRESHOLD.matcher(cleaned);
+        if (!m.matches()) return -1L;
+        try {
+            double num = Double.parseDouble(m.group(1));
+            double mult = switch (m.group(2).toLowerCase(Locale.ROOT)) {
+                case "k" -> 1_000d;
+                case "m" -> 1_000_000d;
+                case "b" -> 1_000_000_000d;
+                default -> 1d;
+            };
+            double val = num * mult;
+            if (!Double.isFinite(val) || val < 0) return -1L;
+            return Math.min(1_000_000_000L, Math.round(val));
+        } catch (NumberFormatException e) {
+            return -1L;
+        }
+    }
+
+    private static Map<String, List<String>> dropIndex(dev.sanctuaryorbs.itemlist.NeuData data) {
+        if (data == null) return Map.of();
+        if (data == cachedDropData) return dropIdsByName;
+        var map = new HashMap<String, List<String>>();
+        for (var item : data.items.values()) {
+            String key = item.cleanName().replaceFirst("^\\[Lvl?\\s*[^\\]]+]\\s*", "").strip().toLowerCase(Locale.ROOT);
+            if (!key.isEmpty()) map.computeIfAbsent(key, k -> new ArrayList<>(1)).add(item.id());
+        }
+        cachedDropData = data;
+        dropIdsByName = map;
+        return map;
+    }
+
+    public static String resolveDropNeuId(String rawText, dev.sanctuaryorbs.itemlist.NeuData data) {
+        if (data == null) return "";
+        ParsedDrop drop = parseDropItem(rawText);
+        if (drop == null) return "";
+        var ids = dropIndex(data).get(drop.itemName().toLowerCase(Locale.ROOT));
+        if (ids == null || ids.isEmpty()) return "";
+        String chosen = ids.getFirst();
+        if (ids.size() > 1 && drop.colorCode() != 0) {
+            String raritySuffix = switch (drop.colorCode()) {
+                case 'f' -> ";0";
+                case 'a' -> ";1";
+                case '9' -> ";2";
+                case '5' -> ";3";
+                case '6' -> ";4";
+                case 'd' -> ";5";
+                default -> "";
+            };
+            if (!raritySuffix.isEmpty()) {
+                for (String id : ids) if (id.endsWith(raritySuffix)) { chosen = id; break; }
+            }
+        }
+        return chosen;
+    }
+
+    public static double estimateDropValue(String rawText, dev.sanctuaryorbs.itemlist.NeuData data, dev.sanctuaryorbs.itemlist.MarketPrices prices) {
+        if (prices == null || !prices.hasData() || data == null) return -1.0;
+        ParsedDrop drop = parseDropItem(rawText);
+        if (drop == null) return -1.0;
+        String chosen = resolveDropNeuId(rawText, data);
+        if (chosen.isEmpty()) return -1.0;
+        return StorageValuation.itemValue(chosen, drop.count(), prices);
+    }
+
+    public static char nearestLegacyColor(int rgb) {
+        int r = (rgb >>> 16) & 0xff, g = (rgb >>> 8) & 0xff, b = rgb & 0xff;
+        int bestIdx = 15, bestDist = Integer.MAX_VALUE;
+        for (int i = 0; i < LEGACY_RGB.length; i++) {
+            int pr = (LEGACY_RGB[i] >>> 16) & 0xff, pg = (LEGACY_RGB[i] >>> 8) & 0xff, pb = LEGACY_RGB[i] & 0xff;
+            int dr = r - pr, dg = g - pg, db = b - pb;
+            int dist = dr * dr + dg * dg + db * db;
+            if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+        }
+        return LEGACY_CHARS[bestIdx];
+    }
+
+    static String toLegacyColoredText(Component component) {
+        if (component == null) return "";
+        var sb = new StringBuilder();
+        component.visit((style, value) -> {
+            if (value == null || value.isEmpty()) return Optional.empty();
+            if (style.getColor() != null && !value.isBlank()) {
+                sb.append('§').append(nearestLegacyColor(style.getColor().getValue()));
+            }
+            sb.append(value);
+            return Optional.empty();
+        }, Style.EMPTY);
+        return sb.toString();
+    }
+
+    static String reconstructColoredText(ChatHistoryStore.Message m) {
+        if (m == null) return "";
+        if (m.styles() == null || m.styles().isBlank()) return m.text();
+        try {
+            var arr = JsonParser.parseString(m.styles()).getAsJsonArray();
+            var sb = new StringBuilder();
+            for (var el : arr) {
+                if (!el.isJsonObject()) continue;
+                var p = el.getAsJsonObject();
+                String text = p.has("text") && p.get("text").isJsonPrimitive() ? p.get("text").getAsString() : "";
+                if (text.isEmpty()) continue;
+                if (p.has("color") && p.get("color").isJsonPrimitive() && p.get("color").getAsJsonPrimitive().isNumber() && !text.isBlank()) {
+                    sb.append('§').append(nearestLegacyColor(p.get("color").getAsInt()));
+                }
+                sb.append(text);
+            }
+            return sb.isEmpty() ? m.text() : sb.toString();
+        } catch (Exception ignored) {
+            return m.text();
+        }
+    }
+
+    public static String currentRunId() { return SESSION; }
+
+    public static boolean shouldAutoFavorite(String rawText, boolean enabled, long minValue,
+                                             dev.sanctuaryorbs.itemlist.NeuData data,
+                                             dev.sanctuaryorbs.itemlist.MarketPrices prices) {
+        if (!enabled || !isRareDropMessage(rawText)) return false;
+        if (minValue <= 0L) return true;
+        double est = estimateDropValue(rawText, data, prices);
+        return est >= minValue;
+    }
+
     public static void capture(GuiMessage message){
         if(!started||paused||stopping)return;
         var mc=Minecraft.getInstance();var now=ZonedDateTime.now();
         if(connectionIdentity!=mc.getConnection()||worldIdentity!=mc.level){connectionIdentity=mc.getConnection();worldIdentity=mc.level;contextSession=SESSION+"/"+(++contextSerial);}
         String server=mc.getSingleplayerServer()!=null?"Singleplayer: "+mc.getSingleplayerServer().getWorldData().getLevelName():mc.getCurrentServer()==null?"":mc.getCurrentServer().ip;
-        PENDING.add(new ChatHistoryStore.Message(0,now.toInstant().toEpochMilli(),now.getOffset().getTotalSeconds(),contextSession,mc.getUser().getName()+" / "+mc.getUser().getProfileId(),server,message.source().name(),message.content().getString(),styleSnapshot(message.content()),false,false));
+        String source=message.source().name();
+        String text=message.content().getString();
+        String coloredText=toLegacyColoredText(message.content());
+        boolean autoFav=OrbHudClient.config!=null&&!"PLAYER".equals(source)
+            &&shouldAutoFavorite(coloredText,OrbHudClient.config.chatAutoFavoriteDrops,OrbHudClient.config.chatAutoFavoriteMinValue,
+                dev.sanctuaryorbs.itemlist.ItemListFeature.data(),dev.sanctuaryorbs.itemlist.ItemListFeature.prices());
+        PENDING.add(new ChatHistoryStore.Message(0,now.toInstant().toEpochMilli(),now.getOffset().getTotalSeconds(),contextSession,mc.getUser().getName()+" / "+mc.getUser().getProfileId(),server,source,text,styleSnapshot(message.content()),false,autoFav));
     }
     private static String styleSnapshot(Component text){
         var runs=new JsonArray();text.visit((style,value)->{var part=new JsonObject();part.addProperty("text",value);if(style.getColor()!=null)part.addProperty("color",style.getColor().getValue());part.addProperty("bold",style.isBold());part.addProperty("italic",style.isItalic());part.addProperty("underlined",style.isUnderlined());part.addProperty("strikethrough",style.isStrikethrough());runs.add(part);return Optional.empty();},Style.EMPTY);return runs.toString();
@@ -66,6 +252,7 @@ public final class ChatHistory {
     public static String status(){return failure.isEmpty()?status:failure;}
     private static ChatHistoryStore reader() throws Exception {if(reader==null)reader=new ChatHistoryStore(database);return reader;}
     public static CompletableFuture<List<ChatHistoryStore.Message>> query(ChatHistoryStore.Filter filter,int page){long token=queryGeneration.incrementAndGet();var current=reader;if(current!=null)current.cancelQuery();return read(store->{if(token!=queryGeneration.get())throw new CancellationException();return store.query(filter,page,100);});}
+    public static CompletableFuture<List<ChatHistoryStore.Message>> queryDrops(ChatHistoryStore.Filter filter,int limit){long token=queryGeneration.incrementAndGet();var current=reader;if(current!=null)current.cancelQuery();return read(store->{if(token!=queryGeneration.get())throw new CancellationException();return store.queryDrops(filter,limit);});}
     public static void cancelSearch(){queryGeneration.incrementAndGet();var current=reader;if(current!=null)current.cancelQuery();}
     public static CompletableFuture<List<ChatHistoryStore.Message>> context(ChatHistoryStore.Message anchor,int radius){cancelSearch();long token=queryGeneration.get();return read(store->{if(token!=queryGeneration.get())throw new CancellationException();return store.context(anchor,radius);});}
     private interface Query<T>{T run(ChatHistoryStore store)throws Exception;}

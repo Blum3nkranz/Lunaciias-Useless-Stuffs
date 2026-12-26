@@ -31,19 +31,46 @@ public final class ChatHistoryStore implements AutoCloseable {
             s.execute("CREATE INDEX IF NOT EXISTS messages_favorite_time ON messages(favorite,time,id)");
             s.execute("CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(text,content='messages',content_rowid='id',tokenize='trigram')");
             s.execute("CREATE TRIGGER IF NOT EXISTS messages_ai AFTER INSERT ON messages BEGIN INSERT INTO search(rowid,text) VALUES(new.id,new.text); END");
+            s.execute("CREATE TRIGGER IF NOT EXISTS messages_ad AFTER DELETE ON messages BEGIN INSERT INTO search(search,rowid,text) VALUES('delete',old.id,old.text); END");
             s.execute("CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY,size INTEGER NOT NULL,mtime INTEGER NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS recording(session TEXT NOT NULL,time INTEGER NOT NULL,paused INTEGER NOT NULL,PRIMARY KEY(session,time))");
             s.execute("CREATE TABLE IF NOT EXISTS pause_starts(session TEXT NOT NULL,time INTEGER NOT NULL,PRIMARY KEY(session,time))");
+            repairGarbledImports(s);
+            unstarRngMeterProgress(s);
         }
-        insert=connection.prepareStatement("INSERT OR IGNORE INTO messages(time,offset,session,account,server,source,text,styles,estimated,import_key,run) VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+        insert=connection.prepareStatement("INSERT OR IGNORE INTO messages(time,offset,session,account,server,source,text,styles,estimated,import_key,run,favorite) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
+    }
+    private static void repairGarbledImports(Statement s) throws SQLException {
+        try (var r = s.executeQuery("SELECT value FROM metadata WHERE key='import_charset_repair_v1'")) {
+            if (r.next()) return;
+        }
+        boolean hasGarbled;
+        try (var r = s.executeQuery("SELECT 1 FROM messages WHERE source='IMPORTED' AND instr(text,char(65533))>0 LIMIT 1")) {
+            hasGarbled = r.next();
+        }
+        if (hasGarbled) {
+            s.execute("DROP TRIGGER IF EXISTS messages_ad");
+            s.execute("DELETE FROM messages WHERE source='IMPORTED' AND instr(text,char(65533))>0");
+            s.execute("DELETE FROM files");
+            s.execute("INSERT INTO search(search) VALUES('rebuild')");
+            s.execute("CREATE TRIGGER IF NOT EXISTS messages_ad AFTER DELETE ON messages BEGIN INSERT INTO search(search,rowid,text) VALUES('delete',old.id,old.text); END");
+        }
+        s.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('import_charset_repair_v1','done')");
+    }
+    private static void unstarRngMeterProgress(Statement s) throws SQLException {
+        try (var r = s.executeQuery("SELECT value FROM metadata WHERE key='rng_meter_unstar_v1'")) {
+            if (r.next()) return;
+        }
+        s.execute("UPDATE messages SET favorite=0 WHERE favorite=1 AND lower(text) LIKE '%rng meter%' AND lower(text) LIKE '%stored xp%'");
+        s.execute("INSERT OR REPLACE INTO metadata(key,value) VALUES('rng_meter_unstar_v1','done')");
     }
     public void begin() throws SQLException {connection.setAutoCommit(false);}
     public void commit() throws SQLException {connection.commit();connection.setAutoCommit(true);}
     public void rollback() throws SQLException {connection.rollback();connection.setAutoCommit(true);}
     public void add(Message m,String importKey) throws SQLException {
         var p=insert;
-            p.setLong(1,m.time);p.setInt(2,m.offset);p.setString(3,m.session);p.setString(4,m.account);p.setString(5,m.server);p.setString(6,m.source);p.setString(7,m.text);p.setString(8,m.styles);p.setBoolean(9,m.estimated);p.setString(10,importKey);p.setString(11,m.session.split("/",2)[0]);
+            p.setLong(1,m.time);p.setInt(2,m.offset);p.setString(3,m.session);p.setString(4,m.account);p.setString(5,m.server);p.setString(6,m.source);p.setString(7,m.text);p.setString(8,m.styles);p.setBoolean(9,m.estimated);p.setString(10,importKey);p.setString(11,m.session.split("/",2)[0]);p.setBoolean(12,m.favorite);
             p.executeUpdate();
     }
     public boolean paused() throws SQLException {try(var s=connection.createStatement();var r=s.executeQuery("SELECT value FROM metadata WHERE key='paused'")){return r.next()&&r.getString(1).equals("true");}}
@@ -79,6 +106,22 @@ public final class ChatHistoryStore implements AutoCloseable {
         if(f.source!=null&&!f.source.isBlank()){sql.append(" AND m.source=?");args.add(f.source);}
         if(f.favorites)sql.append(" AND m.favorite=1");
         sql.append(" ORDER BY m.time DESC,m.id DESC LIMIT ? OFFSET ?");args.add(limit);args.add(Math.max(0,page)*limit);
+        try(var p=connection.prepareStatement(sql.toString())){activeQuery=p;for(int i=0;i<args.size();i++)p.setObject(i+1,args.get(i));return read(p);}finally{activeQuery=null;}
+    }
+    public List<Message> queryDrops(Filter f,int limit) throws SQLException {
+        var sql=new StringBuilder("SELECT m.* FROM messages m WHERE m.source!='PLAYER'");var args=new ArrayList<Object>();
+        sql.append(" AND (lower(m.text) LIKE '%drop!%' OR lower(m.text) LIKE '%catch!%' OR lower(m.text) LIKE '%rng meter%' OR lower(m.text) LIKE '%mythic fish%' OR lower(m.text) LIKE '%dungeon chest%' OR lower(m.text) LIKE '%recombobulator%')");
+        String text=Objects.requireNonNullElse(f.text,"").strip();
+        if(!text.isEmpty()){
+            if(text.codePointCount(0,text.length())>=3){sql.append(" AND m.id IN(SELECT rowid FROM search WHERE search MATCH ?)");args.add('"'+text.replace("\"","\"\"")+'"');}
+            else {sql.append(" AND instr(lower(m.text),lower(?))>0");args.add(text);}
+        }
+        if(f.from!=null){sql.append(" AND m.time>=?");args.add(f.from);}if(f.until!=null){sql.append(" AND m.time<?");args.add(f.until);}
+        if(f.account!=null&&!f.account.isBlank()){sql.append(" AND instr(lower(m.account),lower(?))>0");args.add(f.account);}
+        if(f.server!=null&&!f.server.isBlank()){sql.append(" AND instr(lower(m.server),lower(?))>0");args.add(f.server);}
+        if(f.source!=null&&!f.source.isBlank()){sql.append(" AND m.source=?");args.add(f.source);}
+        if(f.favorites)sql.append(" AND m.favorite=1");
+        sql.append(" ORDER BY m.time DESC,m.id DESC LIMIT ?");args.add(Math.max(1,limit));
         try(var p=connection.prepareStatement(sql.toString())){activeQuery=p;for(int i=0;i<args.size();i++)p.setObject(i+1,args.get(i));return read(p);}finally{activeQuery=null;}
     }
     /** SQLite's connection interrupt is safe from another thread and does not wait for the query. */

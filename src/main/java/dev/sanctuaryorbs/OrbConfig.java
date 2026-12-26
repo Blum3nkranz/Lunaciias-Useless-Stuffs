@@ -29,6 +29,8 @@ public final class OrbConfig {
     public HudStyle style = HudStyle.GOTHIC;
     public UiLanguage language = UiLanguage.AUTO;
     public boolean checkUpdates = true;
+    public boolean chatAutoFavoriteDrops = true;
+    public long chatAutoFavoriteMinValue = 0L;
     public EspConfig esp = new EspConfig();
     public AdventureConfig.Fishing fishing=new AdventureConfig.Fishing();
 // #if CHEAT
@@ -36,6 +38,7 @@ public final class OrbConfig {
 // #endif
     public AdventureConfig.Corpses corpses=new AdventureConfig.Corpses();
     public AdventureConfig.Hoppity hoppity=new AdventureConfig.Hoppity();
+    public WolfSlayerConfig wolfSlayer=new WolfSlayerConfig();
     public ScreenTweaksConfig screens=new ScreenTweaksConfig();
 // #if CHEAT
     public LeapConfig leap=new LeapConfig();
@@ -63,45 +66,50 @@ public final class OrbConfig {
                 EspConfig.migrate(json);
                 var config = GSON.fromJson(json, OrbConfig.class);
                 if (config != null) {
-                    config.orbScale = Double.isFinite(config.orbScale) ? Math.clamp(config.orbScale, .65, 1.25) : 1;
-                    config.orbOpacity=Double.isFinite(config.orbOpacity)?Math.clamp(config.orbOpacity,0,1):1;
-                    if(config.inventoryHud==null)config.inventoryHud=new InventoryHudConfig();config.inventoryHud.normalize();
-                    if(config.hudPositions==null)config.hudPositions=new HudPlacementConfig();config.hudPositions.normalize();
-                    config.orbGap=Double.isFinite(config.orbGap)?Math.clamp(config.orbGap,0,80):39;
-                    config.orbBorderWidth=Double.isFinite(config.orbBorderWidth)?Math.clamp(config.orbBorderWidth,0,8):3;
-                    if(config.style==null)config.style=HudStyle.GOTHIC;
-                    if(config.language==null)config.language=UiLanguage.AUTO;
-                    if(config.esp==null)config.esp=new EspConfig();
-                    config.esp.normalize();
-                    if(config.fishing==null)config.fishing=new AdventureConfig.Fishing();config.fishing.normalize();
-// #if CHEAT
-                    if(config.hollows==null)config.hollows=new AdventureConfig.Hollows();config.hollows.normalize();
-// #endif
-                    if(config.corpses==null)config.corpses=new AdventureConfig.Corpses();config.corpses.normalize();
-                    if(config.hoppity==null)config.hoppity=new AdventureConfig.Hoppity();config.hoppity.normalize();
-                    if(config.screens==null)config.screens=new ScreenTweaksConfig();
-                    config.screens.normalize();
-// #if CHEAT
-                    if(config.leap==null)config.leap=new LeapConfig();config.leap.normalize();
-                    if(config.closeChest==null)config.closeChest=new CloseChestConfig();config.closeChest.normalize();
-// #endif
-                    if(config.clickGui==null)config.clickGui=new ClickGuiConfig();config.clickGui.normalize();
-                    if(config.notifications==null)config.notifications=new NotificationConfig();config.notifications.normalize();
-                    if(config.scoreboard==null)config.scoreboard=new ScoreboardConfig();config.scoreboard.normalize();
-                    if(config.motionBlur==null)config.motionBlur=new MotionBlurConfig();config.motionBlur.normalize();
-                    if(config.hudText==null)config.hudText=new HudTextSettings();config.hudText.normalize();
-                    if(config.storage==null)config.storage=new StorageConfig();config.storage.normalize();
-                    if(config.inventorySearch==null)config.inventorySearch=new InventorySearchConfig();
-// #if CHEAT
-                    if(config.leftClicker==null)config.leftClicker=new AutoClickerConfig();config.leftClicker.normalize();
-                    if(config.rightClicker==null)config.rightClicker=new AutoClickerConfig();config.rightClicker.normalize();
-                    if(config.experiments==null)config.experiments=new ExperimentConfig();config.experiments.normalize();
-// #endif
+                    config.normalizeAll();
                     return config;
                 }
             }
         } catch (Exception e) { LoggerFactory.getLogger("sanctuary_orbs").warn("Cannot read orb config; using defaults", e); }
         return new OrbConfig();
+    }
+    public void normalizeAll() {
+        orbScale = Double.isFinite(orbScale) ? Math.clamp(orbScale, .65, 1.25) : 1;
+        orbOpacity=Double.isFinite(orbOpacity)?Math.clamp(orbOpacity,0,1):1;
+        if(inventoryHud==null)inventoryHud=new InventoryHudConfig();inventoryHud.normalize();
+        if(hudPositions==null)hudPositions=new HudPlacementConfig();hudPositions.normalize();
+        orbGap=Double.isFinite(orbGap)?Math.clamp(orbGap,0,80):39;
+        orbBorderWidth=Double.isFinite(orbBorderWidth)?Math.clamp(orbBorderWidth,0,8):3;
+        if(style==null)style=HudStyle.GOTHIC;
+        if(language==null)language=UiLanguage.AUTO;
+        chatAutoFavoriteMinValue=Math.clamp(chatAutoFavoriteMinValue,0L,1_000_000_000L);
+        if(esp==null)esp=new EspConfig();
+        esp.normalize();
+        if(fishing==null)fishing=new AdventureConfig.Fishing();fishing.normalize();
+// #if CHEAT
+        if(hollows==null)hollows=new AdventureConfig.Hollows();hollows.normalize();
+// #endif
+        if(corpses==null)corpses=new AdventureConfig.Corpses();corpses.normalize();
+        if(hoppity==null)hoppity=new AdventureConfig.Hoppity();hoppity.normalize();
+        if(wolfSlayer==null)wolfSlayer=new WolfSlayerConfig();wolfSlayer.normalize();
+        if(screens==null)screens=new ScreenTweaksConfig();
+        screens.normalize();
+// #if CHEAT
+        if(leap==null)leap=new LeapConfig();leap.normalize();
+        if(closeChest==null)closeChest=new CloseChestConfig();closeChest.normalize();
+// #endif
+        if(clickGui==null)clickGui=new ClickGuiConfig();clickGui.normalize();
+        if(notifications==null)notifications=new NotificationConfig();notifications.normalize();
+        if(scoreboard==null)scoreboard=new ScoreboardConfig();scoreboard.normalize();
+        if(motionBlur==null)motionBlur=new MotionBlurConfig();motionBlur.normalize();
+        if(hudText==null)hudText=new HudTextSettings();hudText.normalize();
+        if(storage==null)storage=new StorageConfig();storage.normalize();
+        if(inventorySearch==null)inventorySearch=new InventorySearchConfig();
+// #if CHEAT
+        if(leftClicker==null)leftClicker=new AutoClickerConfig();leftClicker.normalize();
+        if(rightClicker==null)rightClicker=new AutoClickerConfig();rightClicker.normalize();
+        if(experiments==null)experiments=new ExperimentConfig();experiments.normalize();
+// #endif
     }
     public void save() {
         // Snapshot on the client thread; string encoding and disk IO are ordered off-thread.

@@ -24,6 +24,8 @@ public final class InvButtonsConfig {
     public boolean showTooltips = true;
     public boolean gridSnap = false;
     public boolean hideInCreative = false;
+    public boolean hoverExpandFolders = true;
+    public boolean closeFolderOnClick = true;
     public List<InvButtonData> buttons = new ArrayList<>();
 
     public static InvButtonsConfig get() {

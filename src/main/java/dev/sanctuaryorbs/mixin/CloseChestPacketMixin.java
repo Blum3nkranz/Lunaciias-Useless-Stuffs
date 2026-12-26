@@ -3,6 +3,8 @@ package dev.sanctuaryorbs.mixin;
 import dev.sanctuaryorbs.AutoCloseChest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,5 +17,17 @@ public abstract class CloseChestPacketMixin {
     private void lus$autoCloseChest(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;
         if (AutoCloseChest.tryClose(packet)) ci.cancel();
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("HEAD"))
+    private void lus$alertChestContent(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        if (!Minecraft.getInstance().isSameThread()) return;
+        AutoCloseChest.onContainerContent(packet);
+    }
+
+    @Inject(method = "handleContainerSetSlot", at = @At("HEAD"))
+    private void lus$alertChestSlot(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        if (!Minecraft.getInstance().isSameThread()) return;
+        AutoCloseChest.onContainerSlot(packet);
     }
 }

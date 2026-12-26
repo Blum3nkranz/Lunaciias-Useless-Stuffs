@@ -28,4 +28,12 @@ class Container0911Test {
     @Test void storageAddressesOnlyRecognizedPages(){assertEquals(new StoragePage(0,5),StoragePage.parse("Ender Chest (1/9)",6));assertEquals(new StoragePage(26,3),StoragePage.parse("Jumbo Backpack (Slot #18) ✦",4));assertNull(StoragePage.parse("Ender Chest (12/12)",6));assertNull(StoragePage.parse("Personal Vault",6));assertEquals("backpack 18",StoragePage.command(26));assertThrows(IllegalArgumentException.class,()->StoragePage.command(27));}
     @Test void additiveDefaultsAndSearchPosition(){var c=new Gson().fromJson("{}",OrbConfig.class);assertFalse(c.storage.enabled);assertTrue(c.storage.hudInteraction);assertFalse(c.inventorySearch.enabled);c.enabled=false;c.inventorySearch.enabled=true;var l=HudLayout.resolve(c,640,360);assertTrue(l.enabled(HudComponent.SEARCH));c.hudPositions.place(HudComponent.SEARCH,new HudLayout.Rect(20,30,l.bounds(HudComponent.SEARCH).width(),22),640,360);assertEquals(20,HudLayout.resolve(c,640,360).bounds(HudComponent.SEARCH).x(),.01);}
     @Test void bothLanguageSearchFindsModules(){for(String query:new String[]{"仓库","Storage Overlay","物品 搜索","Inventory Search","计算"})assertFalse(SettingsSearch.find(new OrbConfig(),query).isEmpty(),query);}
+    @Test void searchHighlightsOnlyWhenActiveScreenOrItemListOwnsIt(){
+        assertFalse(InventorySearch.shouldHighlight(false,false,false,"sword"));
+        assertFalse(InventorySearch.shouldHighlight(false,true,false,"sword"));
+        assertFalse(InventorySearch.shouldHighlight(false,false,true," "));
+        assertTrue(InventorySearch.shouldHighlight(false,false,true,"sword"));
+        assertFalse(InventorySearch.shouldHighlight(true,false,true,"sword"));
+        assertTrue(InventorySearch.shouldHighlight(true,true,false,""));
+    }
 }

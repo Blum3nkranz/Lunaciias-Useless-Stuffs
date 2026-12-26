@@ -16,12 +16,18 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.slf4j.LoggerFactory;
 
-/** Serializable configuration entry for a single inventory shortcut button. */
+/** Serializable configuration entry for a single inventory shortcut button or expandable folder. */
 public final class InvButtonData {
     public static final Map<String, Identifier> CUSTOM_TEXTURES = new LinkedHashMap<>();
     private static final Map<String, Identifier> CUSTOM_BY_ID = new HashMap<>();
 
+    public static final Identifier FOLDER_CLOSED_TEX = OrbHudClient.id("textures/invbuttons/custom/folder_closed.png");
+    public static final Identifier FOLDER_OPEN_TEX = OrbHudClient.id("textures/invbuttons/custom/folder_open.png");
+    public static final List<String> EXPAND_DIRECTIONS = List.of("AUTO", "RIGHT", "LEFT", "DOWN", "UP");
+
     static {
+        registerCustom("folder closed", "folder_closed");
+        registerCustom("folder open", "folder_open");
         registerCustom("baubles ring", "baubles");
         registerCustom("baubles gold ring", "baubles_gold");
         registerCustom("cross x", "cross");
@@ -47,6 +53,12 @@ public final class InvButtonData {
     public int backgroundIndex = 0;
     public boolean anchorRight = false;
     public boolean anchorBottom = false;
+
+    // Folder button fields (backward-compatible defaults when absent in older JSON)
+    public boolean folder = false;
+    public String folderName = "";
+    public String expandDirection = "AUTO";
+    public List<InvButtonData> children = new ArrayList<>();
 
     private transient String cachedItemId, cachedTexId;
     private transient ItemStack cachedStack;
@@ -76,7 +88,23 @@ public final class InvButtonData {
     public void normalize() {
         if (command == null) command = "/";
         if (itemId == null) itemId = "";
+        if (folderName == null) folderName = "";
         backgroundIndex = Math.clamp(backgroundIndex, 0, InvButtonLayout.BACKGROUND_COUNT - 1);
+        if (expandDirection == null || !EXPAND_DIRECTIONS.contains(expandDirection.toUpperCase(Locale.ROOT))) {
+            expandDirection = "AUTO";
+        } else {
+            expandDirection = expandDirection.toUpperCase(Locale.ROOT);
+        }
+        if (children == null) {
+            children = new ArrayList<>();
+        } else {
+            children.removeIf(Objects::isNull);
+            for (var child : children) {
+                child.folder = false;
+                child.children = new ArrayList<>();
+                child.normalize();
+            }
+        }
     }
 
     public void invalidateCache() {
@@ -84,6 +112,13 @@ public final class InvButtonData {
         cachedStack = null;
         cachedTexId = null;
         cachedCustomTex = null;
+    }
+
+    public boolean usesDefaultFolderIcon() {
+        if (!folder) return false;
+        if (itemId == null || itemId.isEmpty()) return true;
+        Identifier custom = getCustomTexture();
+        return FOLDER_CLOSED_TEX.equals(custom) || FOLDER_OPEN_TEX.equals(custom);
     }
 
     public Identifier getCustomTexture() {

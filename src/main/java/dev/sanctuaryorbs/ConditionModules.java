@@ -24,6 +24,8 @@ public final class ConditionModules {
     public static EspCondition create(EspCondition.Type type) {
         var node=new EspCondition();node.type=type;
         if(type==EspCondition.Type.IN_LOCATION)node.location="hub";
+        if(type==EspCondition.Type.SKYBLOCK_MOB_TYPE)node.skyblockMobType="undead";
+        if(type==EspCondition.Type.MOB_TYPE)node.mobType="minecraft:zombie";
         return node;
     }
     public static EspCondition toggleNot(EspCondition node) {

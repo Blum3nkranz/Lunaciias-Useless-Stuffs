@@ -11,6 +11,11 @@ import java.util.*;
 /** Pure geometry, grid snapping, legacy alias normalization, and clipboard import/export logic. */
 public final class InvButtonLayout {
     public record Pos(int x, int y) {}
+    public record FolderLayout(int trayX, int trayY, int trayW, int trayH, String direction, List<Pos> childPositions) {
+        public boolean contains(double mx, double my) {
+            return mx >= trayX && mx <= trayX + trayW && my >= trayY && my <= trayY + trayH;
+        }
+    }
 
     public static final int STANDARD_INV_WIDTH = 176;
     public static final int STANDARD_INV_HEIGHT = 166;
@@ -101,6 +106,103 @@ public final class InvButtonLayout {
             && mouseY >= pos.y() && mouseY <= pos.y() + BUTTON_SIZE;
     }
 
+    /**
+     * Resolves an expanded folder's floating tray and child button positions,
+     * automatically choosing an outward direction when expandDirection == "AUTO"
+     * and clamping the tray safely inside the viewport.
+     */
+    public static FolderLayout resolveFolderLayout(
+        InvButtonData folder,
+        Pos anchor,
+        int guiLeft,
+        int guiTop,
+        int imageWidth,
+        int imageHeight,
+        int screenWidth,
+        int screenHeight
+    ) {
+        if (folder == null || !folder.folder || anchor == null) return null;
+        int count = folder.children == null ? 0 : folder.children.size();
+        if (count == 0) return new FolderLayout(anchor.x(), anchor.y(), 0, 0, "RIGHT", List.of());
+
+        String dir = folder.expandDirection == null ? "AUTO" : folder.expandDirection.toUpperCase(Locale.ROOT);
+        if ("AUTO".equals(dir)) {
+            int centerX = guiLeft + imageWidth / 2;
+            int centerY = guiTop + imageHeight / 2;
+            int bx = anchor.x() + BUTTON_SIZE / 2;
+            int by = anchor.y() + BUTTON_SIZE / 2;
+            if (anchor.y() + BUTTON_SIZE <= guiTop + 2) dir = "UP";
+            else if (anchor.y() >= guiTop + imageHeight - 2) dir = "DOWN";
+            else if (anchor.x() >= guiLeft + imageWidth - 2) dir = "RIGHT";
+            else if (anchor.x() + BUTTON_SIZE <= guiLeft + 2) dir = "LEFT";
+            else dir = Math.abs(bx - centerX) >= Math.abs(by - centerY)
+                ? (bx >= centerX ? "RIGHT" : "LEFT")
+                : (by <= centerY ? "UP" : "DOWN");
+        }
+
+        int pad = 3;
+        int step = BUTTON_SIZE + 2;
+        int maxPerLine = 5;
+        boolean horizontal = "RIGHT".equals(dir) || "LEFT".equals(dir);
+        int cols = horizontal ? Math.min(count, maxPerLine) : (int) Math.ceil(count / (double) maxPerLine);
+        int rows = horizontal ? (int) Math.ceil(count / (double) maxPerLine) : Math.min(count, maxPerLine);
+        // For UP/DOWN we prefer expanding as a tidy horizontal strip above/below the button!
+        if (!horizontal) {
+            cols = Math.min(count, maxPerLine);
+            rows = (int) Math.ceil(count / (double) maxPerLine);
+        }
+
+        int trayW = pad * 2 + cols * step - 2;
+        int trayH = pad * 2 + rows * step - 2;
+        int gap = 3;
+
+        int trayX, trayY;
+        switch (dir) {
+            case "LEFT" -> {
+                trayX = anchor.x() - gap - trayW;
+                trayY = anchor.y() - pad;
+            }
+            case "UP" -> {
+                trayX = anchor.x() + (BUTTON_SIZE - trayW) / 2;
+                trayY = anchor.y() - gap - trayH;
+            }
+            case "DOWN" -> {
+                trayX = anchor.x() + (BUTTON_SIZE - trayW) / 2;
+                trayY = anchor.y() + BUTTON_SIZE + gap;
+            }
+            default -> { // RIGHT
+                trayX = anchor.x() + BUTTON_SIZE + gap;
+                trayY = anchor.y() - pad;
+            }
+        }
+
+        // Flip direction if it overflows screen edge and opposite side fits better
+        if ("UP".equals(dir) && trayY < 4 && anchor.y() + BUTTON_SIZE + gap + trayH <= screenHeight - 4) {
+            trayY = anchor.y() + BUTTON_SIZE + gap;
+            dir = "DOWN";
+        } else if ("DOWN".equals(dir) && trayY + trayH > screenHeight - 4 && anchor.y() - gap - trayH >= 4) {
+            trayY = anchor.y() - gap - trayH;
+            dir = "UP";
+        } else if ("RIGHT".equals(dir) && trayX + trayW > screenWidth - 4 && anchor.x() - gap - trayW >= 4) {
+            trayX = anchor.x() - gap - trayW;
+            dir = "LEFT";
+        } else if ("LEFT".equals(dir) && trayX < 4 && anchor.x() + BUTTON_SIZE + gap + trayW <= screenWidth - 4) {
+            trayX = anchor.x() + BUTTON_SIZE + gap;
+            dir = "RIGHT";
+        }
+
+        trayX = Math.clamp(trayX, 4, Math.max(4, screenWidth - trayW - 4));
+        trayY = Math.clamp(trayY, 4, Math.max(4, screenHeight - trayH - 4));
+
+        var positions = new ArrayList<Pos>(count);
+        for (int i = 0; i < count; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            positions.add(new Pos(trayX + pad + col * step, trayY + pad + row * step));
+        }
+        return new FolderLayout(trayX, trayY, trayW, trayH, dir, List.copyOf(positions));
+    }
+
     /** Snaps coordinates relative to the 176x166 editor inventory origin. */
     public static Pos snapPosition(int relX, int relY, boolean gridSnap) {
         int outX = relX;
@@ -170,9 +272,17 @@ public final class InvButtonLayout {
         return false;
     }
 
+    public static final String SHARE_PREFIX = "LUS-IB1:";
+    private static final int MAX_DECOMPRESSED_BYTES = 262_144;
+
     public static String exportButtons(List<InvButtonData> buttons) {
         String json = GSON.toJson(buttons == null ? List.of() : buttons);
         return Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static String exportShareCode(List<InvButtonData> buttons) {
+        String json = GSON.toJson(buttons == null ? List.of() : buttons);
+        return dev.sanctuaryorbs.ConfigShareCodec.compress(SHARE_PREFIX, json);
     }
 
     public static List<InvButtonData> importButtons(String clipboard) {
@@ -180,10 +290,14 @@ public final class InvButtonLayout {
         String trimmed = clipboard.trim();
         if (trimmed.isEmpty()) throw new IllegalArgumentException("Empty clipboard");
         String rawJson;
-        try {
-            rawJson = new String(Base64.getDecoder().decode(trimmed), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
-            rawJson = trimmed;
+        if (trimmed.startsWith(SHARE_PREFIX)) {
+            rawJson = dev.sanctuaryorbs.ConfigShareCodec.decompress(SHARE_PREFIX, trimmed, MAX_DECOMPRESSED_BYTES);
+        } else {
+            try {
+                rawJson = new String(Base64.getDecoder().decode(trimmed), StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException e) {
+                rawJson = trimmed;
+            }
         }
         int brace = rawJson.indexOf('{');
         int bracket = rawJson.indexOf('[');
@@ -211,48 +325,64 @@ public final class InvButtonLayout {
 
         List<InvButtonData> parsed = new ArrayList<>();
         for (JsonElement el : array) {
-            JsonObject btnObj = null;
-            if (el.isJsonObject()) {
-                btnObj = el.getAsJsonObject();
-            } else if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()) {
-                try {
-                    JsonElement inner = JsonParser.parseString(el.getAsString());
-                    if (inner.isJsonObject()) btnObj = inner.getAsJsonObject();
-                } catch (Exception ignored) {}
-            }
-            if (btnObj == null) continue;
-            int x = btnObj.has("x") ? btnObj.get("x").getAsInt() : 0;
-            int y = btnObj.has("y") ? btnObj.get("y").getAsInt() : 0;
-            String command = "/";
-            if (btnObj.has("command")) command = btnObj.get("command").getAsString();
-            else if (btnObj.has("cmd")) command = btnObj.get("cmd").getAsString();
-            else if (btnObj.has("action")) command = btnObj.get("action").getAsString();
-
-            String itemRaw = "";
-            JsonElement itemEl = null;
-            if (btnObj.has("itemId")) itemEl = btnObj.get("itemId");
-            else if (btnObj.has("item")) itemEl = btnObj.get("item");
-            else if (btnObj.has("icon")) itemEl = btnObj.get("icon");
-            else if (btnObj.has("id")) itemEl = btnObj.get("id");
-
-            if (itemEl != null) {
-                if (itemEl.isJsonPrimitive()) {
-                    itemRaw = itemEl.getAsString();
-                } else if (itemEl.isJsonObject()) {
-                    JsonObject itemObj = itemEl.getAsJsonObject();
-                    if (itemObj.has("id")) itemRaw = itemObj.get("id").getAsString();
-                    else if (itemObj.has("itemId")) itemRaw = itemObj.get("itemId").getAsString();
-                }
-            }
-            InvButtonData data = new InvButtonData(x, y, command, normalizeItemId(itemRaw));
-            if (btnObj.has("backgroundIndex")) data.backgroundIndex = btnObj.get("backgroundIndex").getAsInt();
-            if (btnObj.has("anchorRight")) data.anchorRight = btnObj.get("anchorRight").getAsBoolean();
-            if (btnObj.has("anchorBottom")) data.anchorBottom = btnObj.get("anchorBottom").getAsBoolean();
-            data.normalize();
-            parsed.add(data);
+            InvButtonData data = parseButtonElement(el, true);
+            if (data != null) parsed.add(data);
         }
         if (parsed.isEmpty()) throw new IllegalArgumentException("No valid buttons could be parsed.");
         return parsed;
+    }
+
+    private static InvButtonData parseButtonElement(JsonElement el, boolean allowFolder) {
+        JsonObject btnObj = null;
+        if (el.isJsonObject()) {
+            btnObj = el.getAsJsonObject();
+        } else if (el.isJsonPrimitive() && el.getAsJsonPrimitive().isString()) {
+            try {
+                JsonElement inner = JsonParser.parseString(el.getAsString());
+                if (inner.isJsonObject()) btnObj = inner.getAsJsonObject();
+            } catch (Exception ignored) {}
+        }
+        if (btnObj == null) return null;
+        int x = btnObj.has("x") && btnObj.get("x").isJsonPrimitive() ? btnObj.get("x").getAsInt() : 0;
+        int y = btnObj.has("y") && btnObj.get("y").isJsonPrimitive() ? btnObj.get("y").getAsInt() : 0;
+        String command = "/";
+        if (btnObj.has("command") && btnObj.get("command").isJsonPrimitive()) command = btnObj.get("command").getAsString();
+        else if (btnObj.has("cmd") && btnObj.get("cmd").isJsonPrimitive()) command = btnObj.get("cmd").getAsString();
+        else if (btnObj.has("action") && btnObj.get("action").isJsonPrimitive()) command = btnObj.get("action").getAsString();
+
+        String itemRaw = "";
+        JsonElement itemEl = null;
+        if (btnObj.has("itemId")) itemEl = btnObj.get("itemId");
+        else if (btnObj.has("item")) itemEl = btnObj.get("item");
+        else if (btnObj.has("icon")) itemEl = btnObj.get("icon");
+        else if (btnObj.has("id")) itemEl = btnObj.get("id");
+
+        if (itemEl != null) {
+            if (itemEl.isJsonPrimitive()) {
+                itemRaw = itemEl.getAsString();
+            } else if (itemEl.isJsonObject()) {
+                JsonObject itemObj = itemEl.getAsJsonObject();
+                if (itemObj.has("id") && itemObj.get("id").isJsonPrimitive()) itemRaw = itemObj.get("id").getAsString();
+                else if (itemObj.has("itemId") && itemObj.get("itemId").isJsonPrimitive()) itemRaw = itemObj.get("itemId").getAsString();
+            }
+        }
+        InvButtonData data = new InvButtonData(x, y, command, normalizeItemId(itemRaw));
+        if (btnObj.has("backgroundIndex") && btnObj.get("backgroundIndex").isJsonPrimitive()) data.backgroundIndex = btnObj.get("backgroundIndex").getAsInt();
+        if (btnObj.has("anchorRight") && btnObj.get("anchorRight").isJsonPrimitive()) data.anchorRight = btnObj.get("anchorRight").getAsBoolean();
+        if (btnObj.has("anchorBottom") && btnObj.get("anchorBottom").isJsonPrimitive()) data.anchorBottom = btnObj.get("anchorBottom").getAsBoolean();
+        if (allowFolder && btnObj.has("folder") && btnObj.get("folder").isJsonPrimitive()) {
+            data.folder = btnObj.get("folder").getAsBoolean();
+            if (btnObj.has("folderName") && btnObj.get("folderName").isJsonPrimitive()) data.folderName = btnObj.get("folderName").getAsString();
+            if (btnObj.has("expandDirection") && btnObj.get("expandDirection").isJsonPrimitive()) data.expandDirection = btnObj.get("expandDirection").getAsString();
+            if (btnObj.has("children") && btnObj.get("children").isJsonArray()) {
+                for (var childEl : btnObj.getAsJsonArray("children")) {
+                    var child = parseButtonElement(childEl, false);
+                    if (child != null) data.children.add(child);
+                }
+            }
+        }
+        data.normalize();
+        return data;
     }
 
     public static String normalizeItemId(String raw) {

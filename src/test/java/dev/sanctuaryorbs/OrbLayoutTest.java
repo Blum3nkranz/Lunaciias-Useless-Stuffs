@@ -57,9 +57,9 @@ class OrbLayoutTest {
         }
     }
     @Test void newNameAndOptionsAreSearchableWithOldAliases(){
-        var c=new OrbConfig();assertEquals("Better Health Bar",UiStrings.text(UiLanguage.EN_US,"zh_cn","lus.feature"));
-        assertEquals("更好的血条",UiStrings.text(UiLanguage.ZH_CN,"en_us","lus.feature"));
-        for(String query:new String[]{"资源球 间距","Better Health Bar gap","Resource Orb HUD gap"})assertFalse(SettingsSearch.find(c,query).stream().anyMatch(e->e.key().equals("hud.gap")));
+        var c=new OrbConfig();assertEquals("Better Hotbar",UiStrings.text(UiLanguage.EN_US,"zh_cn","lus.feature"));
+        assertEquals("更好的快捷栏",UiStrings.text(UiLanguage.ZH_CN,"en_us","lus.feature"));
+        for(String query:new String[]{"资源球 间距","Better Hotbar gap","Better Health Bar gap","Resource Orb HUD gap"})assertFalse(SettingsSearch.find(c,query).stream().anyMatch(e->e.key().equals("hud.gap")));
         assertTrue(SettingsSearch.find(c,"边框 宽度").stream().anyMatch(e->e.key().equals("hud.border_width")));
         assertTrue(SettingsSearch.find(c,"border color").stream().anyMatch(e->e.key().equals("hud.color.border")));
     }
