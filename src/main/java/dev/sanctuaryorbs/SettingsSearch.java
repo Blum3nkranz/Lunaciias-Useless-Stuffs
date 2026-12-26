@@ -55,7 +55,7 @@ public final class SettingsSearch {
         for(String key:List.of("enabled","color","theme","opacity","overall_opacity","size","equipment"))entries.add(new Entry("hud","hud.inventory."+key,null,"背包 盔甲 饰品 宠物 Inventory HUD Armor Pet Equipment"));
         for(String key:List.of("pet_progress","pet_level"))entries.add(new Entry("hud","hud.inventory."+key,null,"宠物 经验 成长 满级 等级 pet experience xp level growth"));
         for(String key:List.of("enabled","color","theme","opacity","size"))entries.add(new Entry("hud","hud.hotbar."+key,null,"快捷栏 物品栏 替代 Hotbar replacement"));
-        for(String key:List.of("lus.feature","orbhud.enabled","lus.style","orbhud.numbers","orbhud.animate","orbhud.vanilla","lus.size","orbhud.preview","hud.life_enabled","hud.mana_enabled","hud.overflow","hud.vitality","hud.color.life","hud.color.shield","hud.color.mana","hud.color.overflow","hud.color.vitality","hud.experience","hud.color.experience"))entries.add(new Entry("hud",key,null,""));
+        for(String key:List.of("lus.feature","orbhud.enabled","lus.style","orbhud.numbers","orbhud.animate","orbhud.vanilla","orbhud.hide_actionbar","lus.size","orbhud.preview","hud.life_enabled","hud.mana_enabled","hud.overflow","hud.vitality","hud.color.life","hud.color.shield","hud.color.mana","hud.color.overflow","hud.color.vitality","hud.experience","hud.color.experience"))entries.add(new Entry("hud",key,null,key.equals("orbhud.hide_actionbar")?"隐藏状态栏 隐藏动作栏 actionbar":""));
         for(String key:List.of("hud.defense","hud.reduction","hud.text.defense","hud.text.reduction","hud.text.life","hud.text.life_max",
             "hud.text.shield","hud.text.mana","hud.text.mana_max","hud.text.overflow","hud.text.vitality","hud.text.vitality_max","hud.text.level"))
             entries.add(new Entry("hud",key,null,key.startsWith("hud.text.")?"字体大小 字号 font size text size":""));
@@ -67,7 +67,7 @@ public final class SettingsSearch {
 
 // #endif
         for(String key:List.of("screens.title","screens.protect","screens.cursor","screens.cursor_time","screens.server_button","screens.server_scroll","screens.server_preview"))entries.add(new Entry("screens",key,null,""));
-        for(String key:List.of("title","enabled","default_mode","remember_text","remember_mode","clear_history"))entries.add(new Entry("betterinput","betterinput."+key,null,"更好的输入 拍卖 集市 搜索 数量 价格 压价 历史记录 Better Input Auction Price Input Bazaar Sign Search Amount Price Undercut History"));
+        for(String key:List.of("title","enabled","default_mode","remember_text","remember_mode","clear_history"))entries.add(new Entry("betterinput","betterinput."+key,null,"更好的输入 拍卖 集市 搜索 数量 价格 压价 历史记录 银行 存钱 取钱 keep 1b 全场景 木牌 Better Input Auction Price Input Bazaar Sign Search Amount Price Undercut History Bank Deposit Withdraw"));
         entries.add(new Entry("clickgui","lus.language",null,"language 中文 English 通用设置 General settings"));
         entries.add(new Entry("clickgui","updates.check",null,"更新 检查 更新推送 新版本 GitHub Release update check version"));
         entries.add(new Entry("clickgui","updates.check_now",null,"立即检查更新 手动更新 check update now github release"));

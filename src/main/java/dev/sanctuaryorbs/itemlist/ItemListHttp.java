@@ -5,7 +5,7 @@ import java.time.Duration;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** Shared HTTP client and dynamic User-Agent for Item List and Market Price requests. */
-final class ItemListHttp {
+public final class ItemListHttp {
     private static final HttpClient CLIENT = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NORMAL)
         .connectTimeout(Duration.ofSeconds(15))
@@ -14,11 +14,11 @@ final class ItemListHttp {
 
     private ItemListHttp() {}
 
-    static HttpClient client() {
+    public static HttpClient client() {
         return CLIENT;
     }
 
-    static String userAgent() {
+    public static String userAgent() {
         return USER_AGENT;
     }
 
@@ -31,6 +31,6 @@ final class ItemListHttp {
         } catch (Throwable ignored) {
             // Unit tests run without a FabricLoader runtime.
         }
-        return "LUS-ItemList/1.0.1";
+        return "LUS-ItemList/1.0.2";
     }
 }

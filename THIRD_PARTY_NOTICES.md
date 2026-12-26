@@ -346,3 +346,17 @@ extracts only the `hypixelModel` ID-to-model entries from PackDisabler's
 `HypixelItemModels` follows PackDisabler's `:` -> `-` normalization and
 `skin` -> `id` lookup order while keeping full compatibility with PackDisabler's
 runtime whitelist and replacements. No PackDisabler binary is bundled.
+
+## Shard Fusion Optimizer API (both editions)
+
+SkyShards, copyright (c) 2026 Campion, MIT.
+https://github.com/Campionnn/SkyShards
+Fixed source commit: `dee7f05909cc1438b4899408fd5e6c024c192701`, branch `master`.
+Complete notice: `licenses/SkyShards-MIT.txt`.
+`src/main/resources/assets/sanctuary_orbs/data/shard-fusion-data.json.gz` is a
+GZIP-compressed copy of SkyShards' `public/fusion-data.json` (325 shards,
+131,748 fusion recipes; no CC BY-NC-SA Wiki corpus data is bundled).
+`dev.sanctuaryorbs.shards.ShardFusionSolver` is a pure-Java port of
+`src/services/fusionMath.ts`, `src/services/minCostSolver.ts`, and
+`src/services/recipeTree.ts` integrated with LUS's `MarketPrices` and
+`MarketPriceService`.

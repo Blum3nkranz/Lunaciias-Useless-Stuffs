@@ -25,6 +25,12 @@ public final class SkyblockContext {
         if(!multiplayer||title==null)return false;
         return stripFormatting(title).toUpperCase(Locale.ROOT).contains("SKYBLOCK");
     }
+    public static boolean isOnSkyblock(boolean multiplayer,String title,boolean locationSkyblock){
+        return multiplayer&&(locationSkyblock||hasSkyblockSidebar(true,title));
+    }
+    public static boolean canShowHud(boolean enabled,boolean preview,boolean playerPresent,boolean spectator,boolean onSkyblock){
+        return enabled&&playerPresent&&!spectator&&(preview||onSkyblock);
+    }
     public static boolean canShow(boolean enabled,boolean preview,boolean playerPresent,boolean spectator,
                                   boolean multiplayer,String title,boolean resourcesFresh){
         return enabled&&playerPresent&&!spectator&&(preview||(hasSkyblockSidebar(multiplayer,title)&&resourcesFresh));

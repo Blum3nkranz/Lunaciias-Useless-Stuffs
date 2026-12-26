@@ -18,8 +18,8 @@ public final class HudPainter {
             return of(d,HudOptions.DEFAULT);
         }
         public static Fills of(Data d,HudOptions options) {
-            var h=ResourceMath.layers(d.life.current(),d.life.max(),d.shield);
-            var m=ResourceMath.layers(d.mana.current(),d.mana.max(),options.overflow()?d.overflow:0);
+            var h=d.life==null?new ResourceMath.Layers(0,0):ResourceMath.layers(d.life.current(),d.life.max(),d.shield);
+            var m=d.mana==null?new ResourceMath.Layers(0,0):ResourceMath.layers(d.mana.current(),d.mana.max(),options.overflow()?d.overflow:0);
             return new Fills(h.base(),h.total(),m.base(),m.total(),!options.vitality()||d.vitality==null?0:d.vitality.ratio());
         }
     }
@@ -62,13 +62,13 @@ public final class HudPainter {
     public static void paintText(Text text,int width,int height,double requested,boolean numbers,Data d,HudStyle style,HudOptions options,HudTextSettings sizes) {
         double s=scale(width,requested,options),offset=orbOffset(s,options),cy=height-bottomInset(style)*s;
         double left=width/2-offset,right=width/2+offset;
-        if(options.life())defenseText(text,left,cy,s,d.defense,sizes);
-        if(numbers&&options.life()) {
+        if(options.life()&&d.life!=null)defenseText(text,left,cy,s,d.defense,sizes);
+        if(numbers&&options.life()&&d.life!=null) {
             valueText(text,left,cy,s,d.life,0xffffe5dc,0xffb6b3bd,sizes.life,sizes.lifeMax,true,43,39);
             // Always show shield, including zero, so its meaning and exhaustion are unambiguous.
             scaledText(text,"+"+NUM.format(d.shield),left,cy-9*s,.65*s,37*s,sizes.shield,0xffffffff);
         }
-        if(numbers&&options.mana()) {
+        if(numbers&&options.mana()&&d.mana!=null) {
             double manaX=options.vitality()?right-13*s:right;
             valueText(text,manaX,cy,s,d.mana,0xffb2cfff,0xffc2bcc5,sizes.mana,sizes.manaMax,false,options.vitality()?21:43,options.vitality()?21:39);
             if(options.vitality())valueText(text,right+13*s,cy,s,d.vitality,0xffd7a09e,0xffc2bcc5,sizes.vitality,sizes.vitalityMax,false,21,21);
@@ -80,12 +80,12 @@ public final class HudPainter {
     /** The movable path keeps the original glyph metrics; only component origins change. */
     public static void paintText(Text text,boolean numbers,Data d,HudOptions options,HudTextSettings sizes,HudLayout layout){
         double s=layout.orbScale();
-        if(layout.enabled(HudComponent.HEALTH)){
+        if(layout.enabled(HudComponent.HEALTH)&&options.life()&&d.life!=null){
             var r=layout.bounds(HudComponent.HEALTH);double x=r.x()+42*s,cy=r.y()+layout.defensePadding()+42*s;
             defenseText(text,x,cy,s,d.defense,sizes);
             if(numbers){valueText(text,x,cy,s,d.life,0xffffe5dc,0xffb6b3bd,sizes.life,sizes.lifeMax,true,43,39);scaledText(text,"+"+NUM.format(d.shield),x,cy-9*s,.65*s,37*s,sizes.shield,0xffffffff);}
         }
-        if(numbers&&layout.enabled(HudComponent.MANA)){
+        if(numbers&&layout.enabled(HudComponent.MANA)&&options.mana()&&d.mana!=null){
             var r=layout.bounds(HudComponent.MANA);double x=r.x()+42*s,cy=r.y()+42*s,manaX=options.vitality()?x-13*s:x;
             valueText(text,manaX,cy,s,d.mana,0xffb2cfff,0xffc2bcc5,sizes.mana,sizes.manaMax,false,options.vitality()?21:43,options.vitality()?21:39);
             if(options.vitality())valueText(text,x+13*s,cy,s,d.vitality,0xffd7a09e,0xffc2bcc5,sizes.vitality,sizes.vitalityMax,false,21,21);

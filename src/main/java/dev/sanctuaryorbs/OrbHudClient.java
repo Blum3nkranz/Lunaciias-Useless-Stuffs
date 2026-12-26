@@ -28,6 +28,8 @@ public final class OrbHudClient implements ClientModInitializer {
     private static Object cachedSidebarLevel,cachedSidebarObjective;
     private static Component cachedSidebarDisplay;
     private static boolean cachedHasServer,cachedOnSkyblock;
+    private static long cachedLocationGeneration=-1L;
+    private static net.minecraft.client.multiplayer.ClientLevel lastTickLevel;
     private static String cachedSidebarTitle;
     public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("sanctuary_orbs", path); }
 
@@ -72,23 +74,16 @@ public final class OrbHudClient implements ClientModInitializer {
             if(!overlay)AutoExperiments.onMessage(raw);
             if(!overlay)AutoCloseChest.onMessage(raw);
 // #endif
-            if(!overlay&&config.enabled&&config.inventoryHud.equipment)EquipmentPetCache.onMessage(raw);
+            if(!overlay&&config.enabled&&(config.inventoryHud.equipment||(config.inventoryHud.petProgress&&config.inventoryHud.enabled)))EquipmentPetCache.onMessage(raw);
 // #if CHEAT
             if (!overlay) ManualLeap.chat(raw);
 // #endif
-            if (overlay && onSkyblock()) {
-                var update = ActionBarParser.parse(raw);
-                STATE.update(update, System.currentTimeMillis());
-                var player = Minecraft.getInstance().player;
-                if (update.health() != null && player != null)
-                    STATE.resolvedHealth = ResourceMath.health(update.health(), player.getHealth(), player.getMaxHealth());
-            }
             return true;
         });
         // DISCONNECT can originate on Netty (observed in the user's log). State and GL texture
         // cleanup must both run on the client/render thread, including during quick reconnects.
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(()->{reset(false);UpdateChecker.onJoin();}));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(()->reset(true)));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(()->{if(client.getConnection()!=handler)return;reset(false);UpdateChecker.onJoin();}));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(()->{if(client.getConnection()!=null&&client.getConnection()!=handler)return;reset(true);}));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             dev.sanctuaryorbs.itemlist.ItemListFeature.tick();
             DiscoveryChat.begin(client);
@@ -101,7 +96,8 @@ public final class OrbHudClient implements ClientModInitializer {
             EquipmentPetCache.savePending();
             DiscoveryChat.tick(client);
             UpdateChecker.tick(client);
-            if (client.level == null || !onSkyblock()) STATE.clear();
+            if(client.level!=lastTickLevel){lastTickLevel=client.level;STATE.resolvedHealth=null;cachedSidebarLevel=null;}
+            if(client.level==null||client.getConnection()==null||client.getCurrentServer()==null)STATE.clear();
             while(openKey.consumeClick())if(client.gui.screen()==null)openPage="settings";
             while(greenhouseKey.consumeClick())if(client.gui.screen()==null&&client.player!=null&&client.isWindowActive())openPage="greenhouse";
             if(openPage!=null){String page=openPage;openPage=null;client.gui.setScreen(switch(page){case "esp"->new LusScreen("esp",null,false,"");case "wolfslayer"->new LusScreen("wolfslayer",null,false,"");case "greenhouse"->new GreenhouseScreen(null);case "invbuttons"->new LusScreen("invbuttons",null,false,"");case "invbuttons_edit"->new dev.sanctuaryorbs.invbuttons.InvButtonEditorScreen(null);case "itemlist"->new LusScreen("itemlist",null,false,"");case "itemcustomize"->new dev.sanctuaryorbs.customize.ItemCustomizeScreen(null,false);case "itemcustomize_list"->new dev.sanctuaryorbs.customize.ItemCustomizeScreen(null,true);case "itemcustomize_settings"->new LusScreen("itemcustomize",null,false,"");default->new OrbSettingsScreen();});}
@@ -215,36 +211,62 @@ AdventureFeatures.cancel(); ContainerFeatures.reset(); config = OrbConfig.load()
             }
         });
     }
-    private static void reset(boolean disconnected) { WolfSlayerCapture.stop(disconnected?"disconnect":"world_change"); ContainerFeatures.reset(); BetterInput.reset(); MotionBlur.reset(); DiscoveryChat.reset();AdventureFeatures.disconnect();
+    public static void observeActionBar(Component message) {
+        if (message == null) return;
+        var update = ActionBarParser.parse(message.getString());
+        if (update.health() == null && update.mana() == null && update.vitality() == null && update.defense() == null && update.overflow() == null) return;
+        STATE.update(update, System.currentTimeMillis());
+        var player = Minecraft.getInstance().player;
+        if (update.health() != null && player != null)
+            STATE.resolvedHealth = ResourceMath.health(update.health(), player.getHealth(), player.getMaxHealth());
+    }
+    private static void reset(boolean disconnected) { WolfSlayerCapture.stop(disconnected?"disconnect":"world_change"); ContainerFeatures.reset(); BetterInput.reset(); MotionBlur.reset(); DiscoveryChat.reset(); if(disconnected)AdventureFeatures.disconnect(); else AdventureFeatures.cancel();
 // #if CHEAT
 ManualLeap.reset();
 // #endif
 if(disconnected)EquipmentPetCache.disconnected();else EquipmentPetCache.joined(Minecraft.getInstance());
-NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; EspLocation.reset(); OrbRenderer.reset(); CustomEsp.reset(); }
+NotificationHud.clear();ScreenTweaks.CURSOR.clear();STATE.clear(); preview = false; cachedSidebarLevel = null; cachedSidebarObjective = null; cachedSidebarDisplay = null; cachedSidebarTitle = null; cachedOnSkyblock = false; cachedLocationGeneration = -1L; lastTickLevel = null; EspLocation.reset(); OrbRenderer.reset(); CustomEsp.reset(); }
     static boolean shouldRenderVanillaHud(boolean storageActive, boolean orbHudActive, boolean hideWhenOrbHudActive) {
         return !storageActive && (!orbHudActive || !hideWhenOrbHudActive);
     }
     public static boolean active() {
         var mc = Minecraft.getInstance();
-        refreshSidebarCache(mc);
-        return config != null && SkyblockContext.canShow(config.enabled,preview,mc.player!=null,
-            mc.player!=null&&mc.player.isSpectator(),cachedHasServer,cachedSidebarTitle,STATE.fresh(System.currentTimeMillis()));
+        return config != null && SkyblockContext.canShowHud(config.enabled,preview,mc.player!=null,
+            mc.player!=null&&mc.player.isSpectator(),onSkyblock());
     }
     static boolean onSkyblock() {
         refreshSidebarCache(Minecraft.getInstance());
         return cachedOnSkyblock;
     }
+    static net.minecraft.world.scores.Objective sidebarObjective(Minecraft mc) {
+        var level = mc.level;
+        if (level == null) return null;
+        var board = level.getScoreboard();
+        if (mc.player != null) {
+            var team = board.getPlayersTeam(mc.player.getScoreboardName());
+            if (team != null) {
+                var color = team.getColor();
+                if (color.isPresent()) {
+                    var teamSidebar = board.getDisplayObjective(color.get().displaySlot());
+                    if (teamSidebar != null) return teamSidebar;
+                }
+            }
+        }
+        return board.getDisplayObjective(DisplaySlot.SIDEBAR);
+    }
     private static void refreshSidebarCache(Minecraft mc){
         boolean hasServer=mc.getCurrentServer()!=null;
         var level=mc.level;
-        var sidebar=level==null?null:level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+        var sidebar=sidebarObjective(mc);
         var display=sidebar==null?null:sidebar.getDisplayName();
+        long locGen=AdventureLocation.generation();
         if(level==cachedSidebarLevel&&hasServer==cachedHasServer&&sidebar==cachedSidebarObjective
-            &&java.util.Objects.equals(display,cachedSidebarDisplay))return;
+            &&locGen==cachedLocationGeneration&&java.util.Objects.equals(display,cachedSidebarDisplay))return;
         cachedSidebarLevel=level;cachedHasServer=hasServer;cachedSidebarObjective=sidebar;
+        cachedLocationGeneration=locGen;
         cachedSidebarDisplay=display==null?null:display.copy();
         cachedSidebarTitle=display==null?null:display.getString();
-        cachedOnSkyblock=SkyblockContext.hasSkyblockSidebar(hasServer,cachedSidebarTitle);
+        cachedOnSkyblock=SkyblockContext.isOnSkyblock(hasServer,cachedSidebarTitle,AdventureLocation.skyblock());
     }
 }
 

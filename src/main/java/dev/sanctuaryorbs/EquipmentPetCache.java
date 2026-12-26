@@ -39,7 +39,7 @@ public final class EquipmentPetCache {
     private static final com.google.gson.Gson GSON=new com.google.gson.Gson();
     private record TabRow(int order,GameType mode,String team,String name,net.minecraft.network.chat.Component display){}
     private static final java.util.Map<PlayerInfo,TabRow> tabRows=new java.util.IdentityHashMap<>();
-    private static Object tabConnection,observedMenu;
+    private static Object tabConnection,tabWorld,observedMenu;
     private static String tabContext="";
     private static String observedContext="",observedTitle="";
     private static List<ItemStack> menuSnapshot=List.of();
@@ -53,7 +53,7 @@ public final class EquipmentPetCache {
 
     private EquipmentPetCache() {}
 
-    public static void disconnected() { flush();connection=null; ticks=0; lastTabPet=""; }
+    public static void disconnected() { flush();connection=null; tabWorld=null; ticks=0; lastTabPet=""; }
     private record Context(String profile,String name,String realm,long epoch){}
     private static final java.util.Map<String,Context> accounts=new java.util.HashMap<>();
     private static final java.util.Map<String,Long> profileEpochs=new java.util.HashMap<>();
@@ -70,7 +70,7 @@ public final class EquipmentPetCache {
             profile=saved==null?"":saved.profile;profileName=saved==null?"":saved.name;realm=saved==null?"normal":saved.realm;
             epoch=saved==null?++nextEpoch:saved.epoch;lastTabPet="";
         }
-        account=nextAccount;connection=client.getConnection();
+        account=nextAccount;connection=client.getConnection();tabWorld=null;
         DATA.activate(account,profile,realm,epoch);
         if(DATA.petKnown())lastTabPet=DATA.petName().isEmpty()?"<empty>":DATA.petName();
         rememberContext();
@@ -168,9 +168,10 @@ public final class EquipmentPetCache {
     private static void observeTab(Minecraft client) {
         var players=client.getConnection().getOnlinePlayers();
         String selected=account+"/"+profile+"/"+realm+"/"+epoch;
-        boolean changed=tabConnection!=client.getConnection()||players.size()!=tabRows.size()||!tabContext.equals(selected);
+        boolean changed=tabConnection!=client.getConnection()||tabWorld!=client.level||players.size()!=tabRows.size()||!tabContext.equals(selected);
         tabContext=selected;
         if(tabConnection!=client.getConnection()){tabRows.clear();tabConnection=client.getConnection();}
+        tabWorld=client.level;
         for(var info:players){
             var old=tabRows.get(info);var display=info.getTabListDisplayName();
             String team=info.getTeam()==null?"":info.getTeam().getName(),name=info.getProfile().name();

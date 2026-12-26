@@ -12,13 +12,24 @@ public final class OrbRenderer {
     public static void reset() { last=0;previous=null;lastOptions=null;TEXTURE.close(); }
     public static void render(GuiGraphicsExtractor g,boolean demo) {
         var mc=Minecraft.getInstance();var cfg=OrbHudClient.config;var state=OrbHudClient.STATE;
-        if(!demo&&(state.health==null||state.mana==null))return;
-        var health=demo?new ResourceMath.Health(new ActionBarParser.Resource(5647,5647),1200):
-            (state.resolvedHealth!=null?state.resolvedHealth:ResourceMath.health(state.health,mc.player.getHealth(),mc.player.getMaxHealth()));
-        var d=new HudPainter.Data(health.life(),health.shield(),demo?new ActionBarParser.Resource(781,781):state.mana,
-            demo?600:state.overflow,demo?new ActionBarParser.Resource(124,124):state.freshVitality(System.currentTimeMillis()),
+        long nowMs=System.currentTimeMillis();
+        boolean hasHealth=demo||state.hasFreshHealth(nowMs);
+        boolean hasMana=demo||state.hasFreshMana(nowMs);
+        if(!demo&&!hasHealth&&!hasMana&&!cfg.experienceBar)return;
+        ResourceMath.Health health=demo?new ResourceMath.Health(new ActionBarParser.Resource(5647,5647),1200):
+            (!hasHealth?null:(state.resolvedHealth!=null?state.resolvedHealth:ResourceMath.health(state.health,mc.player.getHealth(),mc.player.getMaxHealth())));
+        var life=health==null?null:health.life();
+        double shield=health==null?0:health.shield();
+        var mana=demo?new ActionBarParser.Resource(781,781):(hasMana?state.mana:null);
+        var d=new HudPainter.Data(life,shield,mana,
+            demo?600:(hasMana?state.overflow:0),demo?new ActionBarParser.Resource(124,124):state.freshVitality(nowMs),
             demo?1047:state.defense,demo?398:mc.player.experienceLevel,demo?.67:mc.player.experienceProgress);
-        var options=HudOptions.of(cfg);var target=HudPainter.Fills.of(d,options);long now=System.nanoTime();
+        var layoutOptions=HudOptions.of(cfg);
+        var options=(layoutOptions.life()==(layoutOptions.life()&&hasHealth)&&layoutOptions.mana()==(layoutOptions.mana()&&hasMana))
+            ?layoutOptions
+            :new HudOptions(layoutOptions.life()&&hasHealth,layoutOptions.mana()&&hasMana,layoutOptions.overflow(),layoutOptions.vitality(),
+                layoutOptions.experience(),layoutOptions.experienceColor(),layoutOptions.colors(),layoutOptions.frame(),layoutOptions.layout());
+        var target=HudPainter.Fills.of(d,options);long now=System.nanoTime();
         double dt=last==0?1:Math.clamp((now-last)/1e9,0,1);last=now;
         double k=cfg.animate?1-Math.exp(-dt*12):1;
         if(previous==null||!options.equals(lastOptions))previous=target;lastOptions=options;

@@ -157,3 +157,11 @@ Wiki revision boundaries, deployment details and native/browser validation.
   `hypixel-item-models.json` extracts only the `hypixelModel` entries from PackDisabler's `skyblock-items.json`,
   and `HypixelItemModels` aligns ID normalization (`:` -> `-`) and `skin` -> `id` precedence while respecting
   PackDisabler's whitelist and replacements at render time. Full notice in THIRD_PARTY_NOTICES.md.
+
+
+- Shard Fusion Optimizer API: Campionnn/SkyShards (MIT, Copyright (c) 2026 Campion,
+  https://github.com/Campionnn/SkyShards, commit `dee7f05909cc1438b4899408fd5e6c024c192701`).
+  Bundled gzipped `public/fusion-data.json` at
+  `src/main/resources/assets/sanctuary_orbs/data/shard-fusion-data.json.gz`; pure-Java port of
+  `fusionMath.ts`, `minCostSolver.ts`, and `recipeTree.ts` in `dev.sanctuaryorbs.shards`.
+  Full notice: `licenses/SkyShards-MIT.txt` and `THIRD_PARTY_NOTICES.md`. No Wiki corpus data is bundled.

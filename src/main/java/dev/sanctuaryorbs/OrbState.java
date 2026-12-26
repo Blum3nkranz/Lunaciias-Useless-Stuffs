@@ -12,8 +12,14 @@ public final class OrbState {
         if (update.defense() != null) defense = update.defense();
         if (update.overflow() != null) overflow = update.overflow();
     }
+    public boolean hasFreshHealth(long now) {
+        return health != null && now - healthAt < 12_000;
+    }
+    public boolean hasFreshMana(long now) {
+        return mana != null && now - manaAt < 12_000;
+    }
     public boolean fresh(long now) {
-        return health != null && mana != null && now - healthAt < 12_000 && now - manaAt < 12_000;
+        return hasFreshHealth(now) && hasFreshMana(now);
     }
     public ActionBarParser.Resource freshVitality(long now) {
         return now - vitalityAt < 12_000 ? vitality : null;

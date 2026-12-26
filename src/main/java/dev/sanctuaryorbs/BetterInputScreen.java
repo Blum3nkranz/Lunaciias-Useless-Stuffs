@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -41,6 +42,11 @@ public final class BetterInputScreen extends Screen {
     private final SignTextSlot slot;
     private final ItemStack previewItem;
     private final long lowestBin;
+    private final long purseCoins;
+    private final String promptSubtitle;
+    private final boolean hasBazaarQuick;
+    private final boolean hasBankKeep;
+    private final boolean hasPromptSubtitle;
 
     private BetterInputLogic.InputMode mode;
     private EditBox inputBox;
@@ -68,6 +74,19 @@ public final class BetterInputScreen extends Screen {
         ItemStack previewItem,
         long lowestBin
     ) {
+        this(kind, twoLineSearch, sign, originalLines, slot, previewItem, lowestBin, -1L);
+    }
+
+    public BetterInputScreen(
+        BetterInputLogic.InputKind kind,
+        boolean twoLineSearch,
+        SignBlockEntity sign,
+        String[] originalLines,
+        SignTextSlot slot,
+        ItemStack previewItem,
+        long lowestBin,
+        long purseCoins
+    ) {
         super(UiText.of("betterinput.kind." + kind.langId));
         this.kind = kind;
         this.twoLineSearch = twoLineSearch;
@@ -77,6 +96,13 @@ public final class BetterInputScreen extends Screen {
         this.slot = slot == null ? SignTextSlot.FRONT : slot;
         this.previewItem = previewItem == null ? ItemStack.EMPTY : previewItem;
         this.lowestBin = lowestBin;
+        this.purseCoins = purseCoins;
+        this.hasBazaarQuick = kind == BetterInputLogic.InputKind.BAZAAR_AMOUNT;
+        this.hasBankKeep = kind == BetterInputLogic.InputKind.BANK_DEPOSIT;
+        this.promptSubtitle = (kind == BetterInputLogic.InputKind.GENERIC_NUMBER || kind == BetterInputLogic.InputKind.GENERIC_TEXT)
+            ? BetterInputLogic.extractPromptSubtitle(originalLines, twoLineSearch)
+            : "";
+        this.hasPromptSubtitle = !this.promptSubtitle.isEmpty();
         this.mode = BetterInput.initialMode(kind);
     }
 
@@ -89,8 +115,12 @@ public final class BetterInputScreen extends Screen {
         int maxHistRows = BetterInput.config() == null ? BetterInputLogic.MAX_HISTORY : BetterInput.config().maxHistory;
         int visibleRows = Math.max(1, Math.min(maxHistRows, BetterInputLogic.MAX_HISTORY));
         boolean hasHeaderItem = !previewItem.isEmpty();
-        int topSection = hasHeaderItem ? 78 : (kind.supportsUndercut ? 60 : (kind.numeric ? 46 : 32));
-        int controlsSection = kind.supportsUndercut ? 76 : (isSearch ? 32 : 52);
+        int topSection = hasHeaderItem
+            ? 78
+            : ((kind.supportsUndercut || hasBankKeep)
+                ? 60
+                : (kind.numeric ? (hasPromptSubtitle ? 58 : 46) : (hasPromptSubtitle ? 44 : 32)));
+        int controlsSection = (kind.supportsUndercut || hasBazaarQuick || hasBankKeep) ? 76 : (isSearch ? 32 : 52);
         int bodyHeight = isSearch ? Math.max(visibleRows * ROW_H, MAX_MATCHES * MATCH_ROW_H) : visibleRows * ROW_H;
         int historySection = 26 + bodyHeight + 18;
 
@@ -141,11 +171,40 @@ public final class BetterInputScreen extends Screen {
             historyBottom = matchBottom;
         } else {
             int btnY = fieldY + 27;
+            if (hasBazaarQuick) {
+                int[] amounts = BetterInputLogic.BAZAAR_QUICK_AMOUNTS;
+                int gap = 4;
+                int eachW = (innerW - gap * (amounts.length - 1)) / amounts.length;
+                for (int i = 0; i < amounts.length; i++) {
+                    int qty = amounts[i];
+                    int bw = i == amounts.length - 1 ? innerW - (eachW + gap) * i : eachW;
+                    var quickBtn = new UiTheme.FlatButton(Component.literal(String.valueOf(qty)), () -> applyText(String.valueOf(qty), !isShiftDown()));
+                    quickBtn.setTooltip(Tooltip.create(UiText.of("betterinput.quick_amount.hint")));
+                    quickBtn.setRectangle(bw, 20, fieldX + i * (eachW + gap), btnY);
+                    addRenderableWidget(quickBtn);
+                }
+                btnY += 24;
+            }
             doneButton = new UiTheme.FlatButton(UiText.of("betterinput.done"), this::submit);
             doneButton.setRectangle(innerW, 20, fieldX, btnY);
             addRenderableWidget(doneButton);
 
-            if (kind.supportsUndercut) {
+            if (hasBankKeep) {
+                long deposit = BetterInputLogic.computeKeepReserveDeposit(purseCoins, BetterInputLogic.KEEP_1B_RESERVE);
+                Component keepLabel = deposit > 0
+                    ? UiText.of("betterinput.keep_1b_amount", BetterInputLogic.formatCompact(deposit))
+                    : UiText.of("betterinput.keep_1b_insufficient");
+                var keepBtn = new UiTheme.FlatButton(keepLabel, () -> {
+                    if (deposit > 0) applyText(String.valueOf(deposit), !isShiftDown());
+                });
+                keepBtn.active = deposit > 0;
+                if (deposit > 0) {
+                    keepBtn.setTooltip(Tooltip.create(UiText.of("betterinput.quick_amount.hint")));
+                }
+                keepBtn.setRectangle(innerW, 20, fieldX, btnY + 24);
+                addRenderableWidget(keepBtn);
+                modeButton = null;
+            } else if (kind.supportsUndercut) {
                 modeButton = new UiTheme.FlatButton(modeLabel(), () -> {
                     mode = mode == BetterInputLogic.InputMode.NORMAL
                         ? BetterInputLogic.InputMode.UNDERCUT
@@ -199,6 +258,10 @@ public final class BetterInputScreen extends Screen {
         if (selectedMatch >= suggestions.size()) {
             selectedMatch = suggestions.isEmpty() ? -1 : suggestions.size() - 1;
         }
+    }
+
+    private boolean isShiftDown() {
+        return minecraft != null && minecraft.hasShiftDown();
     }
 
     private Component modeLabel() {
@@ -368,12 +431,27 @@ public final class BetterInputScreen extends Screen {
             g.centeredText(font, header, cx, textY, UiTheme.ACCENT);
             textY += 12;
 
+            // Prompt subtitle for generic SkyBlock signs
+            if (hasPromptSubtitle) {
+                g.centeredText(font, font.plainSubstrByWidth(promptSubtitle, panelW - 24), cx, textY, UiTheme.MUTED);
+                textY += 12;
+            }
+
             // Lowest BIN display for Auction Price
             if (kind.supportsUndercut) {
                 String lbinText = lowestBin > 0
                     ? UiText.of("betterinput.lowest_bin", BetterInputLogic.formatCompact(lowestBin)).getString()
                     : UiText.of("betterinput.lowest_bin_unknown").getString();
                 g.centeredText(font, lbinText, cx, textY, lowestBin > 0 ? 0xffffb84d : UiTheme.MUTED);
+                textY += 12;
+            }
+
+            // Purse balance display for Bank Deposit
+            if (hasBankKeep) {
+                String purseText = purseCoins >= 0
+                    ? UiText.of("betterinput.purse", BetterInputLogic.formatCompact(purseCoins)).getString()
+                    : UiText.of("betterinput.purse_unknown").getString();
+                g.centeredText(font, purseText, cx, textY, purseCoins >= 0 ? 0xffffd86b : UiTheme.MUTED);
                 textY += 12;
             }
 

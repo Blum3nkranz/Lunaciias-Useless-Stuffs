@@ -46,6 +46,9 @@ public class LusScreen extends Screen {
     private String restoredSearch="";
     private String confirmResetSection="";
     private boolean focusRevealed;
+    private HudSettingsLayout.Tab hudTab=HudSettingsLayout.Tab.GENERAL;
+    private final EnumSet<HudSettingsLayout.Group> expandedHudGroups=EnumSet.of(HudSettingsLayout.Group.DISPLAY);
+    private FloatingWindow buildingWindow;
     private net.minecraft.client.KeyMapping captureKey;
     private UiTheme.FlatButton captureButton;
     private final Set<EspCondition> collapsed=Collections.newSetFromMap(new IdentityHashMap<>());
@@ -81,8 +84,13 @@ public class LusScreen extends Screen {
         rows=addRenderableWidget(new Rows(contentX,top+60+FontSizing.extraHeight()*2+extra,contentWidth,panelHeight-72-FontSizing.extraHeight()*2-extra));
         search.setResponder(s->{cancelDrag();populate();});
         if(blocks){ConditionModules.root(rule);selectedGroup=rule.condition;}
+        if(!focusRevealed&&!focusKey.isEmpty()&&section.equals("hud")){
+            hudTab=HudSettingsLayout.tabForKey(focusKey);
+            var grp=HudSettingsLayout.groupForKey(focusKey);
+            if(grp!=null)expandedHudGroups.add(grp);
+        }
         populate();rows.setScrollAmount(savedScroll);
-        if(!focusRevealed&&!focusKey.isEmpty())rows.reveal(focusKey);
+        if(!focusRevealed&&!focusKey.isEmpty())rows.reveal(section.equals("hud")?HudSettingsLayout.revealKey(focusKey):focusKey);
         focusRevealed=true;
     }
     private final class SidebarGroup {
@@ -517,70 +525,98 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
     }
     private void hud(){
         var c=OrbHudClient.config;
-        rows.heading("ui.group.display");
+        final FloatingWindow win=buildingWindow;
+        final HudSettingsLayout.Tab activeTab=win!=null?win.hudTab:hudTab;
+        final EnumSet<HudSettingsLayout.Group> expanded=win!=null?win.expandedHudGroups:expandedHudGroups;
         toggle("orbhud.enabled",()->c.enabled,()->c.enabled=!c.enabled);
-        var style=new UiTheme.FlatButton(UiText.of(c.style.key()),()->{c.style=c.style.next();refresh();});rows.add("lus.style",UiText.of("lus.style"),List.of(style));
-        toggle("hud.life_enabled",()->c.lifeOrb,()->c.lifeOrb=!c.lifeOrb);
-        toggle("hud.mana_enabled",()->c.manaOrb,()->c.manaOrb=!c.manaOrb);
-        toggle("hud.overflow",()->c.showOverflow,()->c.showOverflow=!c.showOverflow);
-        toggle("hud.vitality",()->c.showVitality,()->c.showVitality=!c.showVitality);
-        toggle("hud.experience",()->c.experienceBar,()->c.experienceBar=!c.experienceBar);
-        toggle("hud.defense",()->c.hudText.showDefense,()->c.hudText.showDefense=!c.hudText.showDefense);
-        toggle("hud.reduction",()->c.hudText.showReduction,()->c.hudText.showReduction=!c.hudText.showReduction);
-        rows.heading("ui.group.colors");
-        colorSetting("hud.color.experience",c.experienceColor==0?c.clickGui.accent:c.experienceColor,v->c.experienceColor=v);
-        colorSetting("hud.color.border",c.orbBorderColor==0?c.clickGui.accent:c.orbBorderColor,v->c.orbBorderColor=v);
-        rows.add("hud.border_theme",null,List.of(flat("hud.border_theme",()->{c.orbBorderColor=0;refresh();})));
-        colorSetting("hud.color.life",c.lifeColor,v->c.lifeColor=v);
-        colorSetting("hud.color.shield",c.shieldColor,v->c.shieldColor=v);
-        colorSetting("hud.color.mana",c.manaColor,v->c.manaColor=v);
-        colorSetting("hud.color.overflow",c.overflowColor,v->c.overflowColor=v);
-        colorSetting("hud.color.vitality",c.vitalityColor,v->c.vitalityColor=v);
-        rows.heading("ui.group.layout");
-        toggle("orbhud.numbers",()->c.showNumbers,()->c.showNumbers=!c.showNumbers);
-        toggle("orbhud.animate",()->c.animate,()->c.animate=!c.animate);
-        toggle("orbhud.vanilla",()->c.hideVanillaBars,()->c.hideVanillaBars=!c.hideVanillaBars);
-        toggle("orbhud.hide_actionbar",()->c.hideActionbar,()->c.hideActionbar=!c.hideActionbar);
-        rows.add("lus.size",UiText.of("lus.size"),List.of(new Slider(.65,1.25,()->c.orbScale,v->c.orbScale=Math.round(v*100)/100d,v->Math.round(v*100)+"%")));
-        percentSetting("hud.opacity",0,1,()->c.orbOpacity,v->c.orbOpacity=v);
-        pixelSetting("hud.border_width",8,()->c.orbBorderWidth,v->c.orbBorderWidth=v);
-        rows.add("hud.editor",null,List.of(flat("hud.editor",this::openHudEditor)));
-        inventorySettings();
-        rows.heading("ui.group.hud_text");
-        rows.note("hud.text.hint");
-        textSize("hud.text.defense",()->c.hudText.defense,v->c.hudText.defense=v);
-        textSize("hud.text.reduction",()->c.hudText.reduction,v->c.hudText.reduction=v);
-        textSize("hud.text.life",()->c.hudText.life,v->c.hudText.life=v);
-        textSize("hud.text.life_max",()->c.hudText.lifeMax,v->c.hudText.lifeMax=v);
-        textSize("hud.text.shield",()->c.hudText.shield,v->c.hudText.shield=v);
-        textSize("hud.text.mana",()->c.hudText.mana,v->c.hudText.mana=v);
-        textSize("hud.text.mana_max",()->c.hudText.manaMax,v->c.hudText.manaMax=v);
-        textSize("hud.text.overflow",()->c.hudText.overflow,v->c.hudText.overflow=v);
-        textSize("hud.text.vitality",()->c.hudText.vitality,v->c.hudText.vitality=v);
-        textSize("hud.text.vitality_max",()->c.hudText.vitalityMax,v->c.hudText.vitalityMax=v);
-        textSize("hud.text.level",()->c.hudText.level,v->c.hudText.level=v);
         var preview=flat(OrbHudClient.preview?"lus.preview.stop":"lus.preview.start",()->{OrbHudClient.preview=!OrbHudClient.preview;if(OrbHudClient.preview)c.enabled=true;onClose();});
-        preview.active=minecraft.player!=null;rows.add("orbhud.preview",UiText.of("orbhud.preview"),List.of(preview));
+        preview.active=minecraft.player!=null;
+        rows.actionPair("hud.editor",flat("hud.editor",this::openHudEditor),"orbhud.preview",preview);
+        var tabs=new ArrayList<UiTheme.FlatButton>(HudSettingsLayout.Tab.values().length);
+        for(var tab:HudSettingsLayout.Tab.values()){
+            var btn=flat(tab.labelKey,()->{if(win!=null)win.hudTab=tab;else hudTab=tab;refresh();});
+            btn.selected=activeTab==tab;
+            tabs.add(btn);
+        }
+        rows.tabBar(tabs);
+        switch(activeTab){
+            case GENERAL -> {
+                rows.heading("ui.group.general");
+                var style=new UiTheme.FlatButton(UiText.of(c.style.key()),()->{c.style=c.style.next();refresh();});
+                rows.add("lus.style",UiText.of("lus.style"),List.of(style));
+                toggle("orbhud.numbers",()->c.showNumbers,()->c.showNumbers=!c.showNumbers);
+                toggle("orbhud.animate",()->c.animate,()->c.animate=!c.animate);
+                toggle("orbhud.vanilla",()->c.hideVanillaBars,()->c.hideVanillaBars=!c.hideVanillaBars);
+                toggle("orbhud.hide_actionbar",()->c.hideActionbar,()->c.hideActionbar=!c.hideActionbar);
+                rows.add("lus.size",UiText.of("lus.size"),List.of(new Slider(.65,1.25,()->c.orbScale,v->c.orbScale=Math.round(v*100)/100d,v->Math.round(v*100)+"%")));
+                percentSetting("hud.opacity",0,1,()->c.orbOpacity,v->c.orbOpacity=v);
+                pixelSetting("hud.border_width",8,()->c.orbBorderWidth,v->c.orbBorderWidth=v);
+                colorSettingWithThemeReset("hud.color.border","hud.border_theme",c.orbBorderColor==0?c.clickGui.accent:c.orbBorderColor,v->c.orbBorderColor=v,()->{c.orbBorderColor=0;refresh();});
+            }
+            case ORBS -> {
+                boolean showDisplay=expanded.contains(HudSettingsLayout.Group.DISPLAY);
+                rows.collapsibleHeading("ui.group.display",showDisplay,()->{if(!expanded.remove(HudSettingsLayout.Group.DISPLAY))expanded.add(HudSettingsLayout.Group.DISPLAY);refresh();});
+                if(showDisplay){
+                    toggle("hud.life_enabled",()->c.lifeOrb,()->c.lifeOrb=!c.lifeOrb);
+                    toggle("hud.mana_enabled",()->c.manaOrb,()->c.manaOrb=!c.manaOrb);
+                    toggle("hud.overflow",()->c.showOverflow,()->c.showOverflow=!c.showOverflow);
+                    toggle("hud.vitality",()->c.showVitality,()->c.showVitality=!c.showVitality);
+                    toggle("hud.experience",()->c.experienceBar,()->c.experienceBar=!c.experienceBar);
+                    toggle("hud.defense",()->c.hudText.showDefense,()->c.hudText.showDefense=!c.hudText.showDefense);
+                    toggle("hud.reduction",()->c.hudText.showReduction,()->c.hudText.showReduction=!c.hudText.showReduction);
+                }
+                boolean showColors=expanded.contains(HudSettingsLayout.Group.COLORS);
+                rows.collapsibleHeading("ui.group.colors",showColors,()->{if(!expanded.remove(HudSettingsLayout.Group.COLORS))expanded.add(HudSettingsLayout.Group.COLORS);refresh();});
+                if(showColors){
+                    colorSetting("hud.color.experience",c.experienceColor==0?c.clickGui.accent:c.experienceColor,v->c.experienceColor=v);
+                    colorSetting("hud.color.life",c.lifeColor,v->c.lifeColor=v);
+                    colorSetting("hud.color.shield",c.shieldColor,v->c.shieldColor=v);
+                    colorSetting("hud.color.mana",c.manaColor,v->c.manaColor=v);
+                    colorSetting("hud.color.overflow",c.overflowColor,v->c.overflowColor=v);
+                    colorSetting("hud.color.vitality",c.vitalityColor,v->c.vitalityColor=v);
+                }
+                boolean showText=expanded.contains(HudSettingsLayout.Group.TEXT_SIZES);
+                rows.collapsibleHeading("ui.group.hud_text",showText,()->{if(!expanded.remove(HudSettingsLayout.Group.TEXT_SIZES))expanded.add(HudSettingsLayout.Group.TEXT_SIZES);refresh();});
+                if(showText){
+                    rows.note("hud.text.hint");
+                    textSize("hud.text.defense",()->c.hudText.defense,v->c.hudText.defense=v);
+                    textSize("hud.text.reduction",()->c.hudText.reduction,v->c.hudText.reduction=v);
+                    textSize("hud.text.life",()->c.hudText.life,v->c.hudText.life=v);
+                    textSize("hud.text.life_max",()->c.hudText.lifeMax,v->c.hudText.lifeMax=v);
+                    textSize("hud.text.shield",()->c.hudText.shield,v->c.hudText.shield=v);
+                    textSize("hud.text.mana",()->c.hudText.mana,v->c.hudText.mana=v);
+                    textSize("hud.text.mana_max",()->c.hudText.manaMax,v->c.hudText.manaMax=v);
+                    textSize("hud.text.overflow",()->c.hudText.overflow,v->c.hudText.overflow=v);
+                    textSize("hud.text.vitality",()->c.hudText.vitality,v->c.hudText.vitality=v);
+                    textSize("hud.text.vitality_max",()->c.hudText.vitalityMax,v->c.hudText.vitalityMax=v);
+                    textSize("hud.text.level",()->c.hudText.level,v->c.hudText.level=v);
+                }
+            }
+            case INVENTORY -> inventoryPanelSettings();
+            case HOTBAR -> hotbarPanelSettings();
+        }
     }
-    private void inventorySettings(){
+    private void inventoryPanelSettings(){
         var c=OrbHudClient.config.inventoryHud;
         rows.heading("hud.inventory.title");
         toggle("hud.inventory.enabled",()->c.enabled,()->c.enabled=!c.enabled);
-        colorSetting("hud.inventory.color",c.inventoryColor==0?OrbHudClient.config.clickGui.accent:c.inventoryColor,v->c.inventoryColor=v);
-        rows.add("hud.inventory.theme",null,List.of(flat("hud.inventory.theme",()->{c.inventoryColor=0;refresh();})));
+        colorSettingWithThemeReset("hud.inventory.color","hud.inventory.theme",c.inventoryColor==0?OrbHudClient.config.clickGui.accent:c.inventoryColor,v->c.inventoryColor=v,()->{c.inventoryColor=0;refresh();});
         percentSetting("hud.inventory.opacity",0,1,()->c.inventoryOpacity,v->c.inventoryOpacity=v);
         percentSetting("hud.inventory.overall_opacity",0,1,()->c.inventoryOverallOpacity,v->c.inventoryOverallOpacity=v);
         percentSetting("hud.inventory.size",.5,2,()->c.inventoryScale,v->c.inventoryScale=v);
+        rows.heading("hud.equipment.title");
         toggle("hud.inventory.equipment",()->c.equipment,()->{c.equipment=!c.equipment;refresh();});
         toggle("hud.inventory.pet_progress",()->c.petProgress,()->{c.petProgress=!c.petProgress;refresh();})
             .setTooltip(Tooltip.create(UiText.of("hud.inventory.pet_progress.hint")));
         var petLevel=toggle("hud.inventory.pet_level",()->c.petLevel,()->c.petLevel=!c.petLevel);
         petLevel.active=c.petProgress&&c.equipment;
         petLevel.setTooltip(Tooltip.create(UiText.of("hud.inventory.pet_level.hint")));
+    }
+    private void hotbarPanelSettings(){
+        var c=OrbHudClient.config.inventoryHud;
         rows.heading("hud.hotbar.title");
         toggle("hud.hotbar.enabled",()->c.replaceHotbar,()->c.replaceHotbar=!c.replaceHotbar);
-        colorSetting("hud.hotbar.color",c.hotbarColor==0?OrbHudClient.config.clickGui.accent:c.hotbarColor,v->c.hotbarColor=v);
-        rows.add("hud.hotbar.theme",null,List.of(flat("hud.hotbar.theme",()->{c.hotbarColor=0;refresh();})));
+        colorSettingWithThemeReset("hud.hotbar.color","hud.hotbar.theme",c.hotbarColor==0?OrbHudClient.config.clickGui.accent:c.hotbarColor,v->c.hotbarColor=v,()->{c.hotbarColor=0;refresh();});
         percentSetting("hud.hotbar.opacity",0,1,()->c.hotbarOpacity,v->c.hotbarOpacity=v);
         percentSetting("hud.hotbar.size",.5,2,()->c.hotbarScale,v->c.hotbarScale=v);
     }
@@ -599,6 +635,14 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
     private void colorSetting(String key,int color,java.util.function.IntConsumer accept){
         var button=new UiTheme.FlatButton(Component.literal(EspConfig.color(color)),()->navigate(new ColorPickerScreen(this,color,accept)));
         button.swatch=color;rows.add(key,UiText.of(key),List.of(button));
+    }
+    private void colorSettingWithThemeReset(String key,String themeKey,int color,java.util.function.IntConsumer accept,Runnable resetToTheme){
+        var button=new UiTheme.FlatButton(Component.literal(EspConfig.color(color)),()->navigate(new ColorPickerScreen(this,color,accept)));
+        button.swatch=color;
+        var reset=new UiTheme.FlatButton(Component.literal("↺"),resetToTheme);
+        reset.setTooltip(Tooltip.create(UiText.of(themeKey)));
+        var row=rows.add(key,UiText.of(key),List.of(button,reset));
+        row.secondaryKey=themeKey;
     }
 // #if CHEAT
     private void leap(){
@@ -1114,6 +1158,8 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
     private final class FloatingWindow{
         final UiMotion motion=new UiMotion(System.nanoTime());
         final String section;int x,y,w,h;Rows list;double scroll;
+        HudSettingsLayout.Tab hudTab=HudSettingsLayout.Tab.GENERAL;
+        final EnumSet<HudSettingsLayout.Group> expandedHudGroups=EnumSet.of(HudSettingsLayout.Group.DISPLAY);
         FloatingWindow(String section){this.section=!BuildEdition.feature(section)?"hud":section.equals("general")?"clickgui":section;w=Math.min(300,width-16);h=Math.min(290,height-56);x=(width-w)/2+windows.size()*12;y=40+windows.size()*12;clampWindow(this);}
     }
     private void initDropdown(){
@@ -1148,14 +1194,21 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
         for(var w:windows){clampWindow(w);w.list=addRenderableWidget(new Rows(w.x+5,w.y+27,w.w-10,w.h-33));}
         // Returning from a direct page while searching also rebuilds the hidden windows.
         // Empty replacement lists would clamp their scroll to zero and overwrite it later.
+        if(!focusRevealed&&!focusKey.isEmpty()&&section.equals("hud")){
+            for(var w:windows)if(w.section.equals("hud")){
+                w.hudTab=HudSettingsLayout.tabForKey(focusKey);
+                var grp=HudSettingsLayout.groupForKey(focusKey);
+                if(grp!=null)w.expandedHudGroups.add(grp);
+            }
+        }
         if(!search.getValue().isBlank()){
             var results=rows;
-            for(var w:windows){rows=w.list;buildSection(w.section);rows.setScrollAmount(w.scroll);}
+            for(var w:windows){rows=w.list;buildingWindow=w;try{buildSection(w.section);}finally{buildingWindow=null;}rows.setScrollAmount(w.scroll);}
             rows=results;
         }
         search.setResponder(s->{rememberWindows();populate();});populate();
         rows.setScrollAmount(savedScroll);
-        if(!focusRevealed&&!focusKey.isEmpty())for(var w:windows)if(w.section.equals(section))w.list.reveal(focusKey);
+        if(!focusRevealed&&!focusKey.isEmpty())for(var w:windows)if(w.section.equals(section))w.list.reveal(section.equals("hud")?HudSettingsLayout.revealKey(focusKey):focusKey);
         focusRevealed=true;
     }
     private int categoryRowHeight(){return FontSizing.height(23);}
@@ -1181,7 +1234,7 @@ case "scoreboard"->scoreboard();case "motionblur"->motionBlur();case "itemcustom
         boolean searching=!search.getValue().isBlank();rows.visible=searching;rows.active=searching;var results=rows;
         for(var w:windows){
             w.list.visible=!searching;w.list.active=!searching;
-            if(!searching){rows=w.list;rows.clear();buildSection(w.section);rows.setScrollAmount(w.scroll);}
+            if(!searching){rows=w.list;rows.clear();buildingWindow=w;try{buildSection(w.section);}finally{buildingWindow=null;}rows.setScrollAmount(w.scroll);}
         }
         rows=results;return !searching;
     }
@@ -1323,8 +1376,8 @@ default->{openWindow(id);return;}}
             var all=children();
             for(int i=0;i<all.size();i++){
                 var row=all.get(i);
-                if(row.heading&&i+1<all.size()){
-                    int end=i+1;while(end+1<all.size()&&!all.get(end+1).heading)end++;
+                if(row.heading&&i+1<all.size()&&!all.get(i+1).heading&&!all.get(i+1).tabStrip){
+                    int end=i+1;while(end+1<all.size()&&!all.get(end+1).heading&&!all.get(end+1).tabStrip)end++;
                     int x=getRowLeft()+3,y=all.get(i+1).getContentY(),w=getRowWidth()-6,bottom=all.get(end).getY()+all.get(end).getHeight()-3;
                     NvgUi.rounded(g,x,y,w,bottom-y,UiTheme.rounding,UiTheme.CARD);
                     NvgUi.border(g,x,y,w,bottom-y,UiTheme.BORDER);
@@ -1341,14 +1394,33 @@ default->{openWindow(id);return;}}
             super.extractListItems(g,mx,my,delta);
         }
         void heading(String key){var row=new Row(key,UiText.of(key),List.of());row.heading=true;addEntry(row,FontSizing.height(27));}
+        void collapsibleHeading(String key,boolean expanded,Runnable onToggle){
+            var btn=new UiTheme.FlatButton(Component.literal(expanded?"▾":"▸"),onToggle);
+            btn.setTooltip(Tooltip.create(UiText.of(expanded?"ui.collapse":"ui.expand")));
+            var row=new Row(key,UiText.of(key),List.of(btn));row.heading=true;row.collapsibleHeading=true;row.expanded=expanded;
+            addEntry(row,FontSizing.height(27));
+        }
+        void tabBar(List<UiTheme.FlatButton> tabs){
+            if(getRowWidth()>=260||tabs.size()<=2){
+                var row=new Row("",null,new ArrayList<>(tabs));row.tabStrip=true;addEntry(row,FontSizing.height(26));
+            }else{
+                for(int i=0;i<tabs.size();i+=2){
+                    var row=new Row("",null,new ArrayList<>(tabs.subList(i,Math.min(i+2,tabs.size()))));row.tabStrip=true;addEntry(row,FontSizing.height(25));
+                }
+            }
+        }
+        void actionPair(String keyA,UiTheme.FlatButton a,String keyB,UiTheme.FlatButton b){
+            var row=new Row(keyA,null,List.of(a,b));row.secondaryKey=keyB;row.actionPair=true;addEntry(row,FontSizing.height(28));
+        }
         void clear(){clearEntries();}
-        void add(String key,Component label,List<AbstractWidget> widgets){
+        Row add(String key,Component label,List<AbstractWidget> widgets){
             if(label!=null&&!widgets.isEmpty())widgets.getFirst().setTooltip(Tooltip.create(label));
             var row=new Row(key,label,widgets);
             row.alternate=children().size()%2==0;
             row.stacked=label!=null&&!widgets.isEmpty()&&(getRowWidth()<210||font.width(label)>getRowWidth()-Math.min(160,getRowWidth()/2)-22);
             row.labelHeight=label==null?0:font.split(label,Math.max(40,getRowWidth()-26)).size()*FontSizing.height(11);
             addEntry(row,row.stacked?row.labelHeight+FontSizing.height(22)+16:FontSizing.height(32));
+            return row;
         }
         void addBlock(Row row,int height){addEntry(row,height+FontSizing.extraHeight()*(height>40?2:1));}
         void warning(String key){
@@ -1360,12 +1432,12 @@ default->{openWindow(id);return;}}
             if(key.endsWith(".hint")||key.contains("_hint")||key.equals("leap.trigger.hint")||key.startsWith("esp.condition."))return;
             var label=UiText.of(key);addEntry(new Row("",label,List.of()),font.split(label,getRowWidth()-26).size()*FontSizing.height(11)+12);
         }
-        void reveal(String key){for(var row:children())if(row.key.equals(key)){scrollToEntry(row);row.highlight=true;return;}}
+        void reveal(String key){for(var row:children())if(row.key.equals(key)||key.equals(row.secondaryKey)){scrollToEntry(row);row.highlight=true;return;}}
     }
     private final class Row extends ContainerObjectSelectionList.Entry<Row>{
         final Rows owner;
-        final String key;final Component label;final List<AbstractWidget> widgets;
-        EspCondition block,original,parent;int depth,labelHeight;boolean slot,group,negated,highlight,rootSlot,heading,stacked,alternate;Row containerEnd;
+        final String key;String secondaryKey;final Component label;final List<AbstractWidget> widgets;
+        EspCondition block,original,parent;int depth,labelHeight;boolean slot,group,negated,highlight,rootSlot,heading,collapsibleHeading,expanded,tabStrip,actionPair,stacked,alternate;Row containerEnd;
         Supplier<String> liveLabel;
         private int wrapWidth=-1;private long wrapRevision=-1;
         private List<net.minecraft.util.FormattedCharSequence> wrapped=List.of();
@@ -1383,7 +1455,22 @@ default->{openWindow(id);return;}}
             }
             if(heading){
                 NvgUi.rect(g,x,y+5,x+3,y+h-3,UiTheme.ACCENT);
-                g.text(font,label.copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+9,y+7,UiTheme.TEXT,false);return;
+                g.text(font,label.copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+9,y+7,UiTheme.TEXT,false);
+                if(collapsibleHeading&&!widgets.isEmpty()){
+                    widgets.getFirst().setRectangle(22,Math.max(16,h-4),x+w-24,y+2);
+                    widgets.getFirst().extractRenderState(g,mx,my,delta);
+                }
+                return;
+            }else if(tabStrip){
+                int n=widgets.size();if(n>0){
+                    int gap=4,each=(w-6-gap*(n-1))/n;
+                    for(int i=0;i<n;i++)widgets.get(i).setRectangle(Math.max(20,each),FontSizing.height(21),x+3+i*(each+gap),y+1);
+                }
+            }else if(actionPair){
+                int gap=4,each=(w-6-gap)/2;
+                widgets.get(0).setRectangle(Math.max(20,each),FontSizing.height(22),x+3,y+2);
+                widgets.get(1).setRectangle(Math.max(20,w-6-gap-each),FontSizing.height(22),x+3+each+gap,y+2);
+                if(highlight)NvgUi.rect(g,x+2,y+2,x+5,y+h-2,UiTheme.ACCENT);
             }else if(rootSlot){
                 NvgUi.rect(g,x,y,x+w,y+h,UiTheme.CARD);UiTheme.border(g,x,y,w,h,UiTheme.ACCENT);
                 int yy=y+6;for(var line:wrapped(w-12)){g.text(font,line,x+6,yy,UiTheme.TEXT,false);yy+=FontSizing.height(11);}

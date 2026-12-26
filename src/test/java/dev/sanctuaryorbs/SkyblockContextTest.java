@@ -39,6 +39,30 @@ class SkyblockContextTest {
         assertFalse(SkyblockContext.canShow(true,false,true,false,false,"SKYBLOCK",true));
         assertTrue(SkyblockContext.canShow(true,true,true,false,false,null,false));
     }
+    @Test void adventureLocationFallbackEnablesSkyblockWhenSidebarDrops(){
+        assertTrue(SkyblockContext.isOnSkyblock(true,null,true));
+        assertTrue(SkyblockContext.isOnSkyblock(true,"HYPIXEL",true));
+        assertTrue(SkyblockContext.isOnSkyblock(true,"§6SkyBlock",false));
+        assertFalse(SkyblockContext.isOnSkyblock(false,"SKYBLOCK",true));
+        assertFalse(SkyblockContext.isOnSkyblock(true,null,false));
+        assertTrue(SkyblockContext.canShowHud(true,false,true,false,true));
+        assertFalse(SkyblockContext.canShowHud(true,false,true,true,true));
+        assertFalse(SkyblockContext.canShowHud(false,false,true,false,true));
+    }
+    @Test void riftManaOnlyStateAndNullSafeFills(){
+        var state=new OrbState();
+        var rift=ActionBarParser.parse("12:34ф Left   150/200✎");
+        state.update(rift,1000);
+        assertFalse(state.hasFreshHealth(1001));
+        assertTrue(state.hasFreshMana(1001));
+        assertFalse(state.fresh(1001));
+        assertFalse(state.hasFreshMana(14000));
+
+        var data=new HudPainter.Data(null,0,state.mana,0,null,0,10,0.5);
+        var fills=HudPainter.Fills.of(data,HudOptions.DEFAULT);
+        assertEquals(0.0,fills.life());
+        assertEquals(0.75,fills.mana(),1e-6);
+    }
     private static boolean visible(String title,OrbState state,long now){
         return SkyblockContext.canShow(true,false,true,false,true,title,state.fresh(now));
     }

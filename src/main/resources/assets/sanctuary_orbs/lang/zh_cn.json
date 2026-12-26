@@ -988,5 +988,19 @@
   "betterinput.matches.prompt": "输入关键词匹配 NEU 物品（支持缩写）",
   "betterinput.matches.empty": "无匹配物品",
   "betterinput.matches.loading": "正在加载 NEU 物品库…",
-  "betterinput.matches.legend": "左键选择并搜索 · Shift+左键仅填入 · 上下键切换"
+  "betterinput.matches.legend": "左键选择并搜索 · Shift+左键仅填入 · 上下键切换",
+  "hud.tab.general": "基础",
+  "hud.tab.orbs": "资源球",
+  "hud.tab.inventory": "背包与装备",
+  "hud.tab.hotbar": "快捷栏",
+  "hud.equipment.title": "盔甲 / 宠物 / 饰品",
+  "betterinput.kind.bank_deposit": "银行存入",
+  "betterinput.kind.bank_withdraw": "银行取出",
+  "betterinput.kind.generic_number": "数值输入",
+  "betterinput.kind.generic_text": "文本输入",
+  "betterinput.purse": "当前钱包：%s",
+  "betterinput.purse_unknown": "当前钱包：暂无数据",
+  "betterinput.keep_1b_amount": "保留 1B（存 %s）",
+  "betterinput.keep_1b_insufficient": "保留 1B（钱包 ≤ 1B）",
+  "betterinput.quick_amount.hint": "左键填入并确认 · Shift+左键仅填入"
 }

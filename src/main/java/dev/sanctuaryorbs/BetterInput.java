@@ -94,8 +94,9 @@ public final class BetterInput {
             ? lastAuctionItem.copy()
             : ItemStack.EMPTY;
         long lowestBin = previewItem.isEmpty() ? -1L : lookupLowestBin(previewItem);
+        long purseCoins = cls.kind() == BetterInputLogic.InputKind.BANK_DEPOSIT ? readPurseCoins(mc) : -1L;
 
-        mc.gui.setScreen(new BetterInputScreen(cls.kind(), cls.twoLineSearch(), sign, lines, effectiveSlot, previewItem, lowestBin));
+        mc.gui.setScreen(new BetterInputScreen(cls.kind(), cls.twoLineSearch(), sign, lines, effectiveSlot, previewItem, lowestBin, purseCoins));
         return true;
     }
 
@@ -138,6 +139,26 @@ public final class BetterInput {
             String neuId = ItemIdentity.neuId(stack);
             if (neuId == null || neuId.isEmpty()) return -1L;
             return MarketPriceService.snapshot().lowestBin(neuId);
+        } catch (Throwable ignored) {
+            return -1L;
+        }
+    }
+
+    static long readPurseCoins(Minecraft mc) {
+        try {
+            var sidebar = OrbHudClient.sidebarObjective(mc);
+            if (sidebar == null) return -1L;
+            var board = sidebar.getScoreboard();
+            var lines = new java.util.ArrayList<String>();
+            for (var entry : board.listPlayerScores(sidebar)) {
+                if (entry.isHidden()) continue;
+                var formatted = net.minecraft.world.scores.PlayerTeam.formatNameForTeam(
+                    board.getPlayersTeam(entry.owner()),
+                    entry.ownerName()
+                );
+                lines.add(formatted.getString());
+            }
+            return BetterInputLogic.parsePurseFromScoreboardLines(lines);
         } catch (Throwable ignored) {
             return -1L;
         }

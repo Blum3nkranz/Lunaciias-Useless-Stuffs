@@ -15,12 +15,21 @@ import java.util.regex.Pattern;
  */
 public final class BetterInputLogic {
     public static final int MAX_HISTORY = 10;
+    public static final long KEEP_1B_RESERVE = 1_000_000_000L;
+    public static final int[] BAZAAR_QUICK_AMOUNTS = {64, 160, 1024};
 
     private static final Pattern NUMBER_PATTERN = Pattern.compile("^\\s*([0-9]+(?:\\.[0-9]+)?)\\s*([kmb])?\\s*$", Pattern.CASE_INSENSITIVE);
     private static final Pattern ARROWS_PATTERN = Pattern.compile("^\\^{6,}$");
     private static final Pattern FORMATTING_CODES = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final Pattern GROUPED_COMMA = Pattern.compile("^\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?[kmb]?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern DECIMAL_COMMA = Pattern.compile("^\\d+,\\d+[kmb]?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PURSE_LINE_PATTERN = Pattern.compile("(?i)^(?:purse|piggy)\\s*:\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)");
+    private static final List<String> NUMERIC_PROMPT_CUES = List.of(
+        "amount", "coins", "price", "bid", "number", "level", "limit",
+        "quantity", "count", "cost", "value", "budget", "transfer", "offer",
+        "purse", "bits", "motes", "gems", "powder", "fee", "tax",
+        "how many", "how much"
+    );
 
     private static final ThreadLocal<DecimalFormat> INT_COMMA = ThreadLocal.withInitial(
         () -> new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.US)));
@@ -49,7 +58,11 @@ public final class BetterInputLogic {
         AUCTION_AMOUNT("auction_amount", true, false, false, 16),
         BAZAAR_SEARCH("bazaar_search", false, false, false, 30),
         BAZAAR_AMOUNT("bazaar_amount", true, false, false, 16),
-        BAZAAR_PRICE("bazaar_price", true, true, false, 32);
+        BAZAAR_PRICE("bazaar_price", true, true, false, 32),
+        BANK_DEPOSIT("bank_deposit", true, false, false, 32),
+        BANK_WITHDRAW("bank_withdraw", true, false, false, 32),
+        GENERIC_NUMBER("generic_number", true, true, false, 32),
+        GENERIC_TEXT("generic_text", false, false, false, 30);
 
         public final String langId;
         public final boolean numeric;
@@ -90,9 +103,23 @@ public final class BetterInputLogic {
         return lower.contains("bazaar");
     }
 
+    public static boolean isBankContextTitle(String title) {
+        String lower = stripFormatting(title).toLowerCase(Locale.ROOT);
+        return lower.contains("bank");
+    }
+
+    private static boolean hasNumericCue(String text) {
+        if (text == null || text.isEmpty()) return false;
+        for (String cue : NUMERIC_PROMPT_CUES) {
+            if (text.contains(cue)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Classifies a Hypixel SkyBlock sign prompt into a {@link Classification} containing
-     * the {@link InputKind} and whether search input spans two sign lines (lines 0 and 1).
+     * Classifies a Hypixel SkyBlock prompt sign into a {@link Classification} containing
+     * the {@link InputKind} and whether input spans two sign lines (lines 0 and 1).
+     * Non-prompt vanilla signs (no arrow prompt line) always return {@code null}.
      */
     public static Classification classifyDetailed(String[] lines, String lastContainerTitle) {
         if (lines == null || lines.length < 4) return null;
@@ -102,12 +129,16 @@ public final class BetterInputLogic {
         String title = lastContainerTitle == null ? "" : lastContainerTitle;
         boolean inAuction = isAuctionContextTitle(title);
         boolean inBazaar = isBazaarContextTitle(title);
+        boolean inBank = isBankContextTitle(title);
 
-        // Hypixel AH/Bazaar two-line search sign: line 2 = arrows (or blank), line 3 = "Enter query"
+        // Two-line prompt signs: line 2 = arrows (or blank + "Enter query")
         if ((isPromptArrowLine(line2) || line2.isEmpty()) && line3.equals("enter query")) {
             if (inBazaar && !inAuction) return new Classification(InputKind.BAZAAR_SEARCH, true);
             if (inAuction && !inBazaar) return new Classification(InputKind.AUCTION_SEARCH, true);
-            return null;
+            return new Classification(InputKind.GENERIC_TEXT, true);
+        }
+        if (isPromptArrowLine(line2)) {
+            return new Classification(InputKind.GENERIC_TEXT, true);
         }
 
         // Single-line prompt signs: line 1 = arrows (6+ carets) or "^^Flipping^^"
@@ -120,17 +151,68 @@ public final class BetterInputLogic {
             return new Classification(inAuction && !inBazaar ? InputKind.AUCTION_PRICE : InputKind.BAZAAR_PRICE, false);
         }
         if (line2.startsWith("enter amount")) {
+            if (inBank && !inAuction && !inBazaar) {
+                return new Classification(line3.contains("withdraw") ? InputKind.BANK_WITHDRAW : InputKind.BANK_DEPOSIT, false);
+            }
             return new Classification(inAuction && !inBazaar ? InputKind.AUCTION_AMOUNT : InputKind.BAZAAR_AMOUNT, false);
         }
-        if (line2.startsWith("enter query") || line2.endsWith("query")) {
+        if (line2.startsWith("enter query") || line2.endsWith("query") || line2.contains("search")) {
             if (inBazaar && !inAuction) return new Classification(InputKind.BAZAAR_SEARCH, false);
             if (inAuction && !inBazaar) return new Classification(InputKind.AUCTION_SEARCH, false);
-            return null;
+            return new Classification(InputKind.GENERIC_TEXT, false);
         }
         if (line2.startsWith("your bid") || (line2.contains("enter bid") && inAuction)) {
             return new Classification(InputKind.AUCTION_PRICE, false);
         }
-        return null;
+
+        String combined = (line2 + " " + line3).trim();
+        if (combined.contains("deposit") || (inBank && combined.contains("amount") && !combined.contains("withdraw"))) {
+            return new Classification(InputKind.BANK_DEPOSIT, false);
+        }
+        if (combined.contains("withdraw")) {
+            return new Classification(InputKind.BANK_WITHDRAW, false);
+        }
+        if (hasNumericCue(combined)) {
+            return new Classification(InputKind.GENERIC_NUMBER, false);
+        }
+        return new Classification(InputKind.GENERIC_TEXT, false);
+    }
+
+    /** Extracts a human-readable prompt subtitle from the non-arrow lines of a SkyBlock prompt sign. */
+    public static String extractPromptSubtitle(String[] lines, boolean twoLineSearch) {
+        if (lines == null || lines.length < 4) return "";
+        if (twoLineSearch) {
+            String l3 = stripFormatting(lines[3]);
+            return isPromptArrowLine(l3) ? "" : l3;
+        }
+        String l2 = stripFormatting(lines[2]);
+        String l3 = stripFormatting(lines[3]);
+        if (isPromptArrowLine(l2)) l2 = "";
+        if (isPromptArrowLine(l3)) l3 = "";
+        return (l2 + " " + l3).trim();
+    }
+
+    /** Parses the player's current Purse/Piggy coin balance from formatted scoreboard lines, or -1 if absent. */
+    public static long parsePurseFromScoreboardLines(List<String> rawLines) {
+        if (rawLines == null || rawLines.isEmpty()) return -1L;
+        for (String line : rawLines) {
+            String clean = stripFormatting(line);
+            if (clean.isEmpty()) continue;
+            var matcher = PURSE_LINE_PATTERN.matcher(clean);
+            if (!matcher.find()) continue;
+            try {
+                BigDecimal val = new BigDecimal(matcher.group(1).replace(",", ""));
+                if (val.compareTo(BigDecimal.ZERO) < 0) continue;
+                return val.setScale(0, RoundingMode.DOWN).longValue();
+            } catch (NumberFormatException ignored) {}
+        }
+        return -1L;
+    }
+
+    /** Returns how many coins to deposit to keep {@code reserveCoins} in the purse, or -1 if purse <= reserve. */
+    public static long computeKeepReserveDeposit(long purseCoins, long reserveCoins) {
+        if (purseCoins < 0 || reserveCoins < 0 || purseCoins <= reserveCoins) return -1L;
+        return purseCoins - reserveCoins;
     }
 
     /**

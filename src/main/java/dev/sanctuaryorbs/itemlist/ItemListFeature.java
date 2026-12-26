@@ -203,7 +203,8 @@ public final class ItemListFeature {
     public static void tick() {
         if (!initialized) return;
         var mc = Minecraft.getInstance();
-        if ((config.fetchPrices && (config.enabled || config.tooltipPrices)) || betterInputNeedsCatalog()) {
+        if ((config.fetchPrices && (config.enabled || config.tooltipPrices)) || betterInputNeedsCatalog()
+                || dev.sanctuaryorbs.shards.ShardFusionService.needsMarketSync()) {
             MarketPriceService.tick(true);
             long pr = MarketPriceService.revision();
             if (pr != lastPriceRevision) {

@@ -988,5 +988,19 @@
   "betterinput.matches.prompt": "Type to match NEU items (acronyms supported)",
   "betterinput.matches.empty": "No matching items",
   "betterinput.matches.loading": "Loading NEU item catalog…",
-  "betterinput.matches.legend": "Left-click: search · Shift+Left: fill · Up/Down: select"
+  "betterinput.matches.legend": "Left-click: search · Shift+Left: fill · Up/Down: select",
+  "hud.tab.general": "General",
+  "hud.tab.orbs": "Orbs",
+  "hud.tab.inventory": "Inventory & Gear",
+  "hud.tab.hotbar": "Hotbar",
+  "hud.equipment.title": "Armor / Pet / Equipment",
+  "betterinput.kind.bank_deposit": "Bank Deposit",
+  "betterinput.kind.bank_withdraw": "Bank Withdraw",
+  "betterinput.kind.generic_number": "Number Input",
+  "betterinput.kind.generic_text": "Text Input",
+  "betterinput.purse": "Purse: %s",
+  "betterinput.purse_unknown": "Purse: Unavailable",
+  "betterinput.keep_1b_amount": "Keep 1B (Deposit %s)",
+  "betterinput.keep_1b_insufficient": "Keep 1B (Purse ≤ 1B)",
+  "betterinput.quick_amount.hint": "Left-click: fill & confirm · Shift+Left: fill only"
 }

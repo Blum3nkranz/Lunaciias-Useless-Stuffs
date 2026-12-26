@@ -62,8 +62,71 @@ final class BetterInputLogicTest {
             BetterInputLogic.InputKind.AUCTION_AMOUNT,
             BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter amount", ""}, "Auction House")
         );
-        assertNull(BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter query", ""}, "Unknown Menu"));
+        assertEquals(
+            BetterInputLogic.InputKind.GENERIC_TEXT,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter query", ""}, "Unknown Menu")
+        );
         assertNull(BetterInputLogic.classify(new String[]{"", "Not a prompt", "Your auction", "starting bid"}, "Create BIN Auction"));
+    }
+
+    @Test
+    void classifiesAllSkyblockPromptSignsAndIgnoresVanillaSigns() {
+        assertEquals(
+            BetterInputLogic.InputKind.BANK_DEPOSIT,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter the amount", "to deposit"}, "Personal Bank Account")
+        );
+        assertEquals(
+            BetterInputLogic.InputKind.BANK_DEPOSIT,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter amount", "to deposit"}, "Co-op Bank Account")
+        );
+        assertEquals(
+            BetterInputLogic.InputKind.BANK_WITHDRAW,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter the amount", "to withdraw"}, "Personal Bank Account")
+        );
+        assertEquals(
+            BetterInputLogic.InputKind.BANK_WITHDRAW,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter amount", "to withdraw"}, "Bank")
+        );
+        assertEquals(
+            BetterInputLogic.InputKind.GENERIC_NUMBER,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter level", "requirement"}, "Party Finder")
+        );
+        assertEquals(
+            BetterInputLogic.InputKind.GENERIC_NUMBER,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter coins", "to trade"}, "Trade")
+        );
+        assertEquals(
+            BetterInputLogic.InputKind.GENERIC_TEXT,
+            BetterInputLogic.classify(new String[]{"", "^^^^^^^^^^^^^^^", "Enter your note", "for party"}, "Party Finder")
+        );
+        var twoLineGeneric = BetterInputLogic.classifyDetailed(new String[]{"", "", "^^^^^^^^^^^^^^^", "Enter name"}, "Friends");
+        assertNotNull(twoLineGeneric);
+        assertEquals(BetterInputLogic.InputKind.GENERIC_TEXT, twoLineGeneric.kind());
+        assertTrue(twoLineGeneric.twoLineSearch());
+        assertEquals("Enter name", BetterInputLogic.extractPromptSubtitle(new String[]{"", "", "^^^^^^^^^^^^^^^", "Enter name"}, true));
+        assertEquals("Enter level requirement", BetterInputLogic.extractPromptSubtitle(new String[]{"", "^^^^^^^^^^^^^^^", "Enter level", "requirement"}, false));
+
+        // Vanilla player-placed signs (no caret prompt line) must NEVER be intercepted
+        assertNull(BetterInputLogic.classify(new String[]{"Storage", "Chests", "Floor 1", ""}, ""));
+        assertNull(BetterInputLogic.classify(new String[]{"", "Line 2", "Enter amount", "to deposit"}, "Personal Bank Account"));
+    }
+
+    @Test
+    void parsesPurseAndComputesKeep1BDeposit() {
+        assertEquals(1_523_456_789L, BetterInputLogic.parsePurseFromScoreboardLines(List.of(
+            "§712/27/26 §8m123A",
+            "§fPurse: §61,523,456,789.8",
+            "§ewww.hypixel.net"
+        )));
+        assertEquals(2_000_000_000L, BetterInputLogic.parsePurseFromScoreboardLines(List.of(
+            "§fPiggy: §62,000,000,000 §e(+5,000)"
+        )));
+        assertEquals(-1L, BetterInputLogic.parsePurseFromScoreboardLines(List.of("§7No coins line here")));
+
+        assertEquals(523_456_789L, BetterInputLogic.computeKeepReserveDeposit(1_523_456_789L, BetterInputLogic.KEEP_1B_RESERVE));
+        assertEquals(-1L, BetterInputLogic.computeKeepReserveDeposit(1_000_000_000L, BetterInputLogic.KEEP_1B_RESERVE));
+        assertEquals(-1L, BetterInputLogic.computeKeepReserveDeposit(500_000_000L, BetterInputLogic.KEEP_1B_RESERVE));
+        assertEquals(-1L, BetterInputLogic.computeKeepReserveDeposit(-1L, BetterInputLogic.KEEP_1B_RESERVE));
     }
 
     @Test
@@ -84,7 +147,10 @@ final class BetterInputLogicTest {
         assertEquals(BetterInputLogic.InputKind.BAZAAR_SEARCH, bz.kind());
         assertTrue(bz.twoLineSearch());
 
-        assertNull(BetterInputLogic.classifyDetailed(twoLineSearch, "Storage"));
+        var storage = BetterInputLogic.classifyDetailed(twoLineSearch, "Storage");
+        assertNotNull(storage);
+        assertEquals(BetterInputLogic.InputKind.GENERIC_TEXT, storage.kind());
+        assertTrue(storage.twoLineSearch());
     }
 
     @Test
