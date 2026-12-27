@@ -27,7 +27,7 @@ import net.minecraft.world.item.Items;
 /**
  * Native MC 26.3 NotEnoughUpdates-style right-side sliding Item List overlay. Features: sliding
  * pane + edge arrow tab, embedded search bar with inline calculator and Search Mode inventory
- * highlight, Prev/Page/Next + scroll wheel pagination, 3 sort modes (asc/desc) x 6 category
+ * highlight, Prev/Page/Next + scroll wheel pagination, 3 sort modes (asc/desc) x 7 category
  * filters, favourites pinning, and parent/child subgroup hover popup.
  */
 public final class ItemListOverlay {
@@ -50,7 +50,8 @@ public final class ItemListOverlay {
                         new ItemStack(Items.BONE),
                         new ItemStack(Items.DIAMOND_SWORD),
                         new ItemStack(Items.DIAMOND_CHESTPLATE),
-                        new ItemStack(Items.NETHER_STAR)
+                        new ItemStack(Items.NETHER_STAR),
+                        new ItemStack(Items.AMETHYST_SHARD)
                     };
         }
         return filterIcons;
@@ -344,10 +345,11 @@ public final class ItemListOverlay {
         }
 
         // Sort & filter bar directly above the bottom search bar
-        int iconCount = SORT_MODES.length + FILTER_MODES.length; // 9 icons
+        int iconCount = SORT_MODES.length + FILTER_MODES.length; // 10 icons
         int availableBottom = innerW - 6;
-        sortBtnSize = Math.clamp((availableBottom - (iconCount - 1) * 2) / iconCount, 12, 16);
-        sortBtnStep = sortBtnSize + 2;
+        int iconGap = innerW < iconCount * 14 + 4 ? 1 : 2;
+        sortBtnSize = Math.clamp((availableBottom - (iconCount - 1) * iconGap) / iconCount, 11, 16);
+        sortBtnStep = sortBtnSize + iconGap;
         bottomBarY = searchY - sortBtnSize - 6;
 
         // Center grid between top nav bar and bottom sort/filter bar
@@ -766,7 +768,7 @@ public final class ItemListOverlay {
                                             zh
                                                     ? "高亮背包中匹配的物品（也可双击搜索框切换）"
                                                     : "Dims non-matching inventory slots (or"
-                                                          + " double-click search bar)")
+                                                            + " double-click search bar)")
                                     .withColor(0xffaaaaaa));
         } else if (hoverCollapse) {
             hoveredControlKey = "collapse";
@@ -836,11 +838,11 @@ public final class ItemListOverlay {
                                                     ? (zh
                                                             ? "F : 取消收藏  |  中键 : 背包定位"
                                                             : "F : Unfavourite  |  MMB : Locate in"
-                                                                  + " inventory")
+                                                                    + " inventory")
                                                     : (zh
                                                             ? "F : 收藏置顶  |  中键 : 背包定位"
                                                             : "F : Favourite  |  MMB : Locate in"
-                                                                  + " inventory"))
+                                                                    + " inventory"))
                                     .withColor(0xffaaaaaa));
                 }
                 g.setTooltipForNextFrame(
@@ -1314,6 +1316,7 @@ public final class ItemListOverlay {
             case TOOL -> zh ? "筛选: 工具与武器" : "Filter: Tools & Weapons";
             case ARMOR -> zh ? "筛选: 护甲与装备" : "Filter: Armor & Equipment";
             case ACCESSORY -> zh ? "筛选: 饰品" : "Filter: Accessories";
+            case SHARD -> zh ? "筛选: 碎片 (Shard)" : "Filter: Shards";
         };
     }
 

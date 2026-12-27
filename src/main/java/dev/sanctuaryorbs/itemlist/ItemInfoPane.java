@@ -39,7 +39,9 @@ public final class ItemInfoPane {
     private static int cachedContentW = -1;
     private static long cachedPriceRev = -1;
     private static long cachedFontRev = -1;
-    private static boolean cachedZh, cachedCompact;
+    private static long cachedShardSummaryRev = -1;
+    private static int cachedShardCroc = -1;
+    private static boolean cachedZh, cachedCompact, cachedShardBuyOrder;
     private static List<FormattedCharSequence> cachedLines = List.of();
 
     private ItemInfoPane() {}
@@ -274,16 +276,23 @@ public final class ItemInfoPane {
         int bodyHeight = Math.max(20, bodyBottom - bodyTop);
         g.fill(contentX, bodyTop - 3, paneX + paneW - 8, bodyTop - 2, UiTheme.BORDER);
 
-        // Cache wrapped lines unless item, width, prices, locale, font, or compact flag changed
+        // Cache wrapped lines unless item, width, prices, locale, font, compact, or shard flags
+        // changed
         long priceRev = MarketPriceService.revision();
         long fontRev = dev.sanctuaryorbs.ui.FontSizing.revision();
+        long shardSummaryRev = ShardRecipes.summaryRevision();
+        int shardCroc = cfg.shardCrocodileLevel;
+        boolean shardBuyOrder = cfg.shardBuyOrder;
         boolean compact = cfg.compactTooltipPrices;
         if (!itemId.equals(cachedItemId)
                 || contentW != cachedContentW
                 || priceRev != cachedPriceRev
                 || zh != cachedZh
                 || fontRev != cachedFontRev
-                || compact != cachedCompact) {
+                || compact != cachedCompact
+                || shardSummaryRev != cachedShardSummaryRev
+                || shardCroc != cachedShardCroc
+                || shardBuyOrder != cachedShardBuyOrder) {
             var lines = new ArrayList<FormattedCharSequence>();
             String rarity = NeuData.rarityLabel(entry.rarity());
             if (!rarity.isEmpty()) {
@@ -299,7 +308,16 @@ public final class ItemInfoPane {
             var priceLines =
                     ItemListFeature.prices()
                             .formatTooltipLines(itemId, data, 1, false, zh, compact);
-            if (!priceLines.isEmpty()) {
+            String fusionLine = "";
+            if (ShardRecipes.useFusion(data, itemId, false)) {
+                double fusionUnit = ShardRecipes.cheapestFusionCost(data, itemId);
+                if (Double.isFinite(fusionUnit) && fusionUnit > 0.0) {
+                    fusionLine =
+                            ShardRecipes.formatFusionPriceLine(
+                                    fusionUnit, 1, shardCroc, shardBuyOrder);
+                }
+            }
+            if (!priceLines.isEmpty() || !fusionLine.isEmpty()) {
                 addWrapped(
                         lines,
                         font,
@@ -309,6 +327,9 @@ public final class ItemInfoPane {
                 for (String pl : priceLines) {
                     if (pl.isEmpty()) continue;
                     addWrapped(lines, font, NeuItemBuilder.legacy(pl), contentW - 6);
+                }
+                if (!fusionLine.isEmpty()) {
+                    addWrapped(lines, font, NeuItemBuilder.legacy(fusionLine), contentW - 6);
                 }
                 lines.add(FormattedCharSequence.EMPTY);
             }
@@ -345,6 +366,9 @@ public final class ItemInfoPane {
             cachedFontRev = fontRev;
             cachedZh = zh;
             cachedCompact = compact;
+            cachedShardSummaryRev = shardSummaryRev;
+            cachedShardCroc = shardCroc;
+            cachedShardBuyOrder = shardBuyOrder;
             cachedLines = List.copyOf(lines);
         }
         var lines = cachedLines;

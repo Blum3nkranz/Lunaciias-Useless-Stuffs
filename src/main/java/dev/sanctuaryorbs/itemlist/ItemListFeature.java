@@ -503,14 +503,14 @@ public final class ItemListFeature {
                                 var loaded = NeuData.readDirectory(skyblockerRepo);
                                 LOG.info(
                                         "Item List loaded {} items directly from Skyblocker"
-                                            + " item-repo",
+                                                + " item-repo",
                                         loaded.items.size());
                                 return new LoadedRepo(
                                         loaded, NeuSearchIndex.build(loaded), "Skyblocker");
                             } catch (IOException e) {
                                 LOG.warn(
                                         "Local Skyblocker NEU data unavailable; trying LUS cache /"
-                                            + " download",
+                                                + " download",
                                         e);
                             }
                         }
@@ -760,6 +760,7 @@ public final class ItemListFeature {
                     || s.startsWith("AVG Lowest BIN")
                     || s.startsWith("AH Price")
                     || s.startsWith("Raw Craft Cost:")
+                    || s.startsWith("Cheapest Fusion:")
                     || s.startsWith("Modifiers:")
                     || s.startsWith("词条总价:")
                     || s.startsWith("Total Value:")
@@ -804,6 +805,26 @@ public final class ItemListFeature {
                         id, data, shiftMult, shiftHeld, false, config.compactTooltipPrices);
         for (String line : lines) {
             tooltip.add(line.isEmpty() ? Component.empty() : NeuItemBuilder.legacy(line));
+        }
+        if (ShardRecipes.useFusion(data, id, false)) {
+            double fusionUnit = ShardRecipes.cheapestFusionCost(data, id);
+            if (Double.isFinite(fusionUnit) && fusionUnit > 0.0) {
+                int mult = shiftHeld ? Math.max(1, shiftMult) : 1;
+                String fusionLine =
+                        ShardRecipes.formatFusionPriceLine(
+                                fusionUnit, mult, config.shardCrocodileLevel, config.shardBuyOrder);
+                if (lines.isEmpty()) {
+                    tooltip.add(Component.empty());
+                    if (!shiftHeld && shiftMult > 1 && !config.compactTooltipPrices) {
+                        tooltip.add(
+                                NeuItemBuilder.legacy(
+                                        "§8[SHIFT show x"
+                                                + String.format(Locale.US, "%,d", shiftMult)
+                                                + "]"));
+                    }
+                }
+                tooltip.add(NeuItemBuilder.legacy(fusionLine));
+            }
         }
     }
 
