@@ -40,8 +40,7 @@ Legit. No upstream license or copyright notice has been removed.
   callbacks, InputSimulator and ToolList's item-ID
   accessor were consulted only for necessary behavior. Changes: client-tick
   scheduling, bounded cancellation/retry, UUID lifetime checks, client-chunk
-  cursors, coordinate waypoints and native LUS config/UI/rendering. Full mapping
-  and intentional differences are in SKYDIAO_PORT.md.
+  cursors, coordinate waypoints and native LUS config/UI/rendering.
 - NotEnoughUpdates, Copyright (C) 2022 NotEnoughUpdates contributors,
   LGPL-3.0-or-later. CrystalWishingCompassSolver.java's zone constants are
   explicitly credited in the SkyDiao source and underlie HollowsPatterns.
