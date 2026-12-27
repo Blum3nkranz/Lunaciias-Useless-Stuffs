@@ -141,22 +141,21 @@ public final class ReelPlanScreen extends Screen {
         var field =
                 new UiTheme.RoundedEditBox(
                         font, x + 17, top, 46, bh, Component.literal(tr("delay")));
-        field.setMaxLength(5);
+        field.setMaxLength(4);
         field.setValue(Integer.toString(current));
         field.setTooltip(Tooltip.create(Component.literal(tr("delay_hint"))));
-        field.setResponder(
-                value -> {
-                    int ms = value.matches("[0-9]{1,4}") ? Integer.parseInt(value) : -1;
-                    if (ReelPlan.delay(ms)) {
-                        setter.accept(ms);
-                        invalid.remove(index);
-                        field.setTextColor(UiTheme.TEXT);
-                    } else {
-                        invalid.add(index);
-                        field.setTextColor(0xffff8888);
-                    }
-                    save.active = invalid.isEmpty() && draft.valid();
-                });
+        field.setResponder(value -> {
+            int ms = value.matches("[0-9]{1,4}") ? Integer.parseInt(value) : -1;
+            if (ReelPlan.delay(ms)) {
+                setter.accept(ms);
+                invalid.remove(index);
+                field.setTextColor(UiTheme.TEXT);
+            } else {
+                invalid.add(index);
+                field.setTextColor(0xffff8888);
+            }
+            if (save != null) save.active = invalid.isEmpty() && draft.valid();
+        });
         addRenderableWidget(field);
     }
 

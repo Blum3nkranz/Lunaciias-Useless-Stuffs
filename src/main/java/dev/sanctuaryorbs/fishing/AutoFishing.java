@@ -322,9 +322,11 @@ public final class AutoFishing {
         } else if (action == FishingCycle.Action.TIMEOUT) {
             emergency(id, "fishing.timeout");
         } else if (action == FishingCycle.Action.CAST) {
-            if (!use(time)) emergency(id, "fishing.plan.cancelled");
-        } else if (!cycle.runningPlan() && cycle.phase() == FishingCycle.Phase.OBSERVING
-                && !cycle.requiresFreshCast() && rod()) {
+            if (!use(time, true)) emergency(id, "fishing.plan.cancelled");
+        } else if (!cycle.runningPlan()
+                && cycle.phase() == FishingCycle.Phase.OBSERVING
+                && !cycle.requiresFreshCast()
+                && rod()) {
             // The original rod may have gained durability/lore updates during the catch.
             rod = Minecraft.getInstance().player.getMainHandItem().copy();
             scheduleOptional(time);
@@ -333,18 +335,27 @@ public final class AutoFishing {
 
     /** Called for physical inputs before vanilla handles them. Never consume the player's click. */
     public static void manualInput(java.util.function.Predicate<KeyMapping> matches) {
-        if (!active || !OrbHudClient.config.fishing.afterReel.enabled
-                || !(cycle.runningPlan() || cycle.phase() == FishingCycle.Phase.REEL_PENDING)) return;
+        if (!active
+                || !OrbHudClient.config.fishing.afterReel.enabled
+                || !(cycle.runningPlan() || cycle.phase() == FishingCycle.Phase.REEL_PENDING))
+            return;
         var keys = Minecraft.getInstance().options;
-        if (matches.test(keys.keyUse) || matches.test(keys.keyAttack)
-                || matches.test(keys.keySwapOffhand) || matches.test(keys.keyDrop)
+        if (matches.test(keys.keyUse)
+                || matches.test(keys.keyAttack)
+                || matches.test(keys.keySwapOffhand)
+                || matches.test(keys.keyDrop)
                 || matches.test(keys.keyPickItem)
                 || Arrays.stream(keys.keyHotbarSlots).anyMatch(matches)) pause();
     }
 
     private static boolean use(long time) {
+        return use(time, false);
+    }
+
+    private static boolean use(long time, boolean ignoreDebounce) {
         var mc = Minecraft.getInstance();
-        if (!canOperate() || mc.gameMode == null || time - lastUse < 50) return false;
+        if (!canOperate() || mc.gameMode == null || (!ignoreDebounce && time - lastUse < 50))
+            return false;
         lastUse = time;
         return mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND).consumesAction();
     }

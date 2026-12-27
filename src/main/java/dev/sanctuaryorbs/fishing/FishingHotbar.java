@@ -99,6 +99,7 @@ final class FishingHotbar implements ReelSequence.Hotbar {
 
     @Override
     public void attack() {
+        mc.missTime = 0;
         ((MinecraftClickAccess) mc).lus$attack();
     }
 }

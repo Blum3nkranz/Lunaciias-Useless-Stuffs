@@ -30,6 +30,10 @@ class EditionTest {
                         "mining/MineshaftRoute",
                         "fishing/AutoFishing",
                         "fishing/FishingCycle",
+                        "fishing/ReelPlan",
+                        "fishing/ReelSequence",
+                        "fishing/FishingHotbar",
+                        "fishing/ReelPlanScreen",
                         "automation/AutoClicker",
                         "automation/AutoExperiments",
                         "automation/SuperpairsHandler",
@@ -73,7 +77,8 @@ class EditionTest {
                         "rotate",
                         "lotusKeepJump",
                         "reelDelayMs",
-                        "recastDelayMs"))
+                        "recastDelayMs",
+                        "afterReel"))
             assertEquals(BuildEdition.CHEAT, json.getAsJsonObject("fishing").has(field), field);
     }
 
@@ -96,7 +101,9 @@ class EditionTest {
                         "fishing.rotate",
                         "fishing.lotus_jump",
                         "fishing.reel_delay",
-                        "fishing.recast_delay"))
+                        "fishing.recast_delay",
+                        "fishing.plan",
+                        "fishing.plan.edit"))
             assertEquals(
                     BuildEdition.CHEAT,
                     SettingsSearch.entries(c).stream().anyMatch(e -> e.key().equals(key)),
