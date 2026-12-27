@@ -1197,4 +1197,25 @@ class Automation0911Test {
         cfg.normalize();
         assertEquals(20, cfg.harvestClicks);
     }
+
+    @Test
+    void allowBackgroundUnblocksUnfocusedExperimentsButAlwaysPausesForOverlay() {
+        assertFalse(AutoExperiments.isFocusPaused(false, true, false));
+        assertTrue(AutoExperiments.isFocusPaused(false, false, false));
+        assertTrue(AutoExperiments.isFocusPaused(false, true, true));
+
+        assertFalse(AutoExperiments.isFocusPaused(true, false, false));
+        assertFalse(AutoExperiments.isFocusPaused(true, true, false));
+        assertTrue(AutoExperiments.isFocusPaused(true, false, true));
+        assertTrue(AutoExperiments.isFocusPaused(true, true, true));
+
+        var cfg = new dev.sanctuaryorbs.core.OrbConfig();
+        assertFalse(cfg.experiments.allowBackground);
+        assertTrue(
+                dev.sanctuaryorbs.ui.SettingsSearch.find(cfg, "后台").stream()
+                        .anyMatch(e -> e.key().equals("experiments.allow_background")));
+        assertTrue(
+                dev.sanctuaryorbs.ui.SettingsSearch.find(cfg, "background").stream()
+                        .anyMatch(e -> e.key().equals("experiments.allow_background")));
+    }
 }

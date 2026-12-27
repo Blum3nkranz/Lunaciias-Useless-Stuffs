@@ -193,7 +193,7 @@ public final class ContainerFeatures {
             // #if CHEAT
             AutoClicker.reset();
             AutoExperiments.screenChanged();
-            if (mc.gui.screen() != null) AutoFishing.pause();
+            if (!AutoFishing.allowsScreen(mc.gui.screen())) AutoFishing.pause();
             // #endif
         }
         for (var e : keys.entrySet())

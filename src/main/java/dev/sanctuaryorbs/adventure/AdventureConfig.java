@@ -33,7 +33,7 @@ public final class AdventureConfig {
         public boolean enabled, hotspots = true;
         public int hotspotColor = 0xffff55ff;
         // #if CHEAT
-        public boolean autoFish, jump, move, rotate, lotusKeepJump;
+        public boolean autoFish, allowBackground, jump, move, rotate, lotusKeepJump;
         public int reelDelayMs = 700, recastDelayMs;
         public ReelPlan afterReel = new ReelPlan();
 

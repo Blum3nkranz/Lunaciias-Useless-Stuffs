@@ -40,7 +40,7 @@ public final class AutoFishing {
 
     private static final List<Action> optionalActions = new ArrayList<>();
     private static boolean active, operating, paused = true, left, packetReady;
-    private static ItemStack rod = ItemStack.EMPTY;
+    private static String rodKey = "";
     private static int slot = -1,
             ticks,
             groundTicks,
@@ -61,7 +61,7 @@ public final class AutoFishing {
         optionalActions.clear();
         active = operating = false;
         paused = true;
-        rod = ItemStack.EMPTY;
+        rodKey = "";
         slot = -1;
         ticks = groundTicks = groundFailures = carrierTicks = catches = 0;
         trackedHook = hotspot = mythHook = null;
@@ -140,12 +140,33 @@ public final class AutoFishing {
         return contextReady() && rod();
     }
 
+    private static String currentRodKey(ItemStack stack) {
+        var item = FishingHotbar.describe(stack);
+        return item == null ? "" : item.key();
+    }
+
+    public static boolean allowsScreen(net.minecraft.client.gui.screens.Screen screen) {
+        return allowsScreen(
+                OrbHudClient.config != null && OrbHudClient.config.fishing.allowBackground,
+                screen == null,
+                screen instanceof net.minecraft.client.gui.screens.ChatScreen);
+    }
+
+    static boolean allowsScreen(boolean allowBackground, boolean noScreen, boolean chatScreen) {
+        return noScreen || (allowBackground && chatScreen);
+    }
+
+    static boolean focusAllowed(boolean allowBackground, boolean windowActive) {
+        return allowBackground || windowActive;
+    }
+
     private static boolean contextReady() {
         var mc = Minecraft.getInstance();
+        var c = OrbHudClient.config.fishing;
         return active
-                && OrbHudClient.config.fishing.autoFish
-                && mc.isWindowActive()
-                && mc.gui.screen() == null
+                && c.autoFish
+                && focusAllowed(c.allowBackground, mc.isWindowActive())
+                && allowsScreen(mc.gui.screen())
                 && mc.gui.overlay() == null
                 && mc.player != null
                 && mc.player.isAlive()
@@ -180,16 +201,15 @@ public final class AutoFishing {
         UUID id = h == null ? null : h.getUUID();
         long time = now();
         int currentSlot = mc.player.getInventory().getSelectedSlot();
-        if (slot != -1
-                && (slot != currentSlot
-                        || !ItemStack.isSameItemSameComponents(rod, mc.player.getMainHandItem()))) {
+        String nextRodKey = currentRodKey(mc.player.getMainHandItem());
+        if (slot != -1 && (slot != currentSlot || !Objects.equals(rodKey, nextRodKey))) {
             pause();
-            rod = mc.player.getMainHandItem().copy();
+            rodKey = nextRodKey;
             slot = currentSlot;
             return;
         }
         slot = currentSlot;
-        rod = mc.player.getMainHandItem().copy();
+        rodKey = nextRodKey;
         // Pause invalidates the existing cast; a new manual cast arms the scheduler again.
         paused = false;
         operating = true;
@@ -328,7 +348,7 @@ public final class AutoFishing {
                 && !cycle.requiresFreshCast()
                 && rod()) {
             // The original rod may have gained durability/lore updates during the catch.
-            rod = Minecraft.getInstance().player.getMainHandItem().copy();
+            rodKey = currentRodKey(Minecraft.getInstance().player.getMainHandItem());
             scheduleOptional(time);
         }
     }
@@ -339,6 +359,8 @@ public final class AutoFishing {
                 || !OrbHudClient.config.fishing.afterReel.enabled
                 || !(cycle.runningPlan() || cycle.phase() == FishingCycle.Phase.REEL_PENDING))
             return;
+        if (Minecraft.getInstance().gui.screen()
+                instanceof net.minecraft.client.gui.screens.ChatScreen) return;
         var keys = Minecraft.getInstance().options;
         if (matches.test(keys.keyUse)
                 || matches.test(keys.keyAttack)

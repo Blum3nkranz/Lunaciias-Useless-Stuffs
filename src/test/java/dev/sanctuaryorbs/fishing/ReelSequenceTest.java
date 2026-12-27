@@ -381,4 +381,50 @@ class ReelSequenceTest {
         assertEquals(CANCELLED, cycle.tick(null, 400, 0));
         assertEquals(List.of("select2"), bar.calls);
     }
+
+    @Test
+    void rodIdentityIgnoresNameAndLoreUpdatesButDistinguishesUuidAndId() {
+        String a = FishingHotbar.identityKey("minecraft:fishing_rod", "HELLFIRE_ROD", "uuid-1", "Hellfire Rod ✪");
+        String b = FishingHotbar.identityKey("minecraft:fishing_rod", "HELLFIRE_ROD", "uuid-1", "Hellfire Rod ✪✪");
+        String diffUuid = FishingHotbar.identityKey("minecraft:fishing_rod", "HELLFIRE_ROD", "uuid-2", "Hellfire Rod ✪");
+        String diffId = FishingHotbar.identityKey("minecraft:fishing_rod", "MAGMA_ROD", "uuid-1", "Hellfire Rod ✪");
+        String vanillaA = FishingHotbar.identityKey("minecraft:fishing_rod", "", "", "Rod A");
+        String vanillaB = FishingHotbar.identityKey("minecraft:fishing_rod", "", "", "Rod B");
+
+        assertEquals(a, b);
+        assertNotEquals(a, diffUuid);
+        assertNotEquals(a, diffId);
+        assertNotEquals(vanillaA, vanillaB);
+    }
+
+    @Test
+    void backgroundFishingAllowsOnlyChatScreenAndUnfocusedWindowWhenEnabled() {
+        assertTrue(AutoFishing.allowsScreen(false, true, false));
+        assertFalse(AutoFishing.allowsScreen(false, false, true));
+        assertFalse(AutoFishing.allowsScreen(false, false, false));
+
+        assertTrue(AutoFishing.allowsScreen(true, true, false));
+        assertTrue(AutoFishing.allowsScreen(true, false, true));
+        assertFalse(AutoFishing.allowsScreen(true, false, false));
+
+        assertTrue(AutoFishing.focusAllowed(false, true));
+        assertFalse(AutoFishing.focusAllowed(false, false));
+        assertTrue(AutoFishing.focusAllowed(true, false));
+        assertTrue(AutoFishing.focusAllowed(true, true));
+    }
+
+    @Test
+    void legacyConfigDefaultsFishingAllowBackgroundFalseAndSearchFindsIt(@TempDir Path dir)
+            throws Exception {
+        var p = dir.resolve("legacy-fishing.json");
+        Files.writeString(p, "{\"fishing\":{\"enabled\":true,\"autoFish\":true}}");
+        var cfg = OrbConfig.load(p);
+        assertFalse(cfg.fishing.allowBackground);
+        assertTrue(
+                SettingsSearch.find(cfg, "聊天栏").stream()
+                        .anyMatch(e -> e.key().equals("fishing.allow_background")));
+        assertTrue(
+                SettingsSearch.find(cfg, "background").stream()
+                        .anyMatch(e -> e.key().equals("fishing.allow_background")));
+    }
 }

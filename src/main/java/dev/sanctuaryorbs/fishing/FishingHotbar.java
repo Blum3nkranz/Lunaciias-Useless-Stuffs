@@ -24,6 +24,17 @@ final class FishingHotbar implements ReelSequence.Hotbar {
     private final ItemStack[] seen = new ItemStack[9];
     private final ReelSequence.Item[] cached = new ReelSequence.Item[9];
 
+    static String identityKey(
+            String registryId, String skyblockId, String uuid, String cleanName) {
+        String reg = registryId == null ? "" : registryId;
+        String id = skyblockId == null ? "" : skyblockId;
+        String uid = uuid == null ? "" : uuid;
+        String key = reg + "|" + id + "|" + uid;
+        // Lore, durability and counters can change on use. Pin untagged items by name as well.
+        if (id.isBlank() && uid.isBlank()) key += "|" + (cleanName == null ? "" : cleanName);
+        return key;
+    }
+
     static ReelSequence.Item describe(ItemStack stack) {
         if (stack.isEmpty()) return null;
         String id = AdventureFeatures.itemId(stack);
@@ -32,9 +43,7 @@ final class FishingHotbar implements ReelSequence.Hotbar {
                 stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
                         .copyTag()
                         .getStringOr("uuid", "");
-        String key = BuiltInRegistries.ITEM.getKey(stack.getItem()) + "|" + id + "|" + uuid;
-        // Lore, durability and counters can change on use. Pin untagged items by name as well.
-        if (id.isBlank() && uuid.isBlank()) key += "|" + name;
+        String key = identityKey(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), id, uuid, name);
         var type =
                 switch (id) {
                     case "SOUL_WHIP", "FLAMING_FLAY" -> ReelSequence.Type.WHIP;

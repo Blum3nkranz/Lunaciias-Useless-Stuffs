@@ -63,6 +63,11 @@ final class LusGameplaySections {
                     AutoFishing.reset();
                 });
         ctx.liveStatus("fishing.auto_status", AutoFishing::status);
+        ctx.toggle(
+                        "fishing.allow_background",
+                        () -> c.allowBackground,
+                        () -> c.allowBackground = !c.allowBackground)
+                .setTooltip(Tooltip.create(UiText.of("fishing.allow_background.hint")));
         ctx.milliseconds("fishing.reel_delay", () -> c.reelDelayMs, v -> c.reelDelayMs = v);
         ctx.milliseconds("fishing.recast_delay", () -> c.recastDelayMs, v -> c.recastDelayMs = v);
         ctx.toggle(
@@ -776,6 +781,11 @@ final class LusGameplaySections {
                 ctx.integerSetting(
                         "experiments.serum", 0, 3, () -> c.serumCount, v -> c.serumCount = v, "");
                 ctx.toggle("experiments.max_xp", () -> c.maxXp, () -> c.maxXp = !c.maxXp);
+                ctx.toggle(
+                                "experiments.allow_background",
+                                () -> c.allowBackground,
+                                () -> c.allowBackground = !c.allowBackground)
+                        .setTooltip(Tooltip.create(UiText.of("experiments.allow_background.hint")));
             }
             case SUPERPAIRS -> {
                 ctx.toggle(
