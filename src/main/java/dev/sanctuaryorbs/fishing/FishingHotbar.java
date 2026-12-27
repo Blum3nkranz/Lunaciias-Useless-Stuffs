@@ -93,17 +93,24 @@ final class FishingHotbar implements ReelSequence.Hotbar {
         player.getInventory().setSelectedSlot(slot - 1);
     }
 
+    static InteractionResult useMainHand(Minecraft mc) {
+        var player = mc.player;
+        if (player == null || mc.gameMode == null) return InteractionResult.PASS;
+        var animation = player.getMainHandItem().getInteractAnimation();
+        var result = mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+        if (result instanceof InteractionResult.Success success) {
+            if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
+                player.swing(InteractionHand.MAIN_HAND, animation, false);
+            }
+            player.itemUsed(InteractionHand.MAIN_HAND);
+        }
+        return result;
+    }
+
     @Override
     public boolean use() {
         if (player.getCooldowns().isOnCooldown(player.getMainHandItem())) return false;
-        var animation = player.getMainHandItem().getInteractAnimation();
-        var result = mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
-        if (result == InteractionResult.FAIL) return false;
-        if (result instanceof InteractionResult.Success success
-                && success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-            player.swing(InteractionHand.MAIN_HAND, animation, false);
-        }
-        return true;
+        return useMainHand(mc) != InteractionResult.FAIL;
     }
 
     @Override

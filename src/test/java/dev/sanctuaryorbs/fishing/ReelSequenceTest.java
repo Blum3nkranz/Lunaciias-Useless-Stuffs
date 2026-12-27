@@ -427,4 +427,18 @@ class ReelSequenceTest {
                 SettingsSearch.find(cfg, "background").stream()
                         .anyMatch(e -> e.key().equals("fishing.allow_background")));
     }
+
+    @Test
+    void hasSignalsReflectsActiveBiteSignals() {
+        var c = new FishingCycle();
+        assertFalse(c.hasSignals());
+        assertEquals(NONE, c.tick(hook, 100, 0));
+        assertTrue(c.signal(signal, hook, 120, 80));
+        assertTrue(c.hasSignals());
+        c.retainSignals(Set.of());
+        assertFalse(c.hasSignals());
+        assertEquals(NONE, c.tick(UUID.randomUUID(), 200, 0));
+        c.reset();
+        assertFalse(c.hasSignals());
+    }
 }

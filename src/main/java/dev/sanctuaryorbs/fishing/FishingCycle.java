@@ -83,6 +83,10 @@ public final class FishingCycle {
         signals.retainAll(live);
     }
 
+    boolean hasSignals() {
+        return !signals.isEmpty();
+    }
+
     public boolean signal(UUID signal, UUID current, long now, int minimumCastAge) {
         if (!acceptsSignals(current) || !signals.add(signal)) return false;
         deadline = Math.max(now, born + minimumCastAge);

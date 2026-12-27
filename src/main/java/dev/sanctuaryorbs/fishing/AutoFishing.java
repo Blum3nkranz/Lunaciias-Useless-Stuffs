@@ -8,10 +8,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.frog.Frog;
@@ -19,6 +19,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -41,6 +42,11 @@ public final class AutoFishing {
     private static final List<Action> optionalActions = new ArrayList<>();
     private static boolean active, operating, paused = true, left, packetReady;
     private static String rodKey = "";
+    private static ItemStack cachedRodStack;
+    private static CustomData cachedRodData;
+    private static Component cachedRodName;
+    private static boolean cachedRodValid;
+    private static String cachedRodKey = "";
     private static int slot = -1,
             ticks,
             groundTicks,
@@ -62,6 +68,11 @@ public final class AutoFishing {
         active = operating = false;
         paused = true;
         rodKey = "";
+        cachedRodStack = null;
+        cachedRodData = null;
+        cachedRodName = null;
+        cachedRodValid = false;
+        cachedRodKey = "";
         slot = -1;
         ticks = groundTicks = groundFailures = carrierTicks = catches = 0;
         trackedHook = hotspot = mythHook = null;
@@ -109,15 +120,36 @@ public final class AutoFishing {
         pressed.add(key);
     }
 
+    private static void ensureRodMeta(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            cachedRodStack = null;
+            cachedRodData = null;
+            cachedRodName = null;
+            cachedRodValid = false;
+            cachedRodKey = "";
+            return;
+        }
+        var cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        var customName = stack.get(DataComponents.CUSTOM_NAME);
+        if (stack == cachedRodStack && cd == cachedRodData && customName == cachedRodName) return;
+        cachedRodStack = stack;
+        cachedRodData = cd;
+        cachedRodName = customName;
+        var described = FishingHotbar.describe(stack);
+        cachedRodKey = described == null ? "" : described.key();
+        String id = AdventureFeatures.itemId(stack);
+        cachedRodValid =
+                stack.is(Items.FISHING_ROD)
+                        && !id.equals("SOUL_WHIP")
+                        && !id.equals("FLAMING_FLAY")
+                        && !stack.getHoverName().getString().contains("Carnival");
+    }
+
     private static boolean rod() {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return false;
-        var stack = mc.player.getMainHandItem();
-        String id = AdventureFeatures.itemId(stack);
-        return stack.is(Items.FISHING_ROD)
-                && !id.equals("SOUL_WHIP")
-                && !id.equals("FLAMING_FLAY")
-                && !stack.getHoverName().getString().contains("Carnival");
+        ensureRodMeta(mc.player.getMainHandItem());
+        return cachedRodValid;
     }
 
     private static FishingHook ownHook() {
@@ -141,8 +173,8 @@ public final class AutoFishing {
     }
 
     private static String currentRodKey(ItemStack stack) {
-        var item = FishingHotbar.describe(stack);
-        return item == null ? "" : item.key();
+        ensureRodMeta(stack);
+        return cachedRodKey;
     }
 
     public static boolean allowsScreen(net.minecraft.client.gui.screens.Screen screen) {
@@ -239,11 +271,23 @@ public final class AutoFishing {
             optionalActions.clear();
             AdventureFeatures.message("fishing.timeout");
         }
-        var due = optionalActions.stream().filter(a -> a.time <= time).toList();
-        optionalActions.removeAll(due);
-        for (var a : due)
-            if (time - a.time < 500 && canOperate()) a.run.run();
-            else release();
+        if (!optionalActions.isEmpty()) {
+            List<Action> due = null;
+            var it = optionalActions.iterator();
+            while (it.hasNext()) {
+                var a = it.next();
+                if (a.time <= time) {
+                    if (due == null) due = new ArrayList<>(4);
+                    due.add(a);
+                    it.remove();
+                }
+            }
+            if (due != null) {
+                for (var a : due)
+                    if (time - a.time < 500 && canOperate()) a.run.run();
+                    else release();
+            }
+        }
         if (c.lotusKeepJump
                 && AdventureLocation.is("lotus_atoll")
                 && cycle.phase() != FishingCycle.Phase.STOPPED) press(mc.options.keyJump);
@@ -260,7 +304,7 @@ public final class AutoFishing {
         }
         // Keep signal IDs through reel/recast; discard only after the corresponding entity
         // disappears.
-        if (ticks % 20 == 0) {
+        if (ticks % 20 == 0 && cycle.hasSignals()) {
             var present = new HashSet<UUID>();
             for (var e : mc.level.entitiesForRendering())
                 if (e instanceof ArmorStand) present.add(e.getUUID());
@@ -379,7 +423,7 @@ public final class AutoFishing {
         if (!canOperate() || mc.gameMode == null || (!ignoreDebounce && time - lastUse < 50))
             return false;
         lastUse = time;
-        return mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND).consumesAction();
+        return FishingHotbar.useMainHand(mc).consumesAction();
     }
 
     public static void moved(ClientboundMoveEntityPacket packet) {
