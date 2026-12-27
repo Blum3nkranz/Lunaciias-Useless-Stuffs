@@ -20,7 +20,7 @@
 | 狼猎手帮手 / Wolf Slayer Helper | 支持 | 支持 |
 | Hoppity 彩蛋定位 / Hoppity Eggs | 支持，含预设与射线 | 支持，仅无遮挡实蛋 |
 | 左键 / 右键连点器 / Left / Right AutoClicker | 支持 | 不包含 |
-| 自动钓鱼 / AutoFish | 支持 | 不包含 |
+| 自动钓鱼 / AutoFish（含收竿后动作编辑器） | 支持 | 不包含 |
 | 自动附魔桌 / AutoExperiments（分页与折叠分类布局） | 支持 | 不包含 |
 | 自定义高亮 / Custom ESP（含 mobtype、模板与分享码） | 支持，可选穿墙 | 支持，不提供穿墙 |
 | 快捷 Leap / Quick Leap | 支持 | 不包含 |

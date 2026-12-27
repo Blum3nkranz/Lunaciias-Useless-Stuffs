@@ -32,6 +32,6 @@ public final class ItemListHttp {
         } catch (Throwable ignored) {
             // Unit tests run without a FabricLoader runtime.
         }
-        return "LUS-ItemList/1.0.4";
+        return "LUS-ItemList/1.0.5";
     }
 }
