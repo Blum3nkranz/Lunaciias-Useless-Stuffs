@@ -209,11 +209,14 @@ public final class SettingsSearch {
                         "auto_status",
                         "reel_delay",
                         "recast_delay",
+                        "plan",
                         "jump",
                         "move",
                         "rotate",
                         "lotus_jump"))
             entries.add(new Entry("fishing", "fishing." + key, null, "自动钓鱼 AutoFish"));
+        entries.add(new Entry("fishing", "fishing.plan.edit", null,
+                "自动钓鱼 收杆 收竿 动作 甩鞭 延迟 AutoFish Soul Whip Flaming Flay after reel"));
         // #endif
         for (String key :
                 List.of(

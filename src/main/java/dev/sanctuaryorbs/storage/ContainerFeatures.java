@@ -27,6 +27,9 @@ public final class ContainerFeatures {
     private static boolean changed;
 
     public static boolean key(net.minecraft.client.input.KeyEvent event, int action) {
+        // #if CHEAT
+        if (action == InputConstants.PRESS) AutoFishing.manualInput(k -> k.matches(event));
+        // #endif
         var mc = Minecraft.getInstance();
         if (!(mc.gui.screen() instanceof AbstractContainerScreen<?>)
                 || InventorySearch.focused()
@@ -40,6 +43,9 @@ public final class ContainerFeatures {
     }
 
     public static boolean mouse(net.minecraft.client.input.MouseButtonEvent event, int action) {
+        // #if CHEAT
+        if (action == InputConstants.PRESS) AutoFishing.manualInput(k -> k.matchesMouse(event));
+        // #endif
         var mc = Minecraft.getInstance();
         if (!(mc.gui.screen() instanceof AbstractContainerScreen<?>)
                 || InventorySearch.focused()

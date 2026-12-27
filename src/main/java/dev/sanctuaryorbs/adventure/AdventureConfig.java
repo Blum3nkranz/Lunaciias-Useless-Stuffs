@@ -7,6 +7,7 @@ import java.util.Map;
 import dev.sanctuaryorbs.core.DiscoveryConfig;
 import dev.sanctuaryorbs.mining.CorpseIdentity;
 // #if CHEAT
+import dev.sanctuaryorbs.fishing.ReelPlan;
 import dev.sanctuaryorbs.mining.HollowsPatterns;
 
 // #endif
@@ -34,12 +35,14 @@ public final class AdventureConfig {
         // #if CHEAT
         public boolean autoFish, jump, move, rotate, lotusKeepJump;
         public int reelDelayMs = 700, recastDelayMs;
+        public ReelPlan afterReel = new ReelPlan();
 
         // #endif
         public void normalize() {
             // #if CHEAT
             reelDelayMs = Math.clamp(reelDelayMs, 0, 5000);
             recastDelayMs = Math.clamp(recastDelayMs, 0, 5000);
+            if (afterReel == null || !afterReel.valid()) afterReel = new ReelPlan();
             // #endif
         }
     }
