@@ -356,7 +356,7 @@ public final class InvButtonEditorScreen extends Screen {
             if (expandedPreview) editingFolderAnchor = pos;
             InvButtonsOverlay.drawButtonVisual(g, font, btn, pos.x(), pos.y(), expandedPreview);
             if (btn == editingButton) {
-                drawBorder(g, pos.x() - 1, pos.y() - 1, 20, 20, 0xFFFFD54F);
+                NativeUi.border(g, pos.x() - 1, pos.y() - 1, 20, 20, 0xFFFFD54F);
             }
             if (InvButtonLayout.contains(pos, mouseX, mouseY)) {
                 hoveredBtn = btn;
@@ -364,7 +364,7 @@ public final class InvButtonEditorScreen extends Screen {
             }
         }
         if (hoveredBtn != null && hoveredPos != null && !isSavePanelOpen) {
-            drawBorder(g, hoveredPos.x(), hoveredPos.y(), 18, 18, 0xFFFFFFFF);
+            NativeUi.border(g, hoveredPos.x(), hoveredPos.y(), 18, 18, 0xFFFFFFFF);
         }
 
         // Live expanded folder preview on the inventory canvas
@@ -408,7 +408,7 @@ public final class InvButtonEditorScreen extends Screen {
                     var cpos = layout.childPositions().get(i);
                     InvButtonsOverlay.drawButtonVisual(g, font, child, cpos.x(), cpos.y(), false);
                     if (child == editingChild) {
-                        drawBorder(g, cpos.x() - 1, cpos.y() - 1, 20, 20, 0xFF6EE7B7);
+                        NativeUi.border(g, cpos.x() - 1, cpos.y() - 1, 20, 20, 0xFF6EE7B7);
                     }
                 }
             }
@@ -513,7 +513,7 @@ public final class InvButtonEditorScreen extends Screen {
             int fill = act.selected ? 0xDD2A5A3E : (hover ? 0xDD323846 : 0xDD1E222B);
             int border = act.selected ? 0xFF6EE7B7 : (hover ? UiTheme.ACCENT : 0xFF4A5060);
             g.fill(act.x, act.y, act.x + act.w, act.y + act.h, fill);
-            drawBorder(g, act.x, act.y, act.w, act.h, border);
+            NativeUi.border(g, act.x, act.y, act.w, act.h, border);
             g.centeredText(
                     font,
                     font.plainSubstrByWidth(act.label, act.w - 6),
@@ -529,7 +529,7 @@ public final class InvButtonEditorScreen extends Screen {
         if (target == null) return;
 
         g.fill(editorLeft, editorTop, editorLeft + EDITOR_W, editorTop + EDITOR_H, 0xEE181B22);
-        drawBorder(g, editorLeft, editorTop, EDITOR_W, EDITOR_H, UiTheme.BORDER);
+        NativeUi.border(g, editorLeft, editorTop, EDITOR_W, EDITOR_H, UiTheme.BORDER);
 
         // Top mode header (Button/Folder toggle OR Back-to-Folder + child reorder)
         int topY = editorTop + 6;
@@ -621,7 +621,7 @@ public final class InvButtonEditorScreen extends Screen {
                     18,
                     90,
                     36);
-            if (target.backgroundIndex == i) drawBorder(g, bx - 1, bgY - 1, 20, 20, 0xFFFFD54F);
+            if (target.backgroundIndex == i) NativeUi.border(g, bx - 1, bgY - 1, 20, 20, 0xFFFFD54F);
         }
         int delX = editorLeft + EDITOR_W - 22, delY = bgY;
         boolean hoverDel =
@@ -689,7 +689,7 @@ public final class InvButtonEditorScreen extends Screen {
                 var child = editingButton.children.get(i);
                 InvButtonsOverlay.drawButtonVisual(g, font, child, cx, childY, false);
                 if (mouseX >= cx && mouseX < cx + 18 && mouseY >= childY && mouseY < childY + 18) {
-                    drawBorder(g, cx, childY, 18, 18, 0xFFFFFFFF);
+                    NativeUi.border(g, cx, childY, 18, 18, 0xFFFFFFFF);
                     String tip =
                             (child.command == null || child.command.isBlank())
                                     ? "#" + (i + 1)
@@ -706,7 +706,7 @@ public final class InvButtonEditorScreen extends Screen {
                                 && mouseY >= childY
                                 && mouseY < childY + 18;
                 g.fill(cx, childY, cx + 18, childY + 18, hoverAdd ? 0xAA2B5B46 : 0xAA1F2937);
-                drawBorder(g, cx, childY, 18, 18, hoverAdd ? 0xFF6EE7B7 : UiTheme.BORDER);
+                NativeUi.border(g, cx, childY, 18, 18, hoverAdd ? 0xFF6EE7B7 : UiTheme.BORDER);
                 g.centeredText(font, "+", cx + 9, childY + 5, 0xFF7CF5A4);
                 if (hoverAdd)
                     g.setTooltipForNextFrame(
@@ -739,7 +739,7 @@ public final class InvButtonEditorScreen extends Screen {
                     tx + tabW,
                     tabY + 18,
                     sel ? 0x884466AA : (hov ? 0x55333A4A : 0x44101218));
-            if (sel) drawBorder(g, tx, tabY, tabW, 18, UiTheme.ACCENT);
+            if (sel) NativeUi.border(g, tx, tabY, tabW, 18, UiTheme.ACCENT);
             g.item(modes[i].icon, tx + (tabW - 16) / 2, tabY + 1);
             if (hov) g.setTooltipForNextFrame(font, UiText.of(modes[i].key), mouseX, mouseY);
         }
@@ -793,7 +793,7 @@ public final class InvButtonEditorScreen extends Screen {
             int mouseY) {
         boolean hov = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
         g.fill(x, y, x + w, y + h, on ? 0xAA2B5B46 : (hov ? 0xAA333A48 : 0xAA222630));
-        drawBorder(g, x, y, w, h, on ? 0xFF6EE7B7 : 0xFF4A5060);
+        NativeUi.border(g, x, y, w, h, on ? 0xFF6EE7B7 : 0xFF4A5060);
         g.centeredText(
                 font,
                 font.plainSubstrByWidth(label, w - 4),
@@ -811,7 +811,7 @@ public final class InvButtonEditorScreen extends Screen {
             int mouseX,
             int mouseY) {
         g.fill(listX, listY, listX + listW, listY + listH, 0xAA0C0E14);
-        drawBorder(g, listX, listY, listW, listH, 0xFF3A4050);
+        NativeUi.border(g, listX, listY, listW, listH, 0xFF3A4050);
 
         int totalRows = (searchedIcons.size() + GRID_COLS - 1) / GRID_COLS;
         int maxScroll = Math.max(0, totalRows * GRID_CELL - listH + 4);
@@ -852,7 +852,7 @@ public final class InvButtonEditorScreen extends Screen {
             GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int w = 190, h = 84, x = (width - w) / 2, y = (height - h) / 2;
         g.fill(x, y, x + w, y + h, 0xF0151820);
-        drawBorder(g, x, y, w, h, UiTheme.ACCENT);
+        NativeUi.border(g, x, y, w, h, UiTheme.ACCENT);
         g.centeredText(
                 font, UiText.of("invbuttons.editor.save_profile"), x + w / 2, y + 8, UiTheme.TEXT);
         saveProfileField.setPosition(x + 10, y + 26);
@@ -1462,12 +1462,5 @@ public final class InvButtonEditorScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    private static void drawBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        g.fill(x, y, x + w, y + 1, color);
-        g.fill(x, y + h - 1, x + w, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 }

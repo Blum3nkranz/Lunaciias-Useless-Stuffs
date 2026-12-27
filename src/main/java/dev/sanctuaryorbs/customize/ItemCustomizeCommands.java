@@ -717,7 +717,7 @@ public final class ItemCustomizeCommands {
     }
 
     private static int sendHelp(FabricClientCommandSource src) {
-        boolean zh = ItemListFeature.isZh();
+        boolean zh = dev.sanctuaryorbs.ui.UiText.isZh();
         src.sendFeedback(
                 msg(zh ? "LUS 物品外观自定义指令：" : "LUS Item Customize commands:", ChatFormatting.GOLD));
         src.sendFeedback(

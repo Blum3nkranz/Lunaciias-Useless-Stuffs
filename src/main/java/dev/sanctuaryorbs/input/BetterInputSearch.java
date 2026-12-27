@@ -1,5 +1,6 @@
 package dev.sanctuaryorbs.input;
 
+import dev.sanctuaryorbs.core.SkyblockContext;
 import dev.sanctuaryorbs.itemlist.MarketPrices;
 import dev.sanctuaryorbs.itemlist.NeuData;
 import dev.sanctuaryorbs.itemlist.NeuSearchIndex;
@@ -33,9 +34,9 @@ public final class BetterInputSearch {
         if (item == null) return "";
         String raw;
         if ("Enchanted Book".equalsIgnoreCase(item.cleanName()) && !item.lore().isEmpty()) {
-            raw = NeuData.stripFormatting(item.lore().get(0));
+            raw = SkyblockContext.stripFormatting(item.lore().get(0));
         } else {
-            raw = NeuData.stripFormatting(item.displayName());
+            raw = SkyblockContext.stripFormatting(item.displayName());
             raw = PET_PREFIX.matcher(raw).replaceFirst("");
         }
         raw = DECOR_CHARS.matcher(raw).replaceAll("");

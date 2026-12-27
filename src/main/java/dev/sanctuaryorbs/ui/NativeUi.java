@@ -1,8 +1,12 @@
 package dev.sanctuaryorbs.ui;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * Native atlas geometry with the original dropdown's matte appearance and independent window
@@ -19,6 +23,42 @@ public final class NativeUi {
     }
 
     private NativeUi() {}
+
+    public static void border(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+        if (w <= 0 || h <= 0) return;
+        g.fill(x, y, x + w, y + 1, color);
+        g.fill(x, y + h - 1, x + w, y + h, color);
+        g.fill(x, y + 1, x + 1, y + h - 1, color);
+        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    }
+
+    public static boolean hit(double mx, double my, int x, int y, int w, int h) {
+        return w > 0 && h > 0 && mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    public static void playClick() {
+        var mc = Minecraft.getInstance();
+        if (mc != null && mc.getSoundManager() != null) {
+            mc.getSoundManager()
+                    .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        }
+    }
+
+    public static void pillButton(
+            GuiGraphicsExtractor g,
+            Font font,
+            int x,
+            int y,
+            int w,
+            int h,
+            String label,
+            int fill,
+            int border,
+            int textColor) {
+        rounded(g, x, y, w, h, 3, fill, false);
+        if ((border >>> 24) != 0) rounded(g, x, y, w, h, 3, border, true);
+        g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, textColor);
+    }
 
     public static void rounded(
             GuiGraphicsExtractor g,
@@ -37,12 +77,7 @@ public final class NativeUi {
             return;
         }
         if (!border) g.fill(x, y, x + w, y + h, color);
-        else {
-            g.fill(x, y, x + w, y + 1, color);
-            g.fill(x, y + h - 1, x + w, y + h, color);
-            g.fill(x, y, x + 1, y + h, color);
-            g.fill(x + w - 1, y, x + w, y + h, color);
-        }
+        else border(g, x, y, w, h, color);
     }
 
     public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused) {

@@ -9,9 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -424,10 +422,8 @@ public final class ItemInfoPane {
             boolean hover,
             int base) {
         int fill = hover ? UiTheme.mix(base, 0xffffffff, 0.2f) : base;
-        NativeUi.rounded(g, x, y, w, h, 3, fill, false);
-        NativeUi.rounded(g, x, y, w, h, 3, UiTheme.BORDER, true);
         int textColor = base == UiTheme.ACCENT ? 0xff15171d : UiTheme.TEXT;
-        g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, textColor);
+        NativeUi.pillButton(g, font, x, y, w, h, label, fill, UiTheme.BORDER, textColor);
     }
 
     public static boolean click(Screen screen, MouseButtonEvent event) {
@@ -491,12 +487,10 @@ public final class ItemInfoPane {
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+        return NativeUi.hit(mx, my, x, y, w, h);
     }
 
     private static void playClick() {
-        var mc = Minecraft.getInstance();
-        if (mc != null)
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        NativeUi.playClick();
     }
 }

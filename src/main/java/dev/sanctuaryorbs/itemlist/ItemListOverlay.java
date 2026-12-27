@@ -17,10 +17,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -1287,17 +1285,9 @@ public final class ItemListOverlay {
                 active
                         ? 0xcccca030
                         : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.32f) : UiTheme.CARD);
-        NativeUi.rounded(g, x, y, w, h, 3, fill, false);
-        NativeUi.rounded(
-                g,
-                x,
-                y,
-                w,
-                h,
-                3,
-                active ? 0xffffd860 : (hover ? UiTheme.ACCENT : UiTheme.BORDER),
-                true);
-        g.centeredText(font, glyph, x + w / 2, y + (h - 8) / 2, active ? 0xff15171d : UiTheme.TEXT);
+        int border = active ? 0xffffd860 : (hover ? UiTheme.ACCENT : UiTheme.BORDER);
+        NativeUi.pillButton(
+                g, font, x, y, w, h, glyph, fill, border, active ? 0xff15171d : UiTheme.TEXT);
     }
 
     private static String sortLabel(NeuCatalogFilter.SortMode mode, boolean zh) {
@@ -1321,12 +1311,10 @@ public final class ItemListOverlay {
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+        return NativeUi.hit(mx, my, x, y, w, h);
     }
 
     private static void playClick() {
-        var mc = Minecraft.getInstance();
-        if (mc != null)
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        NativeUi.playClick();
     }
 }

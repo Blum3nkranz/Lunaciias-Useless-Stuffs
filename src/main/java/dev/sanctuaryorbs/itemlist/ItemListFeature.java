@@ -226,21 +226,15 @@ public final class ItemListFeature {
     }
 
     public static boolean isZh() {
-        var mc = Minecraft.getInstance();
-        return dev.sanctuaryorbs.OrbHudClient.config != null
-                && mc != null
-                && dev.sanctuaryorbs.OrbHudClient.config
-                        .language
-                        .resolve(mc.options.languageCode)
-                        .equals("zh_cn");
+        return dev.sanctuaryorbs.ui.UiText.isZh();
     }
 
     public static Component label(String zh, String en) {
-        return Component.literal(isZh() ? zh : en);
+        return dev.sanctuaryorbs.ui.UiText.literal(zh, en);
     }
 
     public static String text(String zh, String en) {
-        return isZh() ? zh : en;
+        return dev.sanctuaryorbs.ui.UiText.pick(zh, en);
     }
 
     public static String liveStatusText() {
@@ -555,15 +549,7 @@ public final class ItemListFeature {
                                 }
                             }
                             loaded = NeuData.readZip(temporary);
-                            try {
-                                Files.move(
-                                        temporary,
-                                        path,
-                                        StandardCopyOption.REPLACE_EXISTING,
-                                        StandardCopyOption.ATOMIC_MOVE);
-                            } catch (AtomicMoveNotSupportedException e) {
-                                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-                            }
+                            dev.sanctuaryorbs.core.AtomicFiles.moveReplacing(temporary, path);
                         } finally {
                             Files.deleteIfExists(temporary);
                         }
@@ -887,8 +873,7 @@ public final class ItemListFeature {
             }
             return false;
         }
-        if (mc != null)
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        dev.sanctuaryorbs.ui.NativeUi.playClick();
         CompletableFuture.runAsync(() -> com.mojang.blaze3d.Blaze3D.openUri(URI.create(url)))
                 .exceptionally(err -> {
                     LOG.warn("Could not open Wiki link: {}", url, err);

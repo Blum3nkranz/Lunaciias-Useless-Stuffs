@@ -461,10 +461,9 @@ final class ShardRecipePanel {
                 hover
                         ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, .3f)
                         : active ? UiTheme.mix(UiTheme.CARD, GREEN, .14f) : UiTheme.CARD;
-        NativeUi.rounded(g, x, y, width, 14, 3, bg, false);
-        if (active)
-            NativeUi.rounded(g, x, y, width, 14, 3, UiTheme.mix(UiTheme.CARD, GREEN, .55f), true);
-        g.centeredText(font, label, x + width / 2, y + 3, active ? GREEN : UiTheme.ACCENT);
+        int border = active ? UiTheme.mix(UiTheme.CARD, GREEN, .55f) : 0;
+        NativeUi.pillButton(
+                g, font, x, y, width, 14, label, bg, border, active ? GREEN : UiTheme.ACCENT);
     }
 
     private static void fitted(
@@ -479,7 +478,7 @@ final class ShardRecipePanel {
     }
 
     private static boolean over(double x, double y, int start, int width) {
-        return x >= start && x < start + width && y >= 7 && y < 23;
+        return NativeUi.hit(x, y, start, 7, width, 16);
     }
 
     private static void button(
@@ -492,17 +491,9 @@ final class ShardRecipePanel {
             int x,
             int y) {
         boolean hover = enabled && over(x, y, start, width);
-        NativeUi.rounded(
-                g,
-                start,
-                7,
-                width,
-                16,
-                3,
-                hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, .3f) : UiTheme.CARD,
-                false);
-        g.centeredText(
-                font, label, start + width / 2, 11, enabled ? UiTheme.ACCENT : UiTheme.MUTED);
+        int bg = hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, .3f) : UiTheme.CARD;
+        NativeUi.pillButton(
+                g, font, start, 7, width, 16, label, bg, 0, enabled ? UiTheme.ACCENT : UiTheme.MUTED);
     }
 
     boolean openIngredient(double mx, double my) {

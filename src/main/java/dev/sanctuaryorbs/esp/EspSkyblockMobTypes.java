@@ -1,8 +1,8 @@
 package dev.sanctuaryorbs.esp;
 
+import dev.sanctuaryorbs.ui.UiText;
 import java.util.List;
 import java.util.Locale;
-import dev.sanctuaryorbs.OrbHudClient;
 
 /**
  * Official Hypixel SkyBlock Mob Types catalog and matcher. Uses verified Hypixel official resource
@@ -106,19 +106,7 @@ public final class EspSkyblockMobTypes {
     public static String label(String raw) {
         String key = normalize(raw);
         Option opt = BY_ID.get(key);
-        if (opt == null || key.isEmpty()) return isZh() ? "不限类型" : "Any Mob Type";
-        return isZh() ? (opt.zh + " / " + opt.en) : opt.en;
-    }
-
-    private static boolean isZh() {
-        try {
-            var cfg = OrbHudClient.config;
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            return cfg != null
-                    && mc != null
-                    && cfg.language.resolve(mc.options.languageCode).equals("zh_cn");
-        } catch (Throwable ignored) {
-            return false;
-        }
+        if (opt == null || key.isEmpty()) return UiText.pick("不限类型", "Any Mob Type");
+        return UiText.isZh() ? (opt.zh + " / " + opt.en) : opt.en;
     }
 }

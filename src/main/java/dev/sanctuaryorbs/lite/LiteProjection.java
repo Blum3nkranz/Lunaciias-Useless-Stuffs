@@ -65,12 +65,7 @@ public final class LiteProjection {
     }
 
     static String tr(String zh, String en) {
-        return OrbHudClient.config
-                        .language
-                        .resolve(Minecraft.getInstance().options.languageCode)
-                        .equals("zh_cn")
-                ? zh
-                : en;
+        return dev.sanctuaryorbs.ui.UiText.pick(zh, en);
     }
 
     static boolean busy() {
