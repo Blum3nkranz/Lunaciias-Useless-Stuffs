@@ -137,6 +137,10 @@ public final class AutoFishing {
     }
 
     private static boolean canOperate() {
+        return contextReady() && rod();
+    }
+
+    private static boolean contextReady() {
         var mc = Minecraft.getInstance();
         return active
                 && OrbHudClient.config.fishing.autoFish
@@ -146,7 +150,6 @@ public final class AutoFishing {
                 && mc.player != null
                 && mc.player.isAlive()
                 && !mc.player.isSpectator()
-                && rod()
                 && !AdventureLocation.is("kuudra");
     }
 
@@ -163,6 +166,10 @@ public final class AutoFishing {
         }
         active = true;
         ticks++;
+        if (cycle.runningPlan()) {
+            tickPlan(c.afterReel);
+            return;
+        }
         if (ticks % 5 == 0) observe();
         if (!canOperate()) {
             pause();
@@ -195,6 +202,14 @@ public final class AutoFishing {
         if (mythical(h, time)) return;
         var action = cycle.tick(id, time, recast + c.recastDelayMs);
         if (action == FishingCycle.Action.REEL) {
+            if (c.afterReel.enabled && cycle.catchReel()) {
+                release();
+                optionalActions.clear();
+                if (!use(time) || !cycle.arm(c.afterReel, new FishingHotbar())) {
+                    emergency(id, "fishing.plan.cancelled");
+                }
+                return;
+            }
             use(time);
             recast = 200 + random.nextInt(280);
             scheduleOptional(time);
@@ -254,7 +269,7 @@ public final class AutoFishing {
                     emergency(id, "fishing.ground_stop");
                     return;
                 }
-                cycle.signal(UUID.randomUUID(), id, time, c.reelDelayMs);
+                cycle.groundRecovery(id, time, c.reelDelayMs);
             }
         } else groundTicks = 0;
         // Stop on an unresolved carrier outside liquid. Do not clone/tick a fake world entity.
@@ -291,11 +306,47 @@ public final class AutoFishing {
         AdventureFeatures.message(key);
     }
 
-    private static void use(long time) {
+    /** Only a prepared sequence may temporarily hold a non-rod item. */
+    private static void tickPlan(ReelPlan plan) {
+        if (!plan.enabled || !contextReady()) {
+            pause();
+            operating = false;
+            return;
+        }
+        var hook = ownHook();
+        UUID id = hook == null ? null : hook.getUUID();
+        long time = now();
+        var action = cycle.tick(id, time, 0);
+        if (action == FishingCycle.Action.CANCELLED) {
+            emergency(id, "fishing.plan.cancelled");
+        } else if (action == FishingCycle.Action.TIMEOUT) {
+            emergency(id, "fishing.timeout");
+        } else if (action == FishingCycle.Action.CAST) {
+            if (!use(time)) emergency(id, "fishing.plan.cancelled");
+        } else if (!cycle.runningPlan() && cycle.phase() == FishingCycle.Phase.OBSERVING
+                && !cycle.requiresFreshCast() && rod()) {
+            // The original rod may have gained durability/lore updates during the catch.
+            rod = Minecraft.getInstance().player.getMainHandItem().copy();
+            scheduleOptional(time);
+        }
+    }
+
+    /** Called for physical inputs before vanilla handles them. Never consume the player's click. */
+    public static void manualInput(java.util.function.Predicate<KeyMapping> matches) {
+        if (!active || !OrbHudClient.config.fishing.afterReel.enabled
+                || !(cycle.runningPlan() || cycle.phase() == FishingCycle.Phase.REEL_PENDING)) return;
+        var keys = Minecraft.getInstance().options;
+        if (matches.test(keys.keyUse) || matches.test(keys.keyAttack)
+                || matches.test(keys.keySwapOffhand) || matches.test(keys.keyDrop)
+                || matches.test(keys.keyPickItem)
+                || Arrays.stream(keys.keyHotbarSlots).anyMatch(matches)) pause();
+    }
+
+    private static boolean use(long time) {
         var mc = Minecraft.getInstance();
-        if (!canOperate() || mc.gameMode == null || time - lastUse < 50) return;
+        if (!canOperate() || mc.gameMode == null || time - lastUse < 50) return false;
         lastUse = time;
-        mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        return mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND).consumesAction();
     }
 
     public static void moved(ClientboundMoveEntityPacket packet) {

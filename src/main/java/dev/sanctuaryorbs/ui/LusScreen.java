@@ -60,6 +60,7 @@ import dev.sanctuaryorbs.dungeon.CloseChestConfig;
 import dev.sanctuaryorbs.dungeon.LeapConfig;
 import dev.sanctuaryorbs.dungeon.ManualLeap;
 import dev.sanctuaryorbs.fishing.AutoFishing;
+import dev.sanctuaryorbs.fishing.ReelPlanScreen;
 import dev.sanctuaryorbs.mining.HollowsPatterns;
 import dev.sanctuaryorbs.mining.HollowsScanner;
 
@@ -1041,6 +1042,14 @@ public class LusScreen extends Screen {
         liveStatus("fishing.auto_status", AutoFishing::status);
         milliseconds("fishing.reel_delay", () -> c.reelDelayMs, v -> c.reelDelayMs = v);
         milliseconds("fishing.recast_delay", () -> c.recastDelayMs, v -> c.recastDelayMs = v);
+        toggle("fishing.plan", () -> c.afterReel.enabled, () -> {
+            c.afterReel.enabled = !c.afterReel.enabled;
+            AutoFishing.pause();
+        });
+        rows.add("fishing.plan.edit", null, List.of(flat("fishing.plan.edit", () -> {
+            rememberWindows();
+            navigate(new ReelPlanScreen(this));
+        })));
         toggle("fishing.jump", () -> c.jump, () -> c.jump = !c.jump);
         toggle("fishing.move", () -> c.move, () -> c.move = !c.move);
         toggle("fishing.rotate", () -> c.rotate, () -> c.rotate = !c.rotate);
