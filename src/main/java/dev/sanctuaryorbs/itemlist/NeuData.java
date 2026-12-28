@@ -222,6 +222,35 @@ public final class NeuData {
                     "\\s+(?:x\\d+|\\(x?\\d+\\))$", java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final java.util.regex.Pattern TRAILING_ROMAN_PATTERN =
             java.util.regex.Pattern.compile("\\s+[IVX]+$");
+    private static final java.util.regex.Pattern ENCHANT_BOOK_TITLE_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z][A-Za-z0-9'\\- ]+\\s+(?:[IVX]+|\\d+)$");
+
+    /** Extracts the enchantment title line from modern or legacy NEU-REPO enchanted books. */
+    public static String enchantedBookTitleLine(Item item) {
+        if (item == null || item.lore().isEmpty()) return "";
+        String clean = item.cleanName() == null ? "" : item.cleanName().trim();
+        if (!clean.toLowerCase(Locale.ROOT).endsWith("enchanted book")) return "";
+        for (String line : item.lore()) {
+            if (line == null || line.isBlank()) continue;
+            String trimmed = stripFormatting(line).trim();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.equalsIgnoreCase("Sources:")
+                    || trimmed.equalsIgnoreCase("Applied To:")
+                    || trimmed.equalsIgnoreCase("Requirements:")) break;
+            if (line.startsWith("§8") || trimmed.equalsIgnoreCase("Combinable in Anvil")) continue;
+            if (trimmed.contains(":") || trimmed.endsWith(".") || trimmed.endsWith("!")) continue;
+            if (ENCHANT_BOOK_TITLE_PATTERN.matcher(trimmed).matches()) return line;
+        }
+        for (String line : item.lore()) {
+            if (line == null || line.isBlank()) continue;
+            String trimmed = stripFormatting(line).trim();
+            if (trimmed.isEmpty()
+                    || line.startsWith("§8")
+                    || trimmed.equalsIgnoreCase("Combinable in Anvil")) continue;
+            return line;
+        }
+        return item.lore().getFirst();
+    }
     private static final Map<String, String> SHARD_BAZAAR_EXCEPTIONS =
             Map.ofEntries(
                     Map.entry("bogged", "SHARD_SEA_ARCHER"),

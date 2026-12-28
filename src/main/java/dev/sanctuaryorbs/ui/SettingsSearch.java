@@ -259,7 +259,8 @@ public final class SettingsSearch {
                             "itemcustomize." + key,
                             null,
                             "物品外观 自定义 改名 染色 皮革 光效 附魔 模型 头颅 彩虹 渐变 分享码 bbmodel Blockbench 3D 武器"
-                                + " lusrename luscustomize item customize rename dye leather glint"
+                                + " selenerename selenecustomize selene item customize rename dye"
+                                + " leather glint"
                                 + " model skull rainbow gradient share code weapon"));
         entries.add(
                 new Entry(

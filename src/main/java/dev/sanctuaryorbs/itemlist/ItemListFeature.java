@@ -514,7 +514,7 @@ public final class ItemListFeature {
                         if (!refresh && Files.isRegularFile(path)) {
                             loaded = NeuData.readZip(path);
                             return new LoadedRepo(
-                                    loaded, NeuSearchIndex.build(loaded), "LUS Cache");
+                                    loaded, NeuSearchIndex.build(loaded), "Selene Cache");
                         }
                         Files.createDirectories(path.getParent());
                         Path temporary =
@@ -553,7 +553,8 @@ public final class ItemListFeature {
                         } finally {
                             Files.deleteIfExists(temporary);
                         }
-                        return new LoadedRepo(loaded, NeuSearchIndex.build(loaded), "LUS Cache");
+                        return new LoadedRepo(
+                                loaded, NeuSearchIndex.build(loaded), "Selene Cache");
                     } catch (Exception e) {
                         throw new CompletionException(e);
                     }
@@ -709,8 +710,9 @@ public final class ItemListFeature {
                                 ? NeuData.stripFormatting(stack.getHoverName().getString())
                                 : id);
         String cleanName = displayName.replaceFirst("^\\[Lvl?\\s*[^\\]]+]\\s*", "").trim();
-        if (cleanName.endsWith("Enchanted Book") && item != null && !item.lore().isEmpty()) {
-            String firstLore = NeuData.stripFormatting(item.lore().getFirst()).trim();
+        String bookTitle = item != null ? NeuData.enchantedBookTitleLine(item) : "";
+        if (!bookTitle.isEmpty()) {
+            String firstLore = NeuData.stripFormatting(bookTitle).trim();
             int sp = firstLore.lastIndexOf(' ');
             String bookName = sp > 0 ? firstLore.substring(0, sp) : firstLore;
             mc.getConnection().sendCommand("bz " + bookName);

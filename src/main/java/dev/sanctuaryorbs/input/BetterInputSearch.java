@@ -32,9 +32,10 @@ public final class BetterInputSearch {
 
     public static String cleanSearchText(NeuData.Item item) {
         if (item == null) return "";
+        String bookTitle = NeuData.enchantedBookTitleLine(item);
         String raw;
-        if ("Enchanted Book".equalsIgnoreCase(item.cleanName()) && !item.lore().isEmpty()) {
-            raw = SkyblockContext.stripFormatting(item.lore().get(0));
+        if (!bookTitle.isEmpty()) {
+            raw = SkyblockContext.stripFormatting(bookTitle);
         } else {
             raw = SkyblockContext.stripFormatting(item.displayName());
             raw = PET_PREFIX.matcher(raw).replaceFirst("");
@@ -46,8 +47,9 @@ public final class BetterInputSearch {
 
     public static String displayLabel(NeuData.Item item) {
         if (item == null) return "";
-        if ("Enchanted Book".equalsIgnoreCase(item.cleanName()) && !item.lore().isEmpty()) {
-            return item.lore().get(0);
+        String bookTitle = NeuData.enchantedBookTitleLine(item);
+        if (!bookTitle.isEmpty()) {
+            return bookTitle;
         }
         return PET_PREFIX_INLINE.matcher(item.displayName()).replaceFirst("");
     }

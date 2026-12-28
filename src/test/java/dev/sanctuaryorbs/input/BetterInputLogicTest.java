@@ -419,6 +419,74 @@ final class BetterInputLogicTest {
         assertEquals("§9Sharpness VI", BetterInputSearch.displayLabel(bookItem));
     }
 
+    @Test
+    void skipsCombinableInAnvilHeaderOnModernEnchantedBooks() throws Exception {
+        Path file = temp.resolve("modern-books-neu.zip");
+        try (var zip = new ZipOutputStream(Files.newOutputStream(file))) {
+            write(
+                    zip,
+                    "items/OVERLOAD;5.json",
+                    """
+                    {"internalname":"OVERLOAD;5","displayname":"§aEnchanted Book",
+                     "lore":["§8Combinable in Anvil","","§9Overload V","§7Increases §9☠ Crit Damage §7by §a5%§7. Having a Critical chance above §9100%§7.","§a§lUNCOMMON"]}
+                    """);
+            write(
+                    zip,
+                    "items/CRITICAL;7.json",
+                    """
+                    {"internalname":"CRITICAL;7","displayname":"§5Enchanted Book",
+                     "lore":["§8Combinable in Anvil","","§9Critical VII","§7Increases §9☠ Crit Damage §7by §a100%§7.","§5§lEPIC"]}
+                    """);
+            write(
+                    zip,
+                    "items/ULTIMATE_CHIMERA;5.json",
+                    """
+                    {"internalname":"ULTIMATE_CHIMERA;5","displayname":"§5Enchanted Book",
+                     "lore":["§8Combinable in Anvil","","§d§lChimera V","§7Copies §a100% §7of your active pet's stats.","§5§lEPIC"]}
+                    """);
+        }
+
+        NeuData data = NeuData.readZip(file);
+        NeuSearchIndex index = NeuSearchIndex.build(data);
+        MarketPrices prices =
+                new MarketPrices(
+                        Map.of(),
+                        Map.of(),
+                        Map.of(),
+                        Map.of(
+                                "OVERLOAD;5",
+                                        new MarketPrices.BazaarEntry(
+                                                2_000_000, 1_800_000, 2_100_000, 1_700_000, 100,
+                                                100),
+                                "CRITICAL;7",
+                                        new MarketPrices.BazaarEntry(
+                                                1_000_000, 900_000, 1_100_000, 800_000, 100, 100),
+                                "ULTIMATE_CHIMERA;5",
+                                        new MarketPrices.BazaarEntry(
+                                                100_000_000, 95_000_000, 105_000_000, 90_000_000,
+                                                10, 10)),
+                        1L,
+                        1L);
+
+        var overload = data.items.get("OVERLOAD;5");
+        var critical = data.items.get("CRITICAL;7");
+        var chimera = data.items.get("ULTIMATE_CHIMERA;5");
+
+        assertEquals("Overload V", BetterInputSearch.cleanSearchText(overload));
+        assertEquals("Critical VII", BetterInputSearch.cleanSearchText(critical));
+        assertEquals("Chimera V", BetterInputSearch.cleanSearchText(chimera));
+        assertEquals("§9Overload V", BetterInputSearch.displayLabel(overload));
+        assertEquals("§9Critical VII", BetterInputSearch.displayLabel(critical));
+        assertEquals("§d§lChimera V", BetterInputSearch.displayLabel(chimera));
+
+        var matches =
+                BetterInputSearch.match(
+                        BetterInputLogic.InputKind.BAZAAR_SEARCH, "criti", data, index, prices, 8);
+        assertEquals(2, matches.size());
+        assertEquals("Critical VII", matches.get(0).searchText());
+        assertEquals("Overload V", matches.get(1).searchText());
+    }
+
     private static void write(ZipOutputStream zip, String name, String content) throws Exception {
         zip.putNextEntry(new ZipEntry("repo/" + name));
         zip.write(content.getBytes(StandardCharsets.UTF_8));

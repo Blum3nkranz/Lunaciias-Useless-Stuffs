@@ -45,6 +45,6 @@ public final class ModHttp {
         } catch (Throwable ignored) {
             // Unit tests run without a FabricLoader runtime.
         }
-        return "1.1.0";
+        return "1.1.1";
     }
 }
