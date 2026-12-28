@@ -102,8 +102,8 @@ public final class ItemCustomizeCommands {
     public static void register(
             CommandDispatcher<FabricClientCommandSource> dispatcher,
             LiteralArgumentBuilder<FabricClientCommandSource> lusRoot) {
-        dispatcher.register(buildCustomize("luscustomize"));
-        dispatcher.register(buildRename("lusrename"));
+        dispatcher.register(buildCustomize("selenecustomize"));
+        dispatcher.register(buildRename("selenerename"));
         lusRoot.then(buildCustomize("customize"));
         lusRoot.then(buildRename("rename"));
     }
@@ -719,36 +719,41 @@ public final class ItemCustomizeCommands {
     private static int sendHelp(FabricClientCommandSource src) {
         boolean zh = dev.sanctuaryorbs.ui.UiText.isZh();
         src.sendFeedback(
-                msg(zh ? "LUS 物品外观自定义指令：" : "LUS Item Customize commands:", ChatFormatting.GOLD));
+                msg(
+                        zh ? "Selene 物品外观自定义指令：" : "Selene Item Customize commands:",
+                        ChatFormatting.GOLD));
         src.sendFeedback(
                 Component.literal(
-                        "§e/luscustomize §7- " + (zh ? "打开可视化自定义器" : "Open visual customizer")));
+                        "§e/selenecustomize §7- "
+                                + (zh ? "打开可视化自定义器" : "Open visual customizer")));
         src.sendFeedback(
-                Component.literal("§e/luscustomize list | export | import <code> | clear"));
+                Component.literal("§e/selenecustomize list | export | import <code> | clear"));
         src.sendFeedback(
                 Component.literal(
-                        "§e/lusrename set <name> §7- "
+                        "§e/selenerename set <name> §7- "
                                 + (zh
                                         ? "支持 & 颜色、&#RRGGBB、<渐变>、&z 彩虹"
                                         : "Supports & codes, &#RRGGBB, gradients, &z rainbow")));
         src.sendFeedback(
                 Component.literal(
-                        "§e/lusrename rainbow [on|off] | stars [on|off] | glint <default|on|off>"));
+                        "§e/selenerename rainbow [on|off] | stars [on|off] |"
+                                + " glint <default|on|off>"));
         src.sendFeedback(
                 Component.literal(
-                        "§e/lusrename color <#RRGGBB|rainbow|clear|preset> | item <id|clear> |"
+                        "§e/selenerename color <#RRGGBB|rainbow|clear|preset> | item <id|clear> |"
                                 + " skull <val|clear>"));
         src.sendFeedback(
                 Component.literal(
-                        "§e/lusrename bbmodel <file|clear|reload|folder> | bbscale <0.2-3.0> |"
+                        "§e/selenerename bbmodel <file|clear|reload|folder> | bbscale <0.2-3.0> |"
                                 + " bbgui [on|off]"));
         src.sendFeedback(
-                Component.literal("§e/lusrename bbanim <auto|none|clip> | bbanimspeed <0.1-3.0>"));
+                Component.literal(
+                        "§e/selenerename bbanim <auto|none|clip> | bbanimspeed <0.1-3.0>"));
         return 1;
     }
 
     private static Component msg(String text, ChatFormatting color) {
-        return Component.literal("[LUS] ")
+        return Component.literal("[Selene] ")
                 .withStyle(ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal(text).withStyle(color));
     }

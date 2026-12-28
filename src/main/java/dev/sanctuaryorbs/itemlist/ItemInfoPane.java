@@ -460,7 +460,7 @@ public final class ItemInfoPane {
             mc.keyboardHandler.setClipboard(itemId);
             if (mc.player != null) {
                 mc.player.sendSystemMessage(
-                        Component.literal("[LUS] ")
+                        Component.literal("[Selene] ")
                                 .append(
                                         ItemListFeature.label(
                                                 "已复制物品 ID: " + itemId,

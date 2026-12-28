@@ -44,6 +44,7 @@ public final class OrbRenderer {
         last = 0;
         previous = null;
         lastOptions = null;
+        NumericRenderer.invalidate();
         TEXTURE.close();
     }
 

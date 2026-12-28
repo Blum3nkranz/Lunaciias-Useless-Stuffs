@@ -169,7 +169,7 @@ public final class HudTexture {
         if (texture == null) {
             texture =
                     new DynamicTexture(
-                            "Lunaciia's Useless Stuffs HUD",
+                            "Selene HUD",
                             HudFrameCache.TEXTURE_WIDTH,
                             HudFrameCache.TEXTURE_HEIGHT,
                             true);

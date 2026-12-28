@@ -125,7 +125,7 @@ public final class LiteProjection {
 
     private static void tell(String text) {
         var mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§b[LUS] §r" + text));
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§b[Selene] §r" + text));
     }
 
     private static Path folder() throws IOException {
@@ -412,7 +412,7 @@ public final class LiteProjection {
 
     private static int run(Runnable fn) {
         if (scene == null) {
-            tell(tr("请先用 /lus bp 选择蓝图", "Choose a schematic with /lus bp first"));
+            tell(tr("请先用 /selene bp 选择蓝图", "Choose a schematic with /selene bp first"));
             return 0;
         }
         message = "";

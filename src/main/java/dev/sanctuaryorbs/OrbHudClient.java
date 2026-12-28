@@ -351,7 +351,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                 return 1;
                             };
             var lusRoot =
-                    literal("lus")
+                    literal("selene")
                             .executes(ctx -> {
                                 openPage = "settings";
                                 return 1;
@@ -374,7 +374,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                                                 ctx.getSource()
                                                                         .sendFeedback(
                                                                                 Component.literal(
-                                                                                        "[LUS] "
+                                                                                        "[Selene] "
                                                                                                 + WolfSlayerCapture
                                                                                                         .command(
                                                                                                                 "toggle")));
@@ -387,7 +387,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                                                                         .sendFeedback(
                                                                                                 Component
                                                                                                         .literal(
-                                                                                                                "[LUS]"
+                                                                                                                "[Selene]"
                                                                                                                     + " "
                                                                                                                         + WolfSlayerCapture
                                                                                                                                 .command(
@@ -401,7 +401,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                                                                         .sendFeedback(
                                                                                                 Component
                                                                                                         .literal(
-                                                                                                                "[LUS]"
+                                                                                                                "[Selene]"
                                                                                                                     + " "
                                                                                                                         + WolfSlayerCapture
                                                                                                                                 .command(
@@ -415,7 +415,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                                                                         .sendFeedback(
                                                                                                 Component
                                                                                                         .literal(
-                                                                                                                "[LUS]"
+                                                                                                                "[Selene]"
                                                                                                                     + " "
                                                                                                                         + WolfSlayerCapture
                                                                                                                                 .command(
@@ -429,7 +429,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                                                                         .sendFeedback(
                                                                                                 Component
                                                                                                         .literal(
-                                                                                                                "[LUS]"
+                                                                                                                "[Selene]"
                                                                                                                     + " "
                                                                                                                         + WolfSlayerCapture
                                                                                                                                 .command(
@@ -473,7 +473,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                                                 ctx.getSource()
                                                                         .sendFeedback(
                                                                                 Component.literal(
-                                                                                                "[LUS]"
+                                                                                                "[Selene]"
                                                                                                     + " ")
                                                                                         .append(
                                                                                                 dev
@@ -641,13 +641,16 @@ public final class OrbHudClient implements ClientModInitializer {
             }));
             // #endif
             var command = dispatcher.register(lusRoot);
-            dispatcher.register(
-                    literal("orbhud")
-                            .executes(ctx -> {
-                                openPage = "settings";
-                                return 1;
-                            })
-                            .redirect(command));
+            String shortAlias = resolveShortCommand(dispatcher.getRoot().getChild("sel") != null);
+            if (dispatcher.getRoot().getChild(shortAlias) == null) {
+                dispatcher.register(
+                        literal(shortAlias)
+                                .executes(ctx -> {
+                                    openPage = "settings";
+                                    return 1;
+                                })
+                                .redirect(command));
+            }
             if (!net.fabricmc.loader.api.FabricLoader.getInstance()
                     .isModLoaded("inventorybuttons")) {
                 for (String alias : new String[] {"invbuttons", "inventorybuttons"}) {
@@ -779,6 +782,10 @@ public final class OrbHudClient implements ClientModInitializer {
         EspLocation.reset();
         OrbRenderer.reset();
         CustomEsp.reset();
+    }
+
+    static String resolveShortCommand(boolean selTaken) {
+        return selTaken ? "sele" : "sel";
     }
 
     static boolean shouldRenderVanillaHud(

@@ -163,7 +163,7 @@ public final class CommandHotkeyScreen extends Screen {
                 b.enabled();
         String key = label(b.key());
         String conflict = "";
-        if (b.key() != null && b.enabled() && b.applies(scope)) {
+        if (b.key() != null && b.key().mods() == 0 && b.enabled() && b.applies(scope)) {
             for (var mapping : minecraft.options.keyMappings)
                 if (mapping.matches(input(b.key()))) {
                     conflict =
@@ -202,7 +202,8 @@ public final class CommandHotkeyScreen extends Screen {
         box.setValue(b.command());
         box.setResponder(
                 s -> {
-                    rows.set(i, new Binding(b.key(), s, b.scope(), b.enabled()));
+                    var r = rows.get(i);
+                    rows.set(i, new Binding(r.key(), s, r.scope(), r.enabled()));
                     error = "";
                 });
         addRenderableWidget(box);

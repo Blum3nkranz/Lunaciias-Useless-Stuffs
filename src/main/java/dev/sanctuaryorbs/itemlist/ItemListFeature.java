@@ -865,7 +865,7 @@ public final class ItemListFeature {
         if (url.isEmpty()) {
             if (mc != null && mc.player != null) {
                 mc.player.sendSystemMessage(
-                        Component.literal("[LUS] ")
+                        Component.literal("[Selene] ")
                                 .append(
                                         label(
                                                 "未找到该物品对应的 Wiki 页面",
@@ -881,7 +881,7 @@ public final class ItemListFeature {
                         mc.execute(() -> {
                             if (mc.player != null) {
                                 mc.player.sendSystemMessage(
-                                        Component.literal("[LUS] ")
+                                        Component.literal("[Selene] ")
                                                 .append(
                                                         label(
                                                                 "无法打开浏览器链接",

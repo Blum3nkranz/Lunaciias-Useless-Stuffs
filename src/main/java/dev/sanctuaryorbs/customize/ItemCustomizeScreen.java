@@ -906,7 +906,7 @@ public final class ItemCustomizeScreen extends Screen {
         UiTheme.border(g, panelX, panelY, panelW, panelH, UiTheme.BORDER);
         g.text(
                 font,
-                Component.literal(zh() ? "LUS 物品外观自定义" : "LUS Item Customizer"),
+                Component.literal(zh() ? "Selene 物品外观自定义" : "Selene Item Customizer"),
                 panelX + 12,
                 panelY + 13,
                 UiTheme.TEXT,

@@ -114,21 +114,6 @@ public record CommandBindings(boolean enabled, List<Binding> rows) {
 
     void save(Path file) throws IOException {
         if (!valid()) throw new IOException("Invalid hotkeys");
-        Files.createDirectories(file.getParent());
-        var tmp = Files.createTempFile(file.getParent(), "hotkeys-", ".tmp");
-        try {
-            Files.writeString(tmp, GSON.toJson(this));
-            try {
-                Files.move(
-                        tmp,
-                        file,
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(tmp);
-        }
+        dev.sanctuaryorbs.core.AtomicFiles.writeString(file, GSON.toJson(this));
     }
 }

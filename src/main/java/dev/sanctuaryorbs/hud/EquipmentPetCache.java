@@ -72,6 +72,8 @@ public final class EquipmentPetCache {
             PetProgress.ObservedLevel level) {}
 
     private static PetXpObservation petXp;
+    private static CustomData cachedActivePetData;
+    private static String cachedActivePetUuid = "";
     static long tabParses, menuParses;
     private static final Comparator<PlayerInfo> TAB_ORDER =
             Comparator.comparingInt(PlayerInfo::getTabListOrder)
@@ -88,6 +90,8 @@ public final class EquipmentPetCache {
         tabWorld = null;
         ticks = 0;
         lastTabPet = "";
+        cachedActivePetData = null;
+        cachedActivePetUuid = "";
     }
 
     private record Context(String profile, String name, String realm, long epoch) {}
@@ -372,13 +376,26 @@ public final class EquipmentPetCache {
         }
         // #if CHEAT
         if (dev.sanctuaryorbs.petalert.PetAlerts.enabled()) {
-            var active = describePet(pet());
             dev.sanctuaryorbs.petalert.PetAlerts.tab(
-                    account + "/" + profile + "/" + realm + "/" + epoch, lines,
-                    active == null ? "" : active.uuid());
+                    account + "/" + profile + "/" + realm + "/" + epoch, lines, activePetUuid());
         }
         // #endif
         observePetProgress(lines);
+    }
+
+    private static String activePetUuid() {
+        var item = pet();
+        if (item.isEmpty()) {
+            cachedActivePetData = null;
+            cachedActivePetUuid = "";
+            return "";
+        }
+        var data = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        if (data == cachedActivePetData) return cachedActivePetUuid;
+        cachedActivePetData = data;
+        var active = describePet(item);
+        cachedActivePetUuid = active == null ? "" : active.uuid();
+        return cachedActivePetUuid;
     }
 
     private static void observePetProgress(List<String> lines) {

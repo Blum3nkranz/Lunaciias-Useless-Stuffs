@@ -40,7 +40,7 @@ public final class DiscoveryChat {
                         mc.gui
                                 .hud
                                 .getChat()
-                                .addClientSystemMessage(Component.literal("[LUS] " + text)));
+                                .addClientSystemMessage(Component.literal("[Selene] " + text)));
     }
 
     public static void foundGroup(
@@ -67,7 +67,7 @@ public final class DiscoveryChat {
                         mc.gui
                                 .hud
                                 .getChat()
-                                .addClientSystemMessage(Component.literal("[LUS] " + text)),
+                                .addClientSystemMessage(Component.literal("[Selene] " + text)),
                 (label, count) ->
                         label + " · " + UiText.of("discovery.found_count", count).getString(),
                 System.nanoTime());

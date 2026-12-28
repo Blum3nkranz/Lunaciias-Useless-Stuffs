@@ -295,7 +295,7 @@ public final class HollowsScanner {
             else mc.getConnection().sendCommand(cmd + text);
         } else {
             mc.player.sendSystemMessage(
-                    net.minecraft.network.chat.Component.literal("[LUS] " + text));
+                    net.minecraft.network.chat.Component.literal("[Selene] " + text));
         }
     }
 

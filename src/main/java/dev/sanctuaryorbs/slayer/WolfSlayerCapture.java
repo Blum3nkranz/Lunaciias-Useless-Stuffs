@@ -100,7 +100,7 @@ public final class WolfSlayerCapture {
             case "stop" -> stop("manual");
             case "status" -> status();
             case "mark" -> mark();
-            default -> "Usage: /lus wolf capture [start|stop|status|mark]";
+            default -> "Usage: /selene wolf capture [start|stop|status|mark]";
         };
     }
 
@@ -111,7 +111,7 @@ public final class WolfSlayerCapture {
             Path file =
                     dir.resolve("wolf-capture-" + LocalDateTime.now().format(FILE_TS) + ".jsonl");
             active = new WolfSlayerCapture(file);
-            return "Wolf capture started -> " + file + " (/lus wolf capture stop to finish)";
+            return "Wolf capture started -> " + file + " (/selene wolf capture stop to finish)";
         } catch (IOException e) {
             LoggerFactory.getLogger("lus-wolf").warn("Cannot start wolf capture", e);
             return "Cannot start wolf capture: " + e.getMessage();
@@ -507,9 +507,9 @@ public final class WolfSlayerCapture {
             cap.flush();
         }
         if (cap.tick >= MAX_TICKS) {
-            mc.player.sendSystemMessage(Component.literal("[LUS] " + stop("max_duration")));
+            mc.player.sendSystemMessage(Component.literal("[Selene] " + stop("max_duration")));
         } else if (cap.bytes >= MAX_BYTES) {
-            mc.player.sendSystemMessage(Component.literal("[LUS] " + stop("max_size")));
+            mc.player.sendSystemMessage(Component.literal("[Selene] " + stop("max_size")));
         }
     }
 

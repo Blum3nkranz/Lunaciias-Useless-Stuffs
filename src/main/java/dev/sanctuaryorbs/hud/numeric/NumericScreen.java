@@ -34,7 +34,7 @@ public final class NumericScreen extends Screen {
     private Box dragging;
     private int moving = -1, over = -1;
     private double pressX, pressY, startX, startY;
-    private UiTheme.FlatButton save, place;
+    private UiTheme.FlatButton save, place, appearanceBtn;
     private UiTheme.RoundedEditBox warn, low;
 
     public NumericScreen(Screen parent) {
@@ -44,9 +44,10 @@ public final class NumericScreen extends Screen {
         draft.normalize();
     }
 
+    private static final Gson GSON = new Gson();
+
     private static NumericConfig copy(NumericConfig config) {
-        var gson = new Gson();
-        return gson.fromJson(gson.toJsonTree(config), NumericConfig.class);
+        return GSON.fromJson(GSON.toJsonTree(config), NumericConfig.class);
     }
 
     private static String tr(String key, Object... args) {
@@ -110,15 +111,16 @@ public final class NumericScreen extends Screen {
             return;
         }
         int panelStart = x + font.width(getTitle()) + 5;
-        button(
-                tr("appearance"),
-                panelStart,
-                top(0),
-                right - panelStart - 4,
-                () -> {
-                    appearance = true;
-                    refresh();
-                });
+        appearanceBtn =
+                button(
+                        tr("appearance"),
+                        panelStart,
+                        top(0),
+                        right - panelStart - 4,
+                        () -> {
+                            appearance = true;
+                            refresh();
+                        });
         int half = rw / 2;
         button(tr("sample", Math.round(health / 60f)), right, top(0), half - 2, this::sample);
         place =
@@ -353,6 +355,7 @@ public final class NumericScreen extends Screen {
         }
         save.active = ok;
         place.active = ok;
+        if (appearanceBtn != null) appearanceBtn.active = ok;
     }
 
     private void appearanceControls() {

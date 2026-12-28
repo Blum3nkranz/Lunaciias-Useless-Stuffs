@@ -1,5 +1,5 @@
-LUS Build Projection / 建筑投影
-Built-in read-only .litematic preview module for Lunaciia's Useless Stuffs
+Selene Build Projection / 建筑投影
+Built-in read-only .litematic preview module for Selene (formerly Lunaciia's Useless Stuffs)
 Contributed by itwasxq (PR #1)
 https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs
 
@@ -9,7 +9,7 @@ The implementation and sample are provided under GPL-3.0-only.
 See LICENSE and the bundled third-party notices. Litematica and
 MaLiLib are not bundled or required.
 
-进入世界后输入 /lus bp 打开建筑投影，或用 /lus bp demo 加载小屋。
+进入世界后输入 /selene bp 打开建筑投影，或用 /selene bp demo 加载小屋。
 将 .litematic 文件放入当前游戏实例的 schematics 目录并刷新列表。
-可移动、旋转、按层查看和调整透明度。/lus bp stop 清除当前预览。
+可移动、旋转、按层查看和调整透明度。/selene bp stop 清除当前预览。
 本模块不自动放置方块，也不会执行蓝图内的命令或生成实体。

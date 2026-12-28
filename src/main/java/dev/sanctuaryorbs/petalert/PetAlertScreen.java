@@ -29,6 +29,7 @@ public final class PetAlertScreen extends Screen {
     private UiTheme.RoundedEditBox id;
     private UiTheme.FlatButton master, sound;
     private String status = "";
+    private boolean soundAvailable;
 
     public PetAlertScreen(Screen parent) {
         super(UiText.of("hud.inventory.pet_sound"));
@@ -84,9 +85,11 @@ public final class PetAlertScreen extends Screen {
         id = new UiTheme.RoundedEditBox(font, x, top(4), w, bh, UiText.of("petalert.id"));
         id.setMaxLength(160);
         id.setValue(draft.soundId);
+        soundAvailable = PetAlerts.available(draft.soundId);
         id.setResponder(
                 v -> {
                     draft.soundId = v.strip();
+                    soundAvailable = PetAlerts.available(draft.soundId);
                     status = "";
                 });
         addRenderableWidget(id);
@@ -103,11 +106,9 @@ public final class PetAlertScreen extends Screen {
                 w / 2 - 2,
                 () -> {
                     if (!valid()) return;
+                    soundAvailable = PetAlerts.available(draft.soundId);
                     PetAlerts.play(draft);
-                    status =
-                            draft.volume == 0
-                                    ? "muted"
-                                    : PetAlerts.available(draft.soundId) ? "listening" : "fallback";
+                    status = draft.volume == 0 ? "muted" : soundAvailable ? "listening" : "fallback";
                 });
         button(
                 "folder",
@@ -171,7 +172,7 @@ public final class PetAlertScreen extends Screen {
                 UiTheme.TEXT,
                 false);
         String msg = status;
-        if (msg.isEmpty() && !PetAlerts.available(draft.soundId)) msg = "missing";
+        if (msg.isEmpty() && !soundAvailable) msg = "missing";
         line(
                 g,
                 tr(msg.isEmpty() ? "hint" : msg),

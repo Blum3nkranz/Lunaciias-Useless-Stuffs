@@ -48,10 +48,10 @@ public final class SupercraftTooltip {
             String clean = NeuData.stripFormatting(raw).strip();
             if (clean.isEmpty()) continue;
 
-            if (clean.contains("[LUS] 全部制作")
-                    || clean.contains("[LUS] Craft All")
-                    || clean.contains("[LUS] 当前材料最多可制作")
-                    || clean.contains("[LUS] Max craftable")) {
+            if (clean.contains("[Selene] 全部制作")
+                    || clean.contains("[Selene] Craft All")
+                    || clean.contains("[Selene] 当前材料最多可制作")
+                    || clean.contains("[Selene] Max craftable")) {
                 return null;
             }
 
@@ -138,15 +138,15 @@ public final class SupercraftTooltip {
         if (analysis.missingItems().isEmpty()) {
             out.add(
                     zh
-                            ? "§b[LUS] §a当前材料最多可制作: §f" + fmt(analysis.maxCrafts()) + " 次"
-                            : "§b[LUS] §aMax craftable: §f" + fmt(analysis.maxCrafts()));
+                            ? "§b[Selene] §a当前材料最多可制作: §f" + fmt(analysis.maxCrafts()) + " 次"
+                            : "§b[Selene] §aMax craftable: §f" + fmt(analysis.maxCrafts()));
             return out;
         }
 
         String header =
                 zh
-                        ? "§b[LUS] 全部制作 (§f×" + fmt(analysis.maxCrafts()) + "§b):"
-                        : "§b[LUS] Craft All (§f×" + fmt(analysis.maxCrafts()) + "§b):";
+                        ? "§b[Selene] 全部制作 (§f×" + fmt(analysis.maxCrafts()) + "§b):"
+                        : "§b[Selene] Craft All (§f×" + fmt(analysis.maxCrafts()) + "§b):";
         if (analysis.directCrafts() > 0) {
             header +=
                     zh

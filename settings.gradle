@@ -5,5 +5,5 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'lunaciias-useless-stuffs'
+rootProject.name = 'selene'
 

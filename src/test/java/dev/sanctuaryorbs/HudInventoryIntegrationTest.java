@@ -125,4 +125,10 @@ class HudInventoryIntegrationTest {
         assertTrue(OrbHudClient.shouldRenderVanillaHud(false, true, false));
         assertFalse(OrbHudClient.shouldRenderVanillaHud(false, true, true));
     }
+
+    @Test
+    void shortCommandFallsBackToSeleOnConflict() {
+        assertEquals("sel", OrbHudClient.resolveShortCommand(false));
+        assertEquals("sele", OrbHudClient.resolveShortCommand(true));
+    }
 }

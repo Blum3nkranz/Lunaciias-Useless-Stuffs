@@ -61,7 +61,7 @@ public class LusScreen extends Screen implements LusDropdownController.Host {
     }
 
     public LusScreen(String section, EspConfig.Rule rule, boolean blocks, String focusKey) {
-        super(Component.literal("Lunaciia's Useless Stuffs · " + BuildEdition.NAME));
+        super(Component.literal("Selene · " + BuildEdition.NAME));
         this.section = LusSectionRegistry.normalizeSection(section);
         this.rule = rule;
         this.espWorkspace = new LusEspWorkspace(rule, blocks);
@@ -584,14 +584,14 @@ public class LusScreen extends Screen implements LusDropdownController.Host {
             UiTheme.border(g, left, top, panelWidth, panelHeight, UiTheme.BORDER);
             g.text(
                     font,
-                    font.plainSubstrByWidth("LUNACIIA", side - 24),
+                    font.plainSubstrByWidth("SELENE", side - 24),
                     left + 12,
                     top + 16,
                     UiTheme.TEXT,
                     false);
             g.text(
                     font,
-                    font.plainSubstrByWidth("Useless Stuffs", side - 24),
+                    font.plainSubstrByWidth("by Lunaciia", side - 24),
                     left + 12,
                     top + 16 + FontSizing.height(14),
                     UiTheme.MUTED,

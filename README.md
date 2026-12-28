@@ -1,4 +1,6 @@
-# Lunaciia's Useless Stuffs
+# Selene
+
+原名 Lunaciia's Useless Stuffs（LUS），指令为 `/selene`（缩写 `/sel`，若与其它模组冲突则自动退回 `/sele`）。
 
 注意此项目是纯正的AI SLOP，谨慎使用！
 
