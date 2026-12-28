@@ -30,7 +30,7 @@ import dev.sanctuaryorbs.ui.UiText;
  */
 public final class UpdateChecker {
     private static final Logger LOGGER = LoggerFactory.getLogger("lus-updates");
-    public static final String REPO = "Blum3nkranz/Lunaciias-Useless-Stuffs";
+    public static final String REPO = "Blum3nkranz/Selene";
     public static final String API_URL =
             "https://api.github.com/repos/" + REPO + "/releases?per_page=10";
     public static final String ECS_URL = "https://repo.lunaciia.top/updates/releases.json";

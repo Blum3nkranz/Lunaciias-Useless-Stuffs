@@ -132,7 +132,7 @@ class UpdateCheckerTest {
                     "name": "Selene 1.1.0 (MC 26.3)",
                     "draft": false,
                     "prerelease": false,
-                    "html_url": "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v1.1.0-mc26.3",
+                    "html_url": "https://github.com/Blum3nkranz/Selene/releases/tag/v1.1.0-mc26.3",
                     "body": "Renamed to Selene",
                     "assets": [
                       {"name": "selene-1.1.0-cheat+26.3.jar", "browser_download_url": "https://example.com/selene-1.1.0.jar"}
