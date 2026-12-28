@@ -9,6 +9,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import dev.sanctuaryorbs.OrbHudClient;
+import dev.sanctuaryorbs.hud.numeric.NumericPlacement;
+import dev.sanctuaryorbs.hud.numeric.NumericLayout;
+import dev.sanctuaryorbs.hud.numeric.NumericRenderer;
 import dev.sanctuaryorbs.slayer.WolfSlayerRenderer;
 import dev.sanctuaryorbs.storage.InventorySearch;
 import dev.sanctuaryorbs.ui.FontSizing;
@@ -25,6 +28,7 @@ import dev.sanctuaryorbs.mining.HollowsSummaryHud;
  */
 public final class HudEditorScreen extends Screen {
     private final Screen parent;
+    private final HudPlacementConfig positions = NumericPlacement.begin(OrbHudClient.config);
     private final HudSelection selection = new HudSelection();
     private final HudUndoStack undo = new HudUndoStack();
     private HudLayout dragStart;
@@ -51,7 +55,7 @@ public final class HudEditorScreen extends Screen {
                         y,
                         52,
                         () -> {
-                            if (undo.undo(OrbHudClient.config.hudPositions)) updateHistoryButtons();
+                            if (undo.undo(positions)) updateHistoryButtons();
                         });
         redoButton =
                 button(
@@ -60,7 +64,7 @@ public final class HudEditorScreen extends Screen {
                         y,
                         52,
                         () -> {
-                            if (undo.redo(OrbHudClient.config.hudPositions)) updateHistoryButtons();
+                            if (undo.redo(positions)) updateHistoryButtons();
                         });
         button(
                 "hud.editor.reset",
@@ -68,9 +72,9 @@ public final class HudEditorScreen extends Screen {
                 y,
                 102,
                 () -> {
-                    var before = HudUndoStack.snapshot(OrbHudClient.config.hudPositions);
-                    for (var c : selection.selected()) OrbHudClient.config.hudPositions.reset(c);
-                    undo.pushIfChanged(before, OrbHudClient.config.hudPositions);
+                    var before = HudUndoStack.snapshot(positions);
+                    for (var c : selection.selected()) positions.reset(c);
+                    undo.pushIfChanged(before, positions);
                     updateHistoryButtons();
                 });
         button(
@@ -79,16 +83,23 @@ public final class HudEditorScreen extends Screen {
                 y,
                 102,
                 () -> {
-                    var before = HudUndoStack.snapshot(OrbHudClient.config.hudPositions);
-                    OrbHudClient.config.hudPositions.resetAll();
-                    undo.pushIfChanged(before, OrbHudClient.config.hudPositions);
+                    var before = HudUndoStack.snapshot(positions);
+                    positions.resetAll();
+                    undo.pushIfChanged(before, positions);
                     updateHistoryButtons();
                 });
         button("hud.editor.done", x + 324, y, 62, this::onClose);
         updateHistoryButtons();
     }
 
+    private void applyPositions() {
+        if (positions == OrbHudClient.config.hudPositions) return;
+        NumericPlacement.apply(OrbHudClient.config, positions);
+        NumericRenderer.invalidate();
+    }
+
     private void updateHistoryButtons() {
+        applyPositions();
         if (undoButton != null) undoButton.active = undo.canUndo();
         if (redoButton != null) redoButton.active = undo.canRedo();
     }
@@ -100,7 +111,11 @@ public final class HudEditorScreen extends Screen {
     }
 
     private HudLayout layout() {
-        return InventoryHudRenderer.layout(OrbHudClient.config, width, height);
+        var cfg = OrbHudClient.config;
+        var base = InventoryHudRenderer.layout(cfg, width, height);
+        if (!cfg.numericHud.enabled) return base;
+        return base.withNumbers(NumericPlacement.bounds(cfg.numericHud,
+                NumericRenderer.layout(cfg.numericHud, NumericLayout.demo(4680), width, height)));
     }
 
     @Override
@@ -215,7 +230,8 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        if (super.mouseClicked(e, doubleClick)) return true;
+        // Alt also lets users recover an item behind the toolbar.
+        if (!minecraft.hasAltDown() && super.mouseClicked(e, doubleClick)) return true;
         if (e.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)
             return false;
         dragStart = layout();
@@ -227,7 +243,7 @@ public final class HudEditorScreen extends Screen {
         selection.click(component, append);
         marquee = component == null;
         dragging = component != null && selection.selected().contains(component);
-        dragSnapshot = dragging ? HudUndoStack.snapshot(OrbHudClient.config.hudPositions) : null;
+        dragSnapshot = dragging ? HudUndoStack.snapshot(positions) : null;
         activeGuides = List.of();
         setFocused(null);
         return true;
@@ -252,7 +268,7 @@ public final class HudEditorScreen extends Screen {
                                 height,
                                 HudSnap.DEFAULT_THRESHOLD);
                 selection.move(
-                        OrbHudClient.config.hudPositions,
+                        positions,
                         dragStart,
                         snapped.dx(),
                         snapped.dy(),
@@ -261,9 +277,10 @@ public final class HudEditorScreen extends Screen {
                 activeGuides = snapped.guides();
             } else {
                 selection.move(
-                        OrbHudClient.config.hudPositions, dragStart, rawDx, rawDy, width, height);
+                        positions, dragStart, rawDx, rawDy, width, height);
                 activeGuides = List.of();
             }
+            applyPositions();
         } else if (marquee)
             selection.marquee(
                     dragStart,
@@ -277,7 +294,7 @@ public final class HudEditorScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent e) {
         boolean active = dragStart != null;
         if (dragSnapshot != null) {
-            undo.pushIfChanged(dragSnapshot, OrbHudClient.config.hudPositions);
+            undo.pushIfChanged(dragSnapshot, positions);
             updateHistoryButtons();
         }
         dragging = marquee = false;
@@ -295,14 +312,14 @@ public final class HudEditorScreen extends Screen {
         }
         if (e.hasControlDown() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_Z) {
             if (e.hasShiftDown()) {
-                if (undo.redo(OrbHudClient.config.hudPositions)) updateHistoryButtons();
+                if (undo.redo(positions)) updateHistoryButtons();
             } else {
-                if (undo.undo(OrbHudClient.config.hudPositions)) updateHistoryButtons();
+                if (undo.undo(positions)) updateHistoryButtons();
             }
             return true;
         }
         if (e.hasControlDown() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_Y) {
-            if (undo.redo(OrbHudClient.config.hudPositions)) updateHistoryButtons();
+            if (undo.redo(positions)) updateHistoryButtons();
             return true;
         }
         int
@@ -320,15 +337,15 @@ public final class HudEditorScreen extends Screen {
                                         : 0;
         if (dx != 0 || dy != 0) {
             int step = e.hasShiftDown() ? 10 : 1;
-            var before = HudUndoStack.snapshot(OrbHudClient.config.hudPositions);
+            var before = HudUndoStack.snapshot(positions);
             selection.move(
-                    OrbHudClient.config.hudPositions,
+                    positions,
                     layout(),
                     dx * step,
                     dy * step,
                     width,
                     height);
-            undo.pushIfChanged(before, OrbHudClient.config.hudPositions);
+            undo.pushIfChanged(before, positions);
             updateHistoryButtons();
             return true;
         }

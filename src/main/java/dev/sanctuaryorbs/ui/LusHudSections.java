@@ -51,6 +51,13 @@ final class LusHudSections {
         ctx.notificationDuration("clickgui");
         rows.heading("clickgui.title");
         ctx.bindingSetting("clickgui.binding", "key.sanctuary_orbs.settings");
+        // #if CHEAT
+        rows.add(
+                "hotkeys.title",
+                null,
+                List.of(LusSectionContext.flat("hotkeys.title",
+                        () -> ctx.openSubScreen(new dev.sanctuaryorbs.hotkeys.CommandHotkeyScreen(ctx.screen)))));
+        // #endif
         rows.add(
                 "clickgui.style",
                 UiText.of("clickgui.style"),
@@ -177,6 +184,14 @@ final class LusHudSections {
         switch (activeTab) {
             case GENERAL -> {
                 rows.heading("ui.group.general");
+                var mode = LusSectionContext.flat(c.numericHud.enabled ? "num.title" : "num.orbs", () -> {
+                    c.numericHud.enabled = !c.numericHud.enabled;
+                    OrbRenderer.reset();
+                    ctx.refresh();
+                });
+                rows.add("num.mode", UiText.of("num.mode"), List.of(mode));
+                rows.add("num.edit", null, List.of(LusSectionContext.flat("num.edit",
+                        () -> ctx.openSubScreen(new dev.sanctuaryorbs.hud.numeric.NumericScreen(ctx.screen)))));
                 var style =
                         new UiTheme.FlatButton(
                                 UiText.of(c.style.key()),
@@ -375,6 +390,15 @@ final class LusHudSections {
                         "hud.inventory.pet_level", () -> c.petLevel, () -> c.petLevel = !c.petLevel);
         petLevel.active = c.petProgress && c.equipment;
         petLevel.setTooltip(Tooltip.create(UiText.of("hud.inventory.pet_level.hint")));
+        // #if CHEAT
+        ctx.toggle("hud.inventory.pet_alert", () -> c.petAlert.enabled, () -> {
+            c.petAlert.enabled = !c.petAlert.enabled;
+            dev.sanctuaryorbs.petalert.PetAlerts.reset();
+        });
+        ctx.add("hud.inventory.pet_sound", null,
+                List.of(LusSectionContext.flat("hud.inventory.pet_sound",
+                        () -> ctx.openSubScreen(new dev.sanctuaryorbs.petalert.PetAlertScreen(ctx.screen)))));
+        // #endif
     }
 
     private static void hotbarPanelSettings(LusSectionContext ctx) {

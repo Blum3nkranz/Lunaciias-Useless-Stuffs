@@ -6,6 +6,12 @@ public final class OrbState {
     public ResourceMath.Health resolvedHealth;
     private long healthAt, manaAt, vitalityAt;
 
+    private long defenseAt = Long.MIN_VALUE;
+
+    public double freshDefense(long now) {
+        return defenseAt != Long.MIN_VALUE && now - defenseAt < 12_000 ? defense : Double.NaN;
+    }
+
     public void update(ActionBarParser.Update update, long now) {
         if (update.health() != null) {
             health = update.health();
@@ -19,7 +25,10 @@ public final class OrbState {
             vitality = update.vitality();
             vitalityAt = now;
         }
-        if (update.defense() != null) defense = update.defense();
+        if (update.defense() != null) {
+            defense = update.defense();
+            defenseAt = now;
+        }
         if (update.overflow() != null) overflow = update.overflow();
     }
 
@@ -44,6 +53,7 @@ public final class OrbState {
         mana = null;
         vitality = null;
         resolvedHealth = null;
+        defenseAt = Long.MIN_VALUE;
         defense = overflow = 0;
         healthAt = manaAt = vitalityAt = 0;
     }

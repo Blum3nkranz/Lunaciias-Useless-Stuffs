@@ -164,6 +164,7 @@ public final class HudLayout {
         int textExtra = 0;
         int flags =
                 (c.enabled ? 1 : 0)
+                        | (c.numericHud.enabled ? 4096 : 0)
                         | (c.inventoryHud.replaceHotbar ? 2 : 0)
                         | (c.inventoryHud.enabled ? 4 : 0)
                         | (c.inventoryHud.equipment ? 8 : 0)
@@ -247,7 +248,7 @@ public final class HudLayout {
                 c,
                 HudComponent.EXPERIENCE,
                 new Rect(width / 2d - 94, top - 2 - 11, 188, 11),
-                c.enabled && c.experienceBar);
+                c.enabled && !c.numericHud.enabled && c.experienceBar);
         if (hideInventory) {
             var base =
                     c.inventoryHud.replaceHotbar
@@ -268,12 +269,12 @@ public final class HudLayout {
                 c,
                 HudComponent.HEALTH,
                 new Rect(width / 2d - offset - 42 * s, height - 83 * s - pad, 84 * s, 83 * s + pad),
-                c.enabled && c.lifeOrb);
+                c.enabled && !c.numericHud.enabled && c.lifeOrb);
         layout.add(
                 c,
                 HudComponent.MANA,
                 new Rect(width / 2d + offset - 42 * s, height - 83 * s, 84 * s, 83 * s),
-                c.enabled && c.manaOrb);
+                c.enabled && !c.numericHud.enabled && c.manaOrb);
         double notificationHeight = Math.max(90, 2 * (2 * (11 + textExtra) + 14) + 6);
         layout.add(
                 c,
@@ -301,6 +302,9 @@ public final class HudLayout {
                 new Rect(8, 8, HollowsSummaryHud.DEFAULT_WIDTH, HollowsSummaryHud.DEFAULT_HEIGHT),
                 c.hollows.enabled && c.hollows.summaryHud);
         // #endif
+        // Only the position editor has the font-measured numeric bounds.
+        for (var id : COMPONENTS)
+            if (id.numeric()) layout.add(c, id, new Rect(0, 0, 0, 0), false);
         CACHE.layout = layout;
         CACHE.width = width;
         CACHE.height = height;
@@ -314,6 +318,19 @@ public final class HudLayout {
         CACHE.positions(c, true);
         builds++;
         return layout;
+    }
+
+    /** The cached layout and the drag-start snapshot must not change during a drag. */
+    HudLayout withNumbers(java.util.Map<HudComponent, Rect> numbers) {
+        if (numbers.isEmpty()) return this;
+        var copy = new HudLayout(width, height, orbScale, defensePadding, hotbarMargin, reservePetWidth);
+        copy.bounds.putAll(bounds);
+        copy.enabled.addAll(enabled);
+        copy.automaticInventory = automaticInventory;
+        copy.petProgress = petProgress;
+        copy.bounds.putAll(numbers);
+        copy.enabled.addAll(numbers.keySet());
+        return copy;
     }
 
     private void add(OrbConfig c, HudComponent component, Rect fallback, boolean visible) {

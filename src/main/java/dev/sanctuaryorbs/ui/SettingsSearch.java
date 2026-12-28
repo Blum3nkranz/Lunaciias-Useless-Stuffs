@@ -20,6 +20,10 @@ public final class SettingsSearch {
 
     public static List<Entry> entries(OrbConfig config) {
         var entries = new ArrayList<Entry>();
+        // #if CHEAT
+        entries.add(new Entry("clickgui", "hotkeys.title", null,
+                "自定义指令 快捷键 命令 按键绑定 commandhotkey command hotkeys keybind macro"));
+        // #endif
         entries.add(
                 new Entry(
                         "chathistory",
@@ -464,6 +468,11 @@ public final class SettingsSearch {
                             "hud.inventory." + key,
                             null,
                             "背包 盔甲 饰品 宠物 Inventory HUD Armor Pet Equipment"));
+        // #if CHEAT
+        for (String key : List.of("pet_alert", "pet_sound"))
+            entries.add(new Entry("hud", "hud.inventory." + key, null,
+                    "宠物 满级 升级 提醒 音效 声音 提示音 pet max level title alert sound feesh"));
+        // #endif
         for (String key : List.of("pet_progress", "pet_level"))
             entries.add(
                     new Entry(
@@ -478,6 +487,8 @@ public final class SettingsSearch {
                 List.of(
                         "lus.feature",
                         "orbhud.enabled",
+                        "num.mode",
+                        "num.edit",
                         "lus.style",
                         "orbhud.numbers",
                         "orbhud.animate",

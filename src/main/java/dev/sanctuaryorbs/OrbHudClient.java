@@ -41,6 +41,7 @@ import dev.sanctuaryorbs.hud.HudEditorScreen;
 import dev.sanctuaryorbs.hud.InventoryHudRenderer;
 import dev.sanctuaryorbs.hud.NotificationHud;
 import dev.sanctuaryorbs.hud.OrbRenderer;
+import dev.sanctuaryorbs.hud.numeric.NumericScreen;
 import dev.sanctuaryorbs.hud.OrbState;
 import dev.sanctuaryorbs.hud.ResourceMath;
 import dev.sanctuaryorbs.input.BetterInput;
@@ -99,6 +100,7 @@ public final class OrbHudClient implements ClientModInitializer {
         ItemListHudBridge.init();
         // #if CHEAT
         ManualLeap.init();
+        dev.sanctuaryorbs.hotkeys.CommandHotkeys.load();
         // #endif
         EspRenderer.init();
         WolfSlayerRenderer.init();
@@ -154,12 +156,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     if (!overlay) AutoExperiments.onMessage(raw);
                     if (!overlay) AutoCloseChest.onMessage(raw);
                     // #endif
-                    if (!overlay
-                            && config.enabled
-                            && (config.inventoryHud.equipment
-                                    || (config.inventoryHud.petProgress
-                                            && config.inventoryHud.enabled)))
-                        EquipmentPetCache.onMessage(raw);
+                    if (!overlay && observePets()) EquipmentPetCache.onMessage(raw);
                     // #if CHEAT
                     if (!overlay) ManualLeap.chat(raw);
                     // #endif
@@ -187,10 +184,7 @@ public final class OrbHudClient implements ClientModInitializer {
             // #endif
             AdventureFeatures.tick();
             ContainerFeatures.tick();
-            if (config.enabled
-                    && (config.inventoryHud.equipment
-                            || config.inventoryHud.petProgress && config.inventoryHud.enabled))
-                EquipmentPetCache.tick();
+            if (observePets()) EquipmentPetCache.tick();
             EquipmentPetCache.savePending();
             DiscoveryChat.tick();
             UpdateChecker.tick();
@@ -211,6 +205,9 @@ public final class OrbHudClient implements ClientModInitializer {
                 openPage = null;
                 client.gui.setScreen(
                         switch (page) {
+                            // #if CHEAT
+                            case "hotkeys" -> new dev.sanctuaryorbs.hotkeys.CommandHotkeyScreen(null);
+                            // #endif
                             case "esp" -> new LusScreen("esp", null, false, "");
                             case "wolfslayer" -> new LusScreen("wolfslayer", null, false, "");
                             case "greenhouse" -> new GreenhouseScreen(null);
@@ -284,6 +281,7 @@ public final class OrbHudClient implements ClientModInitializer {
                 id("orbs"),
                 (graphics, delta) -> {
                     if (active()
+                            && !(Minecraft.getInstance().gui.screen() instanceof NumericScreen)
                             && !(Minecraft.getInstance().gui.screen() instanceof HudEditorScreen)) {
                         OrbRenderer.render(graphics, preview);
                         if (!StorageOverlay.active())
@@ -604,6 +602,9 @@ public final class OrbHudClient implements ClientModInitializer {
                                                 AdventureFeatures.cancel();
                                                 ContainerFeatures.reset();
                                                 config = OrbConfig.load();
+                                                // #if CHEAT
+                                                dev.sanctuaryorbs.hotkeys.CommandHotkeys.load();
+                                                // #endif
                                                 dev.sanctuaryorbs.itemlist.ItemListFeature
                                                         .reloadConfig();
                                                 dev.sanctuaryorbs.invbuttons.InvButtonsConfig
@@ -633,6 +634,12 @@ public final class OrbHudClient implements ClientModInitializer {
                                                 return 1;
                                             }));
             dev.sanctuaryorbs.customize.ItemCustomizeCommands.register(dispatcher, lusRoot);
+            // #if CHEAT
+            lusRoot.then(literal("hotkeys").executes(ctx -> {
+                openPage = "hotkeys";
+                return 1;
+            }));
+            // #endif
             var command = dispatcher.register(lusRoot);
             dispatcher.register(
                     literal("orbhud")
@@ -737,6 +744,14 @@ public final class OrbHudClient implements ClientModInitializer {
                     ResourceMath.health(update.health(), player.getHealth(), player.getMaxHealth());
     }
 
+    private static boolean observePets() {
+        // #if CHEAT
+        if (dev.sanctuaryorbs.petalert.PetAlerts.enabled()) return true;
+        // #endif
+        var inventory = config.inventoryHud;
+        return config.enabled && (inventory.equipment || inventory.petProgress && inventory.enabled);
+    }
+
     private static void reset(boolean disconnected) {
         WolfSlayerCapture.stop(disconnected ? "disconnect" : "world_change");
         ContainerFeatures.reset();
@@ -746,6 +761,7 @@ public final class OrbHudClient implements ClientModInitializer {
         if (disconnected) AdventureFeatures.disconnect();
         else AdventureFeatures.cancel();
         // #if CHEAT
+        dev.sanctuaryorbs.petalert.PetAlerts.reset();
         ManualLeap.reset();
         // #endif
         if (disconnected) EquipmentPetCache.disconnected();
