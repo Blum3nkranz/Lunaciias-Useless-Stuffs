@@ -11,10 +11,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
@@ -1295,20 +1293,17 @@ public final class ItemRecipeScreen extends Screen {
                 !enabled
                         ? 0x55181a22
                         : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.35f) : UiTheme.CARD);
-        NativeUi.rounded(g, x, y, w, h, 3, fill, false);
-        NativeUi.rounded(
-                g, x, y, w, h, 3, hover && enabled ? UiTheme.ACCENT : UiTheme.BORDER, true);
-        g.centeredText(font, label, x + w / 2, y + 3, enabled ? UiTheme.TEXT : 0xff555864);
+        int border = hover && enabled ? UiTheme.ACCENT : UiTheme.BORDER;
+        NativeUi.pillButton(
+                g, font, x, y, w, h, label, fill, border, enabled ? UiTheme.TEXT : 0xff555864);
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+        return NativeUi.hit(mx, my, x, y, w, h);
     }
 
     private static void playClick() {
-        var mc = Minecraft.getInstance();
-        if (mc != null)
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        NativeUi.playClick();
     }
 
     public static String kindLabel(NeuData.Kind kind, boolean zh) {

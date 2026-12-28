@@ -27,10 +27,7 @@ public final class GreenhouseStore {
 
     static void save(GreenhousePreset p) throws Exception {
         p.validate();
-        Files.createDirectories(directory());
-        var tmp = directory().resolve("current.tmp");
-        Files.writeString(tmp, JSON.toJson(p));
-        Files.move(tmp, current(), StandardCopyOption.REPLACE_EXISTING);
+        dev.sanctuaryorbs.core.AtomicFiles.writeString(current(), JSON.toJson(p));
     }
 
     static Path export(GreenhousePreset p) throws Exception {

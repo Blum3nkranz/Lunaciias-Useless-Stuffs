@@ -56,12 +56,7 @@ public final class GreenhouseScreen extends Screen {
     }
 
     static String tr(String zh, String en) {
-        return OrbHudClient.config
-                        .language
-                        .resolve(net.minecraft.client.Minecraft.getInstance().options.languageCode)
-                        .equals("zh_cn")
-                ? zh
-                : en;
+        return dev.sanctuaryorbs.ui.UiText.pick(zh, en);
     }
 
     @Override

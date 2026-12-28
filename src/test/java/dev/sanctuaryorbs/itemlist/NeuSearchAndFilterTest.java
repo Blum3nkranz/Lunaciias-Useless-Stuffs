@@ -100,6 +100,27 @@ class NeuSearchAndFilterTest {
                     """);
             write(
                     zip,
+                    "items/ATTRIBUTE_SHARD_CHARMED;1.json",
+                    """
+                    {"internalname":"ATTRIBUTE_SHARD_CHARMED;1","displayname":"§6Naga Shard",
+                     "lore":["§6§lLEGENDARY WATER SHARD §8(ID L11)"]}
+                    """);
+            write(
+                    zip,
+                    "items/SHARD_OF_THE_SHREDDED.json",
+                    """
+                    {"internalname":"SHARD_OF_THE_SHREDDED","displayname":"§6Shard of the Shredded",
+                     "lore":["§6§lLEGENDARY"]}
+                    """);
+            write(
+                    zip,
+                    "items/PRISMARINE_SHARD.json",
+                    """
+                    {"internalname":"PRISMARINE_SHARD","displayname":"§fPrismarine Shard",
+                     "lore":["§f§lCOMMON"]}
+                    """);
+            write(
+                    zip,
                     "constants/parents.json",
                     "{\"ZOMBIE_TALISMAN\":[\"ZOMBIE_RING\"],\"GOLDEN_DRAGON;4\":[\"GOLDEN_DRAGON;3\"]}");
             write(zip, "constants/petnums.json", "{}");
@@ -288,6 +309,24 @@ class NeuSearchAndFilterTest {
                                 Set.of()),
                         MarketPrices.EMPTY);
         assertEquals(List.of("ZOMBIE_RING"), onlyChild.visibleIds());
+
+        var shards =
+                NeuCatalogFilter.compute(
+                        data,
+                        index,
+                        "",
+                        new NeuCatalogFilter.Options(
+                                NeuCatalogFilter.SortMode.ALPHABETICAL,
+                                true,
+                                false,
+                                false,
+                                NeuCatalogFilter.FilterMode.SHARD,
+                                true,
+                                false,
+                                false,
+                                Set.of()),
+                        MarketPrices.EMPTY);
+        assertEquals(List.of("ATTRIBUTE_SHARD_CHARMED;1"), shards.visibleIds());
     }
 
     @Test

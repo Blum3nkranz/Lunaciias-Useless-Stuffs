@@ -9,9 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -39,7 +37,9 @@ public final class ItemInfoPane {
     private static int cachedContentW = -1;
     private static long cachedPriceRev = -1;
     private static long cachedFontRev = -1;
-    private static boolean cachedZh, cachedCompact;
+    private static long cachedShardSummaryRev = -1;
+    private static int cachedShardCroc = -1;
+    private static boolean cachedZh, cachedCompact, cachedShardBuyOrder;
     private static List<FormattedCharSequence> cachedLines = List.of();
 
     private ItemInfoPane() {}
@@ -274,16 +274,23 @@ public final class ItemInfoPane {
         int bodyHeight = Math.max(20, bodyBottom - bodyTop);
         g.fill(contentX, bodyTop - 3, paneX + paneW - 8, bodyTop - 2, UiTheme.BORDER);
 
-        // Cache wrapped lines unless item, width, prices, locale, font, or compact flag changed
+        // Cache wrapped lines unless item, width, prices, locale, font, compact, or shard flags
+        // changed
         long priceRev = MarketPriceService.revision();
         long fontRev = dev.sanctuaryorbs.ui.FontSizing.revision();
+        long shardSummaryRev = ShardRecipes.summaryRevision();
+        int shardCroc = cfg.shardCrocodileLevel;
+        boolean shardBuyOrder = cfg.shardBuyOrder;
         boolean compact = cfg.compactTooltipPrices;
         if (!itemId.equals(cachedItemId)
                 || contentW != cachedContentW
                 || priceRev != cachedPriceRev
                 || zh != cachedZh
                 || fontRev != cachedFontRev
-                || compact != cachedCompact) {
+                || compact != cachedCompact
+                || shardSummaryRev != cachedShardSummaryRev
+                || shardCroc != cachedShardCroc
+                || shardBuyOrder != cachedShardBuyOrder) {
             var lines = new ArrayList<FormattedCharSequence>();
             String rarity = NeuData.rarityLabel(entry.rarity());
             if (!rarity.isEmpty()) {
@@ -299,7 +306,16 @@ public final class ItemInfoPane {
             var priceLines =
                     ItemListFeature.prices()
                             .formatTooltipLines(itemId, data, 1, false, zh, compact);
-            if (!priceLines.isEmpty()) {
+            String fusionLine = "";
+            if (ShardRecipes.useFusion(data, itemId, false)) {
+                double fusionUnit = ShardRecipes.cheapestFusionCost(data, itemId);
+                if (Double.isFinite(fusionUnit) && fusionUnit > 0.0) {
+                    fusionLine =
+                            ShardRecipes.formatFusionPriceLine(
+                                    fusionUnit, 1, shardCroc, shardBuyOrder);
+                }
+            }
+            if (!priceLines.isEmpty() || !fusionLine.isEmpty()) {
                 addWrapped(
                         lines,
                         font,
@@ -309,6 +325,9 @@ public final class ItemInfoPane {
                 for (String pl : priceLines) {
                     if (pl.isEmpty()) continue;
                     addWrapped(lines, font, NeuItemBuilder.legacy(pl), contentW - 6);
+                }
+                if (!fusionLine.isEmpty()) {
+                    addWrapped(lines, font, NeuItemBuilder.legacy(fusionLine), contentW - 6);
                 }
                 lines.add(FormattedCharSequence.EMPTY);
             }
@@ -345,6 +364,9 @@ public final class ItemInfoPane {
             cachedFontRev = fontRev;
             cachedZh = zh;
             cachedCompact = compact;
+            cachedShardSummaryRev = shardSummaryRev;
+            cachedShardCroc = shardCroc;
+            cachedShardBuyOrder = shardBuyOrder;
             cachedLines = List.copyOf(lines);
         }
         var lines = cachedLines;
@@ -400,10 +422,8 @@ public final class ItemInfoPane {
             boolean hover,
             int base) {
         int fill = hover ? UiTheme.mix(base, 0xffffffff, 0.2f) : base;
-        NativeUi.rounded(g, x, y, w, h, 3, fill, false);
-        NativeUi.rounded(g, x, y, w, h, 3, UiTheme.BORDER, true);
         int textColor = base == UiTheme.ACCENT ? 0xff15171d : UiTheme.TEXT;
-        g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, textColor);
+        NativeUi.pillButton(g, font, x, y, w, h, label, fill, UiTheme.BORDER, textColor);
     }
 
     public static boolean click(Screen screen, MouseButtonEvent event) {
@@ -467,12 +487,10 @@ public final class ItemInfoPane {
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+        return NativeUi.hit(mx, my, x, y, w, h);
     }
 
     private static void playClick() {
-        var mc = Minecraft.getInstance();
-        if (mc != null)
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        NativeUi.playClick();
     }
 }

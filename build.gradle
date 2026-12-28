@@ -41,6 +41,77 @@ tasks.register('collectLibrarySources', Copy) {
     from configurations.bundledLibrarySources
     into layout.buildDirectory.dir('third-party-sources')
 }
-jar { from('LICENSE'); from('docs/REFERENCES.md'); from('docs/ARTWORK.md'); from('LICENSE-MIT'); from('THIRD_PARTY_NOTICES.md'); from('docs/SKYDIAO_PORT.md'); from('docs/GREENHOUSE.md'); from('licenses') { into 'licenses' } }
+jar { from('LICENSE'); from('LICENSE-MIT'); from('THIRD_PARTY_NOTICES.md'); from('licenses') { into 'licenses' } }
+
+// Keep only the 6 desktop 64-bit SQLite native libraries matching lwjgl-nanovg.
+def sqliteAllowedNativePrefixes = [
+    'org/sqlite/native/Windows/x86_64/',
+    'org/sqlite/native/Windows/aarch64/',
+    'org/sqlite/native/Mac/x86_64/',
+    'org/sqlite/native/Mac/aarch64/',
+    'org/sqlite/native/Linux/x86_64/',
+    'org/sqlite/native/Linux/aarch64/'
+]
+def sqliteAllowedNativeDirs = [
+    'org/sqlite/native/',
+    'org/sqlite/native/Windows/',
+    'org/sqlite/native/Mac/',
+    'org/sqlite/native/Linux/'
+] as Set
+def sqliteRequiredEntries = [
+    'fabric.mod.json',
+    'org/sqlite/JDBC.class',
+    'org/sqlite/native/Windows/x86_64/sqlitejdbc.dll',
+    'org/sqlite/native/Windows/aarch64/sqlitejdbc.dll',
+    'org/sqlite/native/Mac/x86_64/libsqlitejdbc.dylib',
+    'org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib',
+    'org/sqlite/native/Linux/x86_64/libsqlitejdbc.so',
+    'org/sqlite/native/Linux/aarch64/libsqlitejdbc.so'
+] as Set
+
+tasks.named('processIncludeJars').configure {
+    inputs.property('sqliteAllowedNativePrefixes', sqliteAllowedNativePrefixes)
+    doLast {
+        def found = 0
+        outputs.files.files.each { root ->
+            def candidates = root.isDirectory() ? fileTree(root).matching { include '**/sqlite-jdbc-*.jar' }.files : (root.name.startsWith('sqlite-jdbc-') && root.name.endsWith('.jar') ? [root] : [])
+            candidates.each { jarFile ->
+                found++
+                def tmp = new File(jarFile.parentFile, jarFile.name + '.slim.tmp')
+                def seen = new HashSet<String>()
+                new java.util.zip.ZipFile(jarFile).withCloseable { zf ->
+                    new java.util.zip.ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp))).withCloseable { zos ->
+                        zos.setLevel(java.util.zip.Deflater.BEST_COMPRESSION)
+                        def entries = zf.entries()
+                        while (entries.hasMoreElements()) {
+                            def entry = entries.nextElement()
+                            def name = entry.name
+                            if (name.startsWith('META-INF/') && (name.endsWith('.SF') || name.endsWith('.DSA') || name.endsWith('.RSA'))) continue
+                            if (name.startsWith('org/sqlite/native/')) {
+                                def allowed = name in sqliteAllowedNativeDirs || sqliteAllowedNativePrefixes.any { name.startsWith(it) }
+                                if (!allowed) continue
+                            }
+                            def copy = new java.util.zip.ZipEntry(name)
+                            copy.time = entry.time
+                            zos.putNextEntry(copy)
+                            if (!entry.directory) {
+                                zf.getInputStream(entry).withCloseable { it.transferTo(zos) }
+                            }
+                            zos.closeEntry()
+                            seen.add(name)
+                        }
+                    }
+                }
+                def missing = sqliteRequiredEntries.findAll { !(it in seen) }
+                if (!missing.isEmpty()) {
+                    tmp.delete()
+                    throw new GradleException("Slimmed ${jarFile.name} is missing required entries: ${missing}")
+                }
+                java.nio.file.Files.move(tmp.toPath(), jarFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+        if (found == 0) throw new GradleException('Did not find nested sqlite-jdbc JAR in processIncludeJars outputs')
+    }
+}
 
 apply from: 'gradle/editions.gradle'

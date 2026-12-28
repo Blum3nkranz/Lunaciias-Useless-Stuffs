@@ -4,9 +4,9 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import dev.sanctuaryorbs.core.SkyblockContext;
 import dev.sanctuaryorbs.itemlist.HypixelItemModels;
 import dev.sanctuaryorbs.itemlist.ItemListFeature;
-import dev.sanctuaryorbs.itemlist.NeuData;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
@@ -170,7 +170,7 @@ public final class ItemCustomize {
         CompoundTag tag = cd.copyTag();
         String uuid = tag.getStringOr("uuid", "");
         String itemId = tag.getStringOr("id", "");
-        String origName = NeuData.stripFormatting(originalHoverName(stack).getString());
+        String origName = SkyblockContext.stripFormatting(originalHoverName(stack).getString());
         if (!uuid.isEmpty()) return new Target(uuid, true, itemId, origName);
         if (!itemId.isEmpty()) return new Target(itemId, false, itemId, origName);
         return null;
@@ -277,7 +277,7 @@ public final class ItemCustomize {
         if (rule.customName.isBlank()) {
             Component rawOrigComp = originalHoverName(stack);
             String rawOrig = toLegacy(rawOrigComp);
-            baseText = NeuData.stripFormatting(rawOrig);
+            baseText = SkyblockContext.stripFormatting(rawOrig);
             suffix = rule.keepStars ? suffixOf(rawOrigComp) : "";
         } else {
             baseText = rule.customName;

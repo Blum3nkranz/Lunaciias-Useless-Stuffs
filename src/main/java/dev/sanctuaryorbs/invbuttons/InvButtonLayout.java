@@ -424,21 +424,13 @@ public final class InvButtonLayout {
             }
         }
         if (btnObj == null) return null;
-        int x =
-                btnObj.has("x") && btnObj.get("x").isJsonPrimitive()
-                        ? btnObj.get("x").getAsInt()
-                        : 0;
-        int y =
-                btnObj.has("y") && btnObj.get("y").isJsonPrimitive()
-                        ? btnObj.get("y").getAsInt()
-                        : 0;
-        String command = "/";
-        if (btnObj.has("command") && btnObj.get("command").isJsonPrimitive())
-            command = btnObj.get("command").getAsString();
-        else if (btnObj.has("cmd") && btnObj.get("cmd").isJsonPrimitive())
-            command = btnObj.get("cmd").getAsString();
-        else if (btnObj.has("action") && btnObj.get("action").isJsonPrimitive())
-            command = btnObj.get("action").getAsString();
+        int x = dev.sanctuaryorbs.core.JsonUtil.intValue(btnObj, "x", 0);
+        int y = dev.sanctuaryorbs.core.JsonUtil.intValue(btnObj, "y", 0);
+        String command = dev.sanctuaryorbs.core.JsonUtil.stringAny(btnObj, "command", null);
+        if (command == null)
+            command = dev.sanctuaryorbs.core.JsonUtil.stringAny(btnObj, "cmd", null);
+        if (command == null)
+            command = dev.sanctuaryorbs.core.JsonUtil.stringAny(btnObj, "action", "/");
 
         String itemRaw = "";
         JsonElement itemEl = null;
@@ -452,25 +444,27 @@ public final class InvButtonLayout {
                 itemRaw = itemEl.getAsString();
             } else if (itemEl.isJsonObject()) {
                 JsonObject itemObj = itemEl.getAsJsonObject();
-                if (itemObj.has("id") && itemObj.get("id").isJsonPrimitive())
-                    itemRaw = itemObj.get("id").getAsString();
-                else if (itemObj.has("itemId") && itemObj.get("itemId").isJsonPrimitive())
-                    itemRaw = itemObj.get("itemId").getAsString();
+                itemRaw = dev.sanctuaryorbs.core.JsonUtil.stringAny(itemObj, "id", null);
+                if (itemRaw == null)
+                    itemRaw = dev.sanctuaryorbs.core.JsonUtil.stringAny(itemObj, "itemId", "");
             }
         }
         InvButtonData data = new InvButtonData(x, y, command, normalizeItemId(itemRaw));
-        if (btnObj.has("backgroundIndex") && btnObj.get("backgroundIndex").isJsonPrimitive())
-            data.backgroundIndex = btnObj.get("backgroundIndex").getAsInt();
-        if (btnObj.has("anchorRight") && btnObj.get("anchorRight").isJsonPrimitive())
-            data.anchorRight = btnObj.get("anchorRight").getAsBoolean();
-        if (btnObj.has("anchorBottom") && btnObj.get("anchorBottom").isJsonPrimitive())
-            data.anchorBottom = btnObj.get("anchorBottom").getAsBoolean();
-        if (allowFolder && btnObj.has("folder") && btnObj.get("folder").isJsonPrimitive()) {
-            data.folder = btnObj.get("folder").getAsBoolean();
-            if (btnObj.has("folderName") && btnObj.get("folderName").isJsonPrimitive())
-                data.folderName = btnObj.get("folderName").getAsString();
-            if (btnObj.has("expandDirection") && btnObj.get("expandDirection").isJsonPrimitive())
-                data.expandDirection = btnObj.get("expandDirection").getAsString();
+        data.backgroundIndex =
+                dev.sanctuaryorbs.core.JsonUtil.intValue(
+                        btnObj, "backgroundIndex", data.backgroundIndex);
+        data.anchorRight =
+                dev.sanctuaryorbs.core.JsonUtil.boolAny(btnObj, "anchorRight", data.anchorRight);
+        data.anchorBottom =
+                dev.sanctuaryorbs.core.JsonUtil.boolAny(btnObj, "anchorBottom", data.anchorBottom);
+        if (allowFolder && dev.sanctuaryorbs.core.JsonUtil.boolAny(btnObj, "folder", false)) {
+            data.folder = true;
+            data.folderName =
+                    dev.sanctuaryorbs.core.JsonUtil.stringAny(
+                            btnObj, "folderName", data.folderName);
+            data.expandDirection =
+                    dev.sanctuaryorbs.core.JsonUtil.stringAny(
+                            btnObj, "expandDirection", data.expandDirection);
             if (btnObj.has("children") && btnObj.get("children").isJsonArray()) {
                 for (var childEl : btnObj.getAsJsonArray("children")) {
                     var child = parseButtonElement(childEl, false);

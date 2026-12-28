@@ -1,9 +1,9 @@
 package dev.sanctuaryorbs.esp;
 
+import dev.sanctuaryorbs.ui.UiText;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import dev.sanctuaryorbs.OrbHudClient;
 
 /** Pure entity-type catalog and normalization helpers for Custom ESP mobtype matching. */
 public final class EspMobTypes {
@@ -73,7 +73,7 @@ public final class EspMobTypes {
 
     public static String label(String raw) {
         String id = normalize(raw);
-        boolean zh = isZh();
+        boolean zh = UiText.isZh();
         for (var opt : COMMON) {
             if (opt.id.equals(id)) {
                 if (id.isEmpty()) return zh ? opt.zh : opt.en;
@@ -81,17 +81,5 @@ public final class EspMobTypes {
             }
         }
         return id.isEmpty() ? (zh ? "不限类型" : "Any mob type") : id;
-    }
-
-    private static boolean isZh() {
-        try {
-            var cfg = OrbHudClient.config;
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            return cfg != null
-                    && mc != null
-                    && cfg.language.resolve(mc.options.languageCode).equals("zh_cn");
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 }

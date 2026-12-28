@@ -13,10 +13,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -186,7 +184,7 @@ public final class InvButtonsOverlay {
         }
 
         if (hoveredChild != null && hoveredChildPos != null) {
-            drawBorder(
+            NativeUi.border(
                     g,
                     hoveredChildPos.x(),
                     hoveredChildPos.y(),
@@ -200,7 +198,7 @@ public final class InvButtonsOverlay {
                         font, Component.literal(hoveredChild.command), mouseX, mouseY);
             }
         } else if (hoveredBtn != null && hoveredPos != null) {
-            drawBorder(
+            NativeUi.border(
                     g,
                     hoveredPos.x(),
                     hoveredPos.y(),
@@ -278,7 +276,7 @@ public final class InvButtonsOverlay {
             }
         }
         if (expanded) {
-            drawBorder(
+            NativeUi.border(
                     g, x, y, InvButtonLayout.BUTTON_SIZE, InvButtonLayout.BUTTON_SIZE, 0xFFFFD54F);
         }
     }
@@ -407,9 +405,7 @@ public final class InvButtonsOverlay {
                 }
                 expandedByHover = false;
                 hoverLeaveMs = 0L;
-                Minecraft.getInstance()
-                        .getSoundManager()
-                        .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                NativeUi.playClick();
                 return true;
             }
             expandedFolder = null;
@@ -473,13 +469,6 @@ public final class InvButtonsOverlay {
         if (!cmd.isEmpty() && mc.getConnection() != null) {
             mc.getConnection().sendCommand(cmd);
         }
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-    }
-
-    private static void drawBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        g.fill(x, y, x + w, y + 1, color);
-        g.fill(x, y + h - 1, x + w, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+        NativeUi.playClick();
     }
 }

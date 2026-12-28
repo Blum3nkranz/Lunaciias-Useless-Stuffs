@@ -337,6 +337,10 @@ public final class AutoExperiments {
         }
     }
 
+    static boolean isFocusPaused(boolean allowBackground, boolean windowActive, boolean hasOverlay) {
+        return (!allowBackground && !windowActive) || hasOverlay;
+    }
+
     public static void tick() {
         var mc = Minecraft.getInstance();
         if (fullAuto.running()
@@ -355,7 +359,11 @@ public final class AutoExperiments {
             reset();
             return;
         }
-        focusPaused = !mc.isWindowActive() || mc.gui.overlay() != null;
+        focusPaused =
+                isFocusPaused(
+                        OrbHudClient.config.experiments.allowBackground,
+                        mc.isWindowActive(),
+                        mc.gui.overlay() != null);
         long now = System.nanoTime() / 1_000_000;
         // Coalesce a burst of individual slot packets before interpreting a phase/number sequence.
         if (dirty && now - lastUpdate >= 15) {

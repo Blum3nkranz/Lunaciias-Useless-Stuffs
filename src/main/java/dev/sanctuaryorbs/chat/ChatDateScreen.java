@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import dev.sanctuaryorbs.OrbHudClient;
+import dev.sanctuaryorbs.ui.UiText;
 import dev.sanctuaryorbs.ui.FontSizing;
 import dev.sanctuaryorbs.ui.NativeUi;
 import dev.sanctuaryorbs.ui.NvgUi;
@@ -29,9 +29,7 @@ public final class ChatDateScreen extends Screen {
     }
 
     private String tr(String zh, String en) {
-        return OrbHudClient.config.language.resolve(minecraft.options.languageCode).equals("zh_cn")
-                ? zh
-                : en;
+        return UiText.pick(zh, en);
     }
 
     @Override

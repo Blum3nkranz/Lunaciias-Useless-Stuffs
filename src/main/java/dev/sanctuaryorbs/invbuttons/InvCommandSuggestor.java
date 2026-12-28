@@ -218,7 +218,7 @@ public final class InvCommandSuggestor {
                         : Math.max(4, field.getY() - windowH - 2);
 
         g.fill(windowX, windowY, windowX + windowW, windowY + windowH, BACKGROUND_COLOR);
-        drawBorder(g, windowX, windowY, windowW, windowH, BORDER_COLOR);
+        dev.sanctuaryorbs.ui.NativeUi.border(g, windowX, windowY, windowW, windowH, BORDER_COLOR);
         for (int i = 0; i < count; i++) {
             int idx = firstVisible + i;
             int ry = windowY + 1 + i * ENTRY_HEIGHT;
@@ -237,12 +237,5 @@ public final class InvCommandSuggestor {
                     idx == selectedIndex ? SELECTED_COLOR : TEXT_COLOR,
                     true);
         }
-    }
-
-    private static void drawBorder(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        g.fill(x, y, x + w, y + 1, color);
-        g.fill(x, y + h - 1, x + w, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 }

@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
@@ -43,17 +42,6 @@ public final class UpdateChecker {
     private static final Pattern LEADING_NUMBERS = Pattern.compile("^(\\d+(?:\\.\\d+)*)");
     private static final Pattern MC_TAGGED_JAR =
             Pattern.compile("(?i)\\+([0-9]+(?:\\.[0-9]+)*)\\.jar$");
-
-    private static final HttpClient HTTP =
-            HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(5))
-                    .followRedirects(HttpClient.Redirect.NORMAL)
-                    .build();
-    private static final HttpClient NO_REDIRECT_HTTP =
-            HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(5))
-                    .followRedirects(HttpClient.Redirect.NEVER)
-                    .build();
 
     private static volatile UpdateInfo availableUpdate;
     private static volatile boolean announced;
@@ -225,20 +213,15 @@ public final class UpdateChecker {
     }
 
     private static boolean boolField(JsonObject obj, String key) {
-        return obj.has(key) && obj.get(key).isJsonPrimitive() && obj.get(key).getAsBoolean();
+        return JsonUtil.boolAny(obj, key, false);
     }
 
     private static String strField(JsonObject obj, String key) {
-        return obj.has(key) && !obj.get(key).isJsonNull() && obj.get(key).isJsonPrimitive()
-                ? obj.get(key).getAsString()
-                : "";
+        return JsonUtil.stringAny(obj, key, "");
     }
 
     static String currentModVersion() {
-        return FabricLoader.getInstance()
-                .getModContainer("sanctuary_orbs")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("1.0.4");
+        return ModHttp.modVersion();
     }
 
     static UpdateInfo findUpdateFromRedirect(String locationHeader, String currentVersion) {
@@ -265,7 +248,8 @@ public final class UpdateChecker {
                         .header("User-Agent", "LUS-UpdateChecker")
                         .GET()
                         .build();
-        HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> resp =
+                ModHttp.client().send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
             throw new IllegalStateException(url + " returned HTTP " + resp.statusCode());
         }
@@ -280,7 +264,7 @@ public final class UpdateChecker {
                         .GET()
                         .build();
         HttpResponse<Void> resp =
-                NO_REDIRECT_HTTP.send(req, HttpResponse.BodyHandlers.discarding());
+                ModHttp.noRedirectClient().send(req, HttpResponse.BodyHandlers.discarding());
         if (resp.statusCode() < 300 || resp.statusCode() >= 400) {
             throw new IllegalStateException(LATEST_URL + " returned HTTP " + resp.statusCode());
         }

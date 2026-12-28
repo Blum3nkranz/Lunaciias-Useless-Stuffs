@@ -8,10 +8,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.frog.Frog;
@@ -19,6 +19,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -40,7 +41,12 @@ public final class AutoFishing {
 
     private static final List<Action> optionalActions = new ArrayList<>();
     private static boolean active, operating, paused = true, left, packetReady;
-    private static ItemStack rod = ItemStack.EMPTY;
+    private static String rodKey = "";
+    private static ItemStack cachedRodStack;
+    private static CustomData cachedRodData;
+    private static Component cachedRodName;
+    private static boolean cachedRodValid;
+    private static String cachedRodKey = "";
     private static int slot = -1,
             ticks,
             groundTicks,
@@ -61,7 +67,12 @@ public final class AutoFishing {
         optionalActions.clear();
         active = operating = false;
         paused = true;
-        rod = ItemStack.EMPTY;
+        rodKey = "";
+        cachedRodStack = null;
+        cachedRodData = null;
+        cachedRodName = null;
+        cachedRodValid = false;
+        cachedRodKey = "";
         slot = -1;
         ticks = groundTicks = groundFailures = carrierTicks = catches = 0;
         trackedHook = hotspot = mythHook = null;
@@ -109,15 +120,36 @@ public final class AutoFishing {
         pressed.add(key);
     }
 
+    private static void ensureRodMeta(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            cachedRodStack = null;
+            cachedRodData = null;
+            cachedRodName = null;
+            cachedRodValid = false;
+            cachedRodKey = "";
+            return;
+        }
+        var cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        var customName = stack.get(DataComponents.CUSTOM_NAME);
+        if (stack == cachedRodStack && cd == cachedRodData && customName == cachedRodName) return;
+        cachedRodStack = stack;
+        cachedRodData = cd;
+        cachedRodName = customName;
+        var described = FishingHotbar.describe(stack);
+        cachedRodKey = described == null ? "" : described.key();
+        String id = AdventureFeatures.itemId(stack);
+        cachedRodValid =
+                stack.is(Items.FISHING_ROD)
+                        && !id.equals("SOUL_WHIP")
+                        && !id.equals("FLAMING_FLAY")
+                        && !stack.getHoverName().getString().contains("Carnival");
+    }
+
     private static boolean rod() {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return false;
-        var stack = mc.player.getMainHandItem();
-        String id = AdventureFeatures.itemId(stack);
-        return stack.is(Items.FISHING_ROD)
-                && !id.equals("SOUL_WHIP")
-                && !id.equals("FLAMING_FLAY")
-                && !stack.getHoverName().getString().contains("Carnival");
+        ensureRodMeta(mc.player.getMainHandItem());
+        return cachedRodValid;
     }
 
     private static FishingHook ownHook() {
@@ -137,16 +169,40 @@ public final class AutoFishing {
     }
 
     private static boolean canOperate() {
+        return contextReady() && rod();
+    }
+
+    private static String currentRodKey(ItemStack stack) {
+        ensureRodMeta(stack);
+        return cachedRodKey;
+    }
+
+    public static boolean allowsScreen(net.minecraft.client.gui.screens.Screen screen) {
+        return allowsScreen(
+                OrbHudClient.config != null && OrbHudClient.config.fishing.allowBackground,
+                screen == null,
+                screen instanceof net.minecraft.client.gui.screens.ChatScreen);
+    }
+
+    static boolean allowsScreen(boolean allowBackground, boolean noScreen, boolean chatScreen) {
+        return noScreen || (allowBackground && chatScreen);
+    }
+
+    static boolean focusAllowed(boolean allowBackground, boolean windowActive) {
+        return allowBackground || windowActive;
+    }
+
+    private static boolean contextReady() {
         var mc = Minecraft.getInstance();
+        var c = OrbHudClient.config.fishing;
         return active
-                && OrbHudClient.config.fishing.autoFish
-                && mc.isWindowActive()
-                && mc.gui.screen() == null
+                && c.autoFish
+                && focusAllowed(c.allowBackground, mc.isWindowActive())
+                && allowsScreen(mc.gui.screen())
                 && mc.gui.overlay() == null
                 && mc.player != null
                 && mc.player.isAlive()
                 && !mc.player.isSpectator()
-                && rod()
                 && !AdventureLocation.is("kuudra");
     }
 
@@ -163,6 +219,10 @@ public final class AutoFishing {
         }
         active = true;
         ticks++;
+        if (cycle.runningPlan()) {
+            tickPlan(c.afterReel);
+            return;
+        }
         if (ticks % 5 == 0) observe();
         if (!canOperate()) {
             pause();
@@ -173,16 +233,15 @@ public final class AutoFishing {
         UUID id = h == null ? null : h.getUUID();
         long time = now();
         int currentSlot = mc.player.getInventory().getSelectedSlot();
-        if (slot != -1
-                && (slot != currentSlot
-                        || !ItemStack.isSameItemSameComponents(rod, mc.player.getMainHandItem()))) {
+        String nextRodKey = currentRodKey(mc.player.getMainHandItem());
+        if (slot != -1 && (slot != currentSlot || !Objects.equals(rodKey, nextRodKey))) {
             pause();
-            rod = mc.player.getMainHandItem().copy();
+            rodKey = nextRodKey;
             slot = currentSlot;
             return;
         }
         slot = currentSlot;
-        rod = mc.player.getMainHandItem().copy();
+        rodKey = nextRodKey;
         // Pause invalidates the existing cast; a new manual cast arms the scheduler again.
         paused = false;
         operating = true;
@@ -195,6 +254,14 @@ public final class AutoFishing {
         if (mythical(h, time)) return;
         var action = cycle.tick(id, time, recast + c.recastDelayMs);
         if (action == FishingCycle.Action.REEL) {
+            if (c.afterReel.enabled && cycle.catchReel()) {
+                release();
+                optionalActions.clear();
+                if (!use(time) || !cycle.arm(c.afterReel, new FishingHotbar())) {
+                    emergency(id, "fishing.plan.cancelled");
+                }
+                return;
+            }
             use(time);
             recast = 200 + random.nextInt(280);
             scheduleOptional(time);
@@ -204,11 +271,23 @@ public final class AutoFishing {
             optionalActions.clear();
             AdventureFeatures.message("fishing.timeout");
         }
-        var due = optionalActions.stream().filter(a -> a.time <= time).toList();
-        optionalActions.removeAll(due);
-        for (var a : due)
-            if (time - a.time < 500 && canOperate()) a.run.run();
-            else release();
+        if (!optionalActions.isEmpty()) {
+            List<Action> due = null;
+            var it = optionalActions.iterator();
+            while (it.hasNext()) {
+                var a = it.next();
+                if (a.time <= time) {
+                    if (due == null) due = new ArrayList<>(4);
+                    due.add(a);
+                    it.remove();
+                }
+            }
+            if (due != null) {
+                for (var a : due)
+                    if (time - a.time < 500 && canOperate()) a.run.run();
+                    else release();
+            }
+        }
         if (c.lotusKeepJump
                 && AdventureLocation.is("lotus_atoll")
                 && cycle.phase() != FishingCycle.Phase.STOPPED) press(mc.options.keyJump);
@@ -225,7 +304,7 @@ public final class AutoFishing {
         }
         // Keep signal IDs through reel/recast; discard only after the corresponding entity
         // disappears.
-        if (ticks % 20 == 0) {
+        if (ticks % 20 == 0 && cycle.hasSignals()) {
             var present = new HashSet<UUID>();
             for (var e : mc.level.entitiesForRendering())
                 if (e instanceof ArmorStand) present.add(e.getUUID());
@@ -254,7 +333,7 @@ public final class AutoFishing {
                     emergency(id, "fishing.ground_stop");
                     return;
                 }
-                cycle.signal(UUID.randomUUID(), id, time, c.reelDelayMs);
+                cycle.groundRecovery(id, time, c.reelDelayMs);
             }
         } else groundTicks = 0;
         // Stop on an unresolved carrier outside liquid. Do not clone/tick a fake world entity.
@@ -291,11 +370,60 @@ public final class AutoFishing {
         AdventureFeatures.message(key);
     }
 
-    private static void use(long time) {
+    /** Only a prepared sequence may temporarily hold a non-rod item. */
+    private static void tickPlan(ReelPlan plan) {
+        if (!plan.enabled || !contextReady()) {
+            pause();
+            operating = false;
+            return;
+        }
+        var hook = ownHook();
+        UUID id = hook == null ? null : hook.getUUID();
+        long time = now();
+        var action = cycle.tick(id, time, 0);
+        if (action == FishingCycle.Action.CANCELLED) {
+            emergency(id, "fishing.plan.cancelled");
+        } else if (action == FishingCycle.Action.TIMEOUT) {
+            emergency(id, "fishing.timeout");
+        } else if (action == FishingCycle.Action.CAST) {
+            if (!use(time, true)) emergency(id, "fishing.plan.cancelled");
+        } else if (!cycle.runningPlan()
+                && cycle.phase() == FishingCycle.Phase.OBSERVING
+                && !cycle.requiresFreshCast()
+                && rod()) {
+            // The original rod may have gained durability/lore updates during the catch.
+            rodKey = currentRodKey(Minecraft.getInstance().player.getMainHandItem());
+            scheduleOptional(time);
+        }
+    }
+
+    /** Called for physical inputs before vanilla handles them. Never consume the player's click. */
+    public static void manualInput(java.util.function.Predicate<KeyMapping> matches) {
+        if (!active
+                || !OrbHudClient.config.fishing.afterReel.enabled
+                || !(cycle.runningPlan() || cycle.phase() == FishingCycle.Phase.REEL_PENDING))
+            return;
+        if (Minecraft.getInstance().gui.screen()
+                instanceof net.minecraft.client.gui.screens.ChatScreen) return;
+        var keys = Minecraft.getInstance().options;
+        if (matches.test(keys.keyUse)
+                || matches.test(keys.keyAttack)
+                || matches.test(keys.keySwapOffhand)
+                || matches.test(keys.keyDrop)
+                || matches.test(keys.keyPickItem)
+                || Arrays.stream(keys.keyHotbarSlots).anyMatch(matches)) pause();
+    }
+
+    private static boolean use(long time) {
+        return use(time, false);
+    }
+
+    private static boolean use(long time, boolean ignoreDebounce) {
         var mc = Minecraft.getInstance();
-        if (!canOperate() || mc.gameMode == null || time - lastUse < 50) return;
+        if (!canOperate() || mc.gameMode == null || (!ignoreDebounce && time - lastUse < 50))
+            return false;
         lastUse = time;
-        mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        return FishingHotbar.useMainHand(mc).consumesAction();
     }
 
     public static void moved(ClientboundMoveEntityPacket packet) {

@@ -87,17 +87,7 @@ public final class LocalWrites {
                     Files.writeString(
                             job.path, text, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 } else {
-                    var temp = job.path.resolveSibling(job.path.getFileName() + ".tmp");
-                    Files.writeString(temp, job.json.toString());
-                    try {
-                        Files.move(
-                                temp,
-                                job.path,
-                                StandardCopyOption.REPLACE_EXISTING,
-                                StandardCopyOption.ATOMIC_MOVE);
-                    } catch (AtomicMoveNotSupportedException ex) {
-                        Files.move(temp, job.path, StandardCopyOption.REPLACE_EXISTING);
-                    }
+                    AtomicFiles.writeString(job.path, job.json.toString());
                 }
                 for (var entry : batch) entry.completions.forEach(f -> f.complete(null));
             } catch (Exception ex) {

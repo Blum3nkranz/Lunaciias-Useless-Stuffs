@@ -192,7 +192,8 @@ public final class SettingsSearch {
                         "buy_bazaar",
                         "grand_bottle_max",
                         "menu_delay",
-                        "max_renewals"))
+                        "max_renewals",
+                        "allow_background"))
             entries.add(
                     new Entry(
                             "experiments",
@@ -200,20 +201,29 @@ public final class SettingsSearch {
                             null,
                             "自动附魔桌 自动实验 自动翻牌 配对 极稀有 稀有 经验瓶 附魔经验 经验阈值 最低经验 不配对经验 配对附魔经验 全自动 循环 刷新 难度"
                                 + " 自动补经验 bazaar 集市 购买 买瓶子 grand titanic 泰坦 经验瓶 阈值 瓶数 T7 ultra rare"
-                                + " powerup instant find 探索 收割 提醒 暂停 AutoExperiments Superpairs"
+                                + " powerup instant find 探索 收割 提醒 暂停 后台 AutoExperiments Superpairs"
                                 + " full auto renew refill xp bottle tier 白名单 添加 自定义 whitelist"
-                                + " enchanting xp threshold skip xp disable xp pair xp"));
+                                + " enchanting xp threshold skip xp disable xp pair xp background"));
         for (String key :
                 List.of(
                         "auto",
                         "auto_status",
+                        "allow_background",
                         "reel_delay",
                         "recast_delay",
+                        "plan",
                         "jump",
                         "move",
                         "rotate",
                         "lotus_jump"))
-            entries.add(new Entry("fishing", "fishing." + key, null, "自动钓鱼 AutoFish"));
+            entries.add(
+                    new Entry(
+                            "fishing",
+                            "fishing." + key,
+                            null,
+                            "自动钓鱼 后台 聊天栏 小窗 AutoFish background chat"));
+        entries.add(new Entry("fishing", "fishing.plan.edit", null,
+                "自动钓鱼 收杆 收竿 动作 甩鞭 延迟 AutoFish Soul Whip Flaming Flay after reel"));
         // #endif
         for (String key :
                 List.of(

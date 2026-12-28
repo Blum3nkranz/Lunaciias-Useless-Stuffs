@@ -12,10 +12,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.adventure.AdventureFeatures;
 import dev.sanctuaryorbs.core.AdventureLocation;
@@ -35,7 +37,16 @@ import dev.sanctuaryorbs.ui.UiTheme;
  * input.
  */
 public final class StorageOverlay {
-    private record Page(List<ItemStack> items, int rows) {}
+    private static final class Page {
+        final List<ItemStack> items;
+        final int rows;
+        JsonArray encoded;
+
+        Page(List<ItemStack> items, int rows) {
+            this.items = items;
+            this.rows = rows;
+        }
+    }
 
     private static final Map<String, Map<Integer, Page>> contexts = new HashMap<>();
     private static final Map<String, BitSet> lockedContexts = new HashMap<>();
@@ -70,6 +81,14 @@ public final class StorageOverlay {
     private static long cachedOwnedEpoch = -1;
     private static String cachedOwnedContext = "";
     private static Map<Integer, List<StorageValuation.ItemEntry>> cachedStorageEntries = Map.of();
+    private static final int MAX_SELECTED_SLOTS = 54;
+    private static final ItemStack[] selectedValStacks = new ItemStack[MAX_SELECTED_SLOTS];
+    private static final CustomData[] selectedValData = new CustomData[MAX_SELECTED_SLOTS];
+    private static final int[] selectedValCounts = new int[MAX_SELECTED_SLOTS];
+    private static final boolean[] selectedValFlags = new boolean[MAX_SELECTED_SLOTS];
+    private static long selectedValPriceRev = -1;
+    private static long selectedValThreshold = -1;
+    private static int selectedValContainerId = -1;
     private static HudLayout hudLayout;
     private static boolean hudInventory, hudHotbar, hudEquipment;
     private static double pageScale;
@@ -111,6 +130,7 @@ public final class StorageOverlay {
         session++;
         geometryEpoch++;
         contentEpoch++;
+        clearSelectedValCache();
     }
 
     public static void received(AbstractContainerMenu menu) {
@@ -130,6 +150,7 @@ public final class StorageOverlay {
         profileTicks = 19;
         geometryEpoch++;
         contentEpoch++;
+        clearSelectedValCache();
     }
 
     public static void message(String text) {
@@ -213,6 +234,7 @@ public final class StorageOverlay {
         pendingPage = -1;
         slots.clear();
         geometryEpoch++;
+        clearSelectedValCache();
     }
 
     public static void updated() {
@@ -314,10 +336,14 @@ public final class StorageOverlay {
             var json = new JsonObject();
             var ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
             for (var entry : pages.entrySet()) {
-                var array = new JsonArray();
-                for (var item : entry.getValue().items)
-                    array.add(ItemStack.OPTIONAL_CODEC.encodeStart(ops, item).getOrThrow());
-                json.add(entry.getKey().toString(), array);
+                Page page = entry.getValue();
+                if (page.encoded == null) {
+                    var array = new JsonArray();
+                    for (var item : page.items)
+                        array.add(ItemStack.OPTIONAL_CODEC.encodeStart(ops, item).getOrThrow());
+                    page.encoded = array;
+                }
+                json.add(entry.getKey().toString(), page.encoded);
             }
             var locked = new JsonArray();
             lockedEnder.stream().forEach(locked::add);
@@ -553,6 +579,55 @@ public final class StorageOverlay {
         return active() && slots.containsKey(slot);
     }
 
+    private static void clearSelectedValCache() {
+        Arrays.fill(selectedValStacks, null);
+        Arrays.fill(selectedValData, null);
+        selectedValPriceRev = -1;
+        selectedValThreshold = -1;
+        selectedValContainerId = -1;
+    }
+
+    private static boolean selectedSlotValuable(
+            int slotIndex,
+            ItemStack item,
+            dev.sanctuaryorbs.itemlist.MarketPrices prices,
+            long threshold,
+            int containerId) {
+        if (threshold <= 0 || item.isEmpty() || !prices.hasData()) return false;
+        long priceRev = dev.sanctuaryorbs.itemlist.MarketPriceService.revision();
+        if (priceRev != selectedValPriceRev
+                || threshold != selectedValThreshold
+                || containerId != selectedValContainerId) {
+            Arrays.fill(selectedValStacks, null);
+            Arrays.fill(selectedValData, null);
+            selectedValPriceRev = priceRev;
+            selectedValThreshold = threshold;
+            selectedValContainerId = containerId;
+        }
+        CustomData cd = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        int count = item.getCount();
+        if (slotIndex >= 0
+                && slotIndex < MAX_SELECTED_SLOTS
+                && selectedValStacks[slotIndex] == item
+                && selectedValData[slotIndex] == cd
+                && selectedValCounts[slotIndex] == count) {
+            return selectedValFlags[slotIndex];
+        }
+        boolean val =
+                StorageValuation.exceedsThreshold(
+                        dev.sanctuaryorbs.itemlist.ItemIdentity.priceId(item, prices),
+                        count,
+                        threshold,
+                        prices);
+        if (slotIndex >= 0 && slotIndex < MAX_SELECTED_SLOTS) {
+            selectedValStacks[slotIndex] = item;
+            selectedValData[slotIndex] = cd;
+            selectedValCounts[slotIndex] = count;
+            selectedValFlags[slotIndex] = val;
+        }
+        return val;
+    }
+
     private static void ensureValuationCache(
             dev.sanctuaryorbs.itemlist.MarketPrices prices, long threshold) {
         if (!prices.hasData()) {
@@ -726,18 +801,17 @@ public final class StorageOverlay {
                 var page = pages.get(index);
                 var valBits = storageCfg.highlightValuable ? cachedValuablePages.get(index) : null;
                 if (selected) {
+                    int containerId = screen.getMenu().containerId;
                     for (int i = 0; i < current.rows() * 9; i++) {
                         var item = screen.getMenu().getSlot(i + 9).getItem();
                         boolean val =
                                 storageCfg.highlightValuable
-                                        && !item.isEmpty()
-                                        && prices.hasData()
-                                        && StorageValuation.exceedsThreshold(
-                                                dev.sanctuaryorbs.itemlist.ItemIdentity.priceId(
-                                                        item, prices),
-                                                item.getCount(),
+                                        && selectedSlotValuable(
+                                                i,
+                                                item,
+                                                prices,
                                                 storageCfg.valueHighlightThreshold,
-                                                prices);
+                                                containerId);
                         draw(g, item, tile, i, val);
                     }
                 } else if (page != null) {

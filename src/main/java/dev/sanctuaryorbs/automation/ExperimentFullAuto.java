@@ -945,7 +945,7 @@ public final class ExperimentFullAuto {
             return false;
         }
         long now = nowMs();
-        boolean focused = mc.isWindowActive() && mc.gui.overlay() == null;
+        boolean focused = (c.allowBackground || mc.isWindowActive()) && mc.gui.overlay() == null;
 
         if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)) {
             if (!handleNoScreen(now, c.menuDelay)) return false;

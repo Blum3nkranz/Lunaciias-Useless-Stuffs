@@ -721,12 +721,7 @@ public final class NeuData {
     }
 
     private static List<String> stringList(JsonObject o, String key) {
-        if (o == null || !o.has(key) || !o.get(key).isJsonArray()) return List.of();
-        var out = new ArrayList<String>();
-        for (var v : o.getAsJsonArray(key)) {
-            if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) out.add(v.getAsString());
-        }
-        return List.copyOf(out);
+        return dev.sanctuaryorbs.core.JsonUtil.stringList(o, key);
     }
 
     public static int parseRarityFromLore(List<String> lore) {
@@ -773,24 +768,11 @@ public final class NeuData {
     }
 
     public static String text(JsonObject o, String key, String fallback) {
-        return o != null
-                        && o.has(key)
-                        && o.get(key).isJsonPrimitive()
-                        && o.get(key).getAsJsonPrimitive().isString()
-                ? o.get(key).getAsString()
-                : fallback;
+        return dev.sanctuaryorbs.core.JsonUtil.string(o, key, fallback);
     }
 
     public static double number(JsonObject o, String key, double fallback) {
-        try {
-            double n =
-                    o != null && o.has(key) && o.get(key).isJsonPrimitive()
-                            ? o.get(key).getAsDouble()
-                            : fallback;
-            return Double.isFinite(n) && n >= 0 ? n : fallback;
-        } catch (RuntimeException e) {
-            return fallback;
-        }
+        return dev.sanctuaryorbs.core.JsonUtil.nonNegativeNumber(o, key, fallback);
     }
 
     public static String shardName(String name) {

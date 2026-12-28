@@ -61,20 +61,11 @@ public final class ChatHistoryScreen extends Screen {
     }
 
     private static String tr(String zh, String en) {
-        var c = OrbHudClient.config;
-        return c != null
-                        && c.language
-                                .resolve(
-                                        net.minecraft.client.Minecraft.getInstance()
-                                                .options
-                                                .languageCode)
-                                .equals("zh_cn")
-                ? zh
-                : en;
+        return dev.sanctuaryorbs.ui.UiText.pick(zh, en);
     }
 
     private static Component text(String zh, String en) {
-        return Component.literal(tr(zh, en));
+        return dev.sanctuaryorbs.ui.UiText.literal(zh, en);
     }
 
     @Override

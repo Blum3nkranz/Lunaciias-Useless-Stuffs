@@ -111,7 +111,7 @@ public final class ItemCustomizeScreen extends Screen {
     }
 
     private boolean zh() {
-        return ItemListFeature.isZh();
+        return dev.sanctuaryorbs.ui.UiText.isZh();
     }
 
     private void layout() {

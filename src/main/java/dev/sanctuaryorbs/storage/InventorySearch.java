@@ -36,7 +36,10 @@ public final class InventorySearch {
     private static int placementWidth, placementHeight, placementHash;
 
     private record Match(
-            net.minecraft.network.chat.Component name, ItemLore lore, boolean matched) {}
+            net.minecraft.network.chat.Component customName,
+            ItemLore lore,
+            long customizeRev,
+            boolean matched) {}
 
     static long matchBuilds;
     private static String language = "";
@@ -95,11 +98,15 @@ public final class InventorySearch {
                                 : null;
                 cache.clear();
             }
-            var name = item.getHoverName();
+            var customName = item.get(DataComponents.CUSTOM_NAME);
             var lore = item.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
+            long customizeRev = dev.sanctuaryorbs.customize.ItemCustomize.revision();
             var entry = cache.get(item);
-            if (entry != null && entry.name.equals(name) && entry.lore.equals(lore))
-                return entry.matched;
+            if (entry != null
+                    && entry.customName == customName
+                    && entry.lore == lore
+                    && entry.customizeRev == customizeRev) return entry.matched;
+            var name = item.getHoverName();
             var loreText = new StringBuilder();
             for (var line : lore.lines()) {
                 if (!loreText.isEmpty()) loreText.append(' ');
@@ -114,16 +121,7 @@ public final class InventorySearch {
                                 AdventureFeatures.clean(name.getString() + "\n" + loreText));
             }
             if (cache.size() > 2048) cache.clear();
-            var snapshot =
-                    lore.lines().isEmpty()
-                            ? ItemLore.EMPTY
-                            : new ItemLore(
-                                    lore.lines().stream()
-                                            .map(line ->
-                                                    (net.minecraft.network.chat.Component)
-                                                            line.copy())
-                                            .toList());
-            cache.put(item, new Match(name.copy(), snapshot, found));
+            cache.put(item, new Match(customName, lore, customizeRev, found));
             matchBuilds++;
             return found;
         }
@@ -143,24 +141,20 @@ public final class InventorySearch {
             fontRevision = FontSizing.revision();
             cache.clear();
         }
-        var name = item.getHoverName();
+        var customName = item.get(DataComponents.CUSTOM_NAME);
         var lore = c.lore ? item.getOrDefault(DataComponents.LORE, ItemLore.EMPTY) : ItemLore.EMPTY;
+        long customizeRev = dev.sanctuaryorbs.customize.ItemCustomize.revision();
         var entry = cache.get(item);
-        if (entry != null && entry.name.equals(name) && entry.lore.equals(lore))
-            return entry.matched;
+        if (entry != null
+                && entry.customName == customName
+                && entry.lore == lore
+                && entry.customizeRev == customizeRev) return entry.matched;
+        var name = item.getHoverName();
         var text = new StringBuilder(name.getString());
         if (c.lore) for (var line : lore.lines()) text.append('\n').append(line.getString());
         boolean found = compiled.matches(AdventureFeatures.clean(text.toString()));
         if (cache.size() > 2048) cache.clear();
-        var snapshot =
-                lore.lines().isEmpty()
-                        ? ItemLore.EMPTY
-                        : new ItemLore(
-                                lore.lines().stream()
-                                        .map(line ->
-                                                (net.minecraft.network.chat.Component) line.copy())
-                                        .toList());
-        cache.put(item, new Match(name.copy(), snapshot, found));
+        cache.put(item, new Match(customName, lore, customizeRev, found));
         matchBuilds++;
         return found;
     }

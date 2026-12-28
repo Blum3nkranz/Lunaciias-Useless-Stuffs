@@ -381,4 +381,83 @@ class ShardRecipesTest {
         assertEquals(10, result.crocodileLevel());
         assertTrue(result.buyOrder());
     }
+
+    @Test
+    void computeFusionCostsCoversDirectBargainsCrocodileBuyOrderAndNonFusible() throws IOException {
+        var costs = ShardRecipes.computeFusionCosts(graph, market(QUOTES, 1), 0, false);
+        assertEquals(160009.8, costs.get("L11"), 1e-6);
+        assertFalse(costs.containsKey("L4")); // Chameleon has no fusion recipe
+        assertFalse(costs.containsKey("L49")); // Rainbug has no fusion recipe
+
+        // Direct bargain on Naga must NOT let Naga fuse itself; fusion price stays > direct quote.
+        var cheap = new HashMap<>(QUOTES);
+        cheap.put("SHARD_NAGA", 1.0);
+        cheap.put("SHARD_SEA_SERPENT", 10.0);
+        var bargainCosts = ShardRecipes.computeFusionCosts(graph, market(cheap, 2), 0, false);
+        assertTrue(bargainCosts.containsKey("L11"));
+        assertTrue(bargainCosts.get("L11") > 1.0);
+
+        // Crocodile 10 lowers Reptile fusion unit cost by 1.2x.
+        var g =
+                ShardCatalog.parseJson(
+                        JsonParser.parseString(
+                                        """
+                                        {"shards":{
+                                          "C1":{"name":"ReptileBase","family":"Reptile","internal_id":"SHARD_RBASE","fuse_amount":2},
+                                          "C2":{"name":"Catalyst","internal_id":"SHARD_RCAT","fuse_amount":2},
+                                          "C4":{"name":"Final","internal_id":"SHARD_RFINAL","fuse_amount":5}},
+                                          "recipes":{"C4":{"2":[["C1","C2"]]}}}
+                                        """)
+                                .getAsJsonObject());
+        var repPrices =
+                market(
+                        Map.of(
+                                "SHARD_RBASE", 10d,
+                                "SHARD_RCAT", 15d,
+                                "SHARD_RFINAL", 100d),
+                        1);
+        var baseMap = ShardRecipes.computeFusionCosts(g, repPrices, 0, false);
+        var crocMap = ShardRecipes.computeFusionCosts(g, repPrices, 10, false);
+        assertEquals(25.0, baseMap.get("C4"), 1e-9);
+        assertEquals(25.0 / 1.2, crocMap.get("C4"), 1e-9);
+
+        // Buy order uses instaSell instead of instaBuy.
+        var orderBz =
+                MarketPrices.parseBazaar(
+                        JsonParser.parseString(
+                                        """
+                                        {"products":{
+                                          "SHARD_RBASE":{"quick_status":{"buyPrice":100,"sellPrice":50},
+                                            "buy_summary":[{"pricePerUnit":10}],
+                                            "sell_summary":[{"pricePerUnit":4}]},
+                                          "SHARD_RCAT":{"quick_status":{"buyPrice":100,"sellPrice":50},
+                                            "buy_summary":[{"pricePerUnit":15}],
+                                            "sell_summary":[{"pricePerUnit":6}]},
+                                          "SHARD_RFINAL":{"quick_status":{"buyPrice":500,"sellPrice":400},
+                                            "buy_summary":[{"pricePerUnit":100}],
+                                            "sell_summary":[{"pricePerUnit":90}]}
+                                        }}
+                                        """)
+                                .getAsJsonObject());
+        var orderCosts =
+                ShardRecipes.computeFusionCosts(
+                        g, new MarketPrices(Map.of(), Map.of(), orderBz, 0, 1), 0, true);
+        assertEquals(10.0, orderCosts.get("C4"), 1e-9);
+    }
+
+    @Test
+    void formatFusionPriceLineIncludesOptionalHintsAndShiftMultiplier() {
+        assertEquals(
+                "§e§lCheapest Fusion: §6§l160,009 coins",
+                ShardRecipes.formatFusionPriceLine(160009.8, 1, 0, false));
+        assertEquals(
+                "§e§lCheapest Fusion: §6§l1,600,098 coins §8(Croc 5)",
+                ShardRecipes.formatFusionPriceLine(160009.8, 10, 5, false));
+        assertEquals(
+                "§e§lCheapest Fusion: §6§l160,009 coins §8(Order)",
+                ShardRecipes.formatFusionPriceLine(160009.8, 1, 0, true));
+        assertEquals(
+                "§e§lCheapest Fusion: §6§l160,009 coins §8(Croc 10, Order)",
+                ShardRecipes.formatFusionPriceLine(160009.8, 1, 10, true));
+    }
 }

@@ -527,22 +527,10 @@ public final class BbmodelAnimation {
     }
 
     private static String str(JsonObject parent, String key, String fallback) {
-        return parent != null
-                        && parent.has(key)
-                        && parent.get(key).isJsonPrimitive()
-                        && parent.get(key).getAsJsonPrimitive().isString()
-                ? parent.get(key).getAsString()
-                : fallback;
+        return dev.sanctuaryorbs.core.JsonUtil.string(parent, key, fallback);
     }
 
     private static double num(JsonObject parent, String key, double fallback) {
-        if (parent == null || !parent.has(key) || !parent.get(key).isJsonPrimitive())
-            return fallback;
-        try {
-            double v = parent.get(key).getAsDouble();
-            return Double.isFinite(v) ? v : fallback;
-        } catch (RuntimeException e) {
-            return fallback;
-        }
+        return dev.sanctuaryorbs.core.JsonUtil.number(parent, key, fallback);
     }
 }

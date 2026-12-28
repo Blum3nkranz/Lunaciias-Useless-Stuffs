@@ -3,8 +3,9 @@ package dev.sanctuaryorbs.invbuttons;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.sanctuaryorbs.core.JsonUtil;
+import dev.sanctuaryorbs.core.ModHttp;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -159,8 +160,6 @@ public final class HypixelSkullCatalog {
         loaded = true;
         CompletableFuture.runAsync(() -> {
             try {
-                HttpClient client =
-                        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
                 HttpRequest req =
                         HttpRequest.newBuilder()
                                 .uri(
@@ -169,7 +168,8 @@ public final class HypixelSkullCatalog {
                                 .timeout(Duration.ofSeconds(10))
                                 .GET()
                                 .build();
-                HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> resp =
+                        ModHttp.client().send(req, HttpResponse.BodyHandlers.ofString());
                 if (resp.statusCode() == 200) {
                     parseItems(resp.body());
                     LoggerFactory.getLogger("sanctuary_orbs")
@@ -195,7 +195,7 @@ public final class HypixelSkullCatalog {
             for (JsonElement el : root.getAsJsonArray("items")) {
                 if (!el.isJsonObject()) continue;
                 JsonObject obj = el.getAsJsonObject();
-                String material = safeString(obj, "material", "STONE");
+                String material = JsonUtil.stringAny(obj, "material", "STONE");
                 if (!"SKULL_ITEM".equals(material) && !"PLAYER_HEAD".equals(material)) continue;
                 if (!obj.has("skin")) continue;
                 JsonElement skinEl = obj.get("skin");
@@ -208,8 +208,8 @@ public final class HypixelSkullCatalog {
                 if (skinBase64 == null) continue;
                 String hash = extractHash(skinBase64);
                 if (hash == null || hash.isEmpty()) continue;
-                String name = cleanName(safeString(obj, "name", "Unknown"));
-                String id = safeString(obj, "id", "UNKNOWN_ID");
+                String name = cleanName(JsonUtil.stringAny(obj, "name", "Unknown"));
+                String id = JsonUtil.stringAny(obj, "id", "UNKNOWN_ID");
                 parsed.add(new HypixelItem(name, id, "skull:" + hash));
             }
             SKULL_ITEMS.clear();
@@ -224,11 +224,6 @@ public final class HypixelSkullCatalog {
         String stripped =
                 name.indexOf('%') >= 0 ? PERCENT_TAG_PATTERN.matcher(name).replaceAll("") : name;
         return dev.sanctuaryorbs.core.SkyblockContext.stripFormatting(stripped).trim();
-    }
-
-    private static String safeString(JsonObject obj, String key, String fallback) {
-        if (obj.has(key) && obj.get(key).isJsonPrimitive()) return obj.get(key).getAsString();
-        return fallback;
     }
 
     static String extractHash(String base64) {

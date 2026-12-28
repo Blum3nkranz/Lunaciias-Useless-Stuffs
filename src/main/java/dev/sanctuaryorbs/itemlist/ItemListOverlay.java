@@ -17,17 +17,15 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
  * Native MC 26.3 NotEnoughUpdates-style right-side sliding Item List overlay. Features: sliding
  * pane + edge arrow tab, embedded search bar with inline calculator and Search Mode inventory
- * highlight, Prev/Page/Next + scroll wheel pagination, 3 sort modes (asc/desc) x 6 category
+ * highlight, Prev/Page/Next + scroll wheel pagination, 3 sort modes (asc/desc) x 7 category
  * filters, favourites pinning, and parent/child subgroup hover popup.
  */
 public final class ItemListOverlay {
@@ -50,7 +48,8 @@ public final class ItemListOverlay {
                         new ItemStack(Items.BONE),
                         new ItemStack(Items.DIAMOND_SWORD),
                         new ItemStack(Items.DIAMOND_CHESTPLATE),
-                        new ItemStack(Items.NETHER_STAR)
+                        new ItemStack(Items.NETHER_STAR),
+                        new ItemStack(Items.AMETHYST_SHARD)
                     };
         }
         return filterIcons;
@@ -344,10 +343,11 @@ public final class ItemListOverlay {
         }
 
         // Sort & filter bar directly above the bottom search bar
-        int iconCount = SORT_MODES.length + FILTER_MODES.length; // 9 icons
+        int iconCount = SORT_MODES.length + FILTER_MODES.length; // 10 icons
         int availableBottom = innerW - 6;
-        sortBtnSize = Math.clamp((availableBottom - (iconCount - 1) * 2) / iconCount, 12, 16);
-        sortBtnStep = sortBtnSize + 2;
+        int iconGap = innerW < iconCount * 14 + 4 ? 1 : 2;
+        sortBtnSize = Math.clamp((availableBottom - (iconCount - 1) * iconGap) / iconCount, 11, 16);
+        sortBtnStep = sortBtnSize + iconGap;
         bottomBarY = searchY - sortBtnSize - 6;
 
         // Center grid between top nav bar and bottom sort/filter bar
@@ -766,7 +766,7 @@ public final class ItemListOverlay {
                                             zh
                                                     ? "高亮背包中匹配的物品（也可双击搜索框切换）"
                                                     : "Dims non-matching inventory slots (or"
-                                                          + " double-click search bar)")
+                                                            + " double-click search bar)")
                                     .withColor(0xffaaaaaa));
         } else if (hoverCollapse) {
             hoveredControlKey = "collapse";
@@ -836,11 +836,11 @@ public final class ItemListOverlay {
                                                     ? (zh
                                                             ? "F : 取消收藏  |  中键 : 背包定位"
                                                             : "F : Unfavourite  |  MMB : Locate in"
-                                                                  + " inventory")
+                                                                    + " inventory")
                                                     : (zh
                                                             ? "F : 收藏置顶  |  中键 : 背包定位"
                                                             : "F : Favourite  |  MMB : Locate in"
-                                                                  + " inventory"))
+                                                                    + " inventory"))
                                     .withColor(0xffaaaaaa));
                 }
                 g.setTooltipForNextFrame(
@@ -1285,17 +1285,9 @@ public final class ItemListOverlay {
                 active
                         ? 0xcccca030
                         : (hover ? UiTheme.mix(UiTheme.CARD, UiTheme.ACCENT, 0.32f) : UiTheme.CARD);
-        NativeUi.rounded(g, x, y, w, h, 3, fill, false);
-        NativeUi.rounded(
-                g,
-                x,
-                y,
-                w,
-                h,
-                3,
-                active ? 0xffffd860 : (hover ? UiTheme.ACCENT : UiTheme.BORDER),
-                true);
-        g.centeredText(font, glyph, x + w / 2, y + (h - 8) / 2, active ? 0xff15171d : UiTheme.TEXT);
+        int border = active ? 0xffffd860 : (hover ? UiTheme.ACCENT : UiTheme.BORDER);
+        NativeUi.pillButton(
+                g, font, x, y, w, h, glyph, fill, border, active ? 0xff15171d : UiTheme.TEXT);
     }
 
     private static String sortLabel(NeuCatalogFilter.SortMode mode, boolean zh) {
@@ -1314,16 +1306,15 @@ public final class ItemListOverlay {
             case TOOL -> zh ? "筛选: 工具与武器" : "Filter: Tools & Weapons";
             case ARMOR -> zh ? "筛选: 护甲与装备" : "Filter: Armor & Equipment";
             case ACCESSORY -> zh ? "筛选: 饰品" : "Filter: Accessories";
+            case SHARD -> zh ? "筛选: 碎片 (Shard)" : "Filter: Shards";
         };
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+        return NativeUi.hit(mx, my, x, y, w, h);
     }
 
     private static void playClick() {
-        var mc = Minecraft.getInstance();
-        if (mc != null)
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        NativeUi.playClick();
     }
 }

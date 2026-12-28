@@ -26,7 +26,8 @@ public final class NeuCatalogFilter {
         PET,
         TOOL,
         ARMOR,
-        ACCESSORY;
+        ACCESSORY,
+        SHARD;
 
         public static FilterMode parse(String name) {
             if (name == null) return ALL;
@@ -112,6 +113,7 @@ public final class NeuCatalogFilter {
     static final int CAT_TOOL = 1 << 2;
     static final int CAT_ARMOR = 1 << 3;
     static final int CAT_ACCESSORY = 1 << 4;
+    static final int CAT_SHARD = 1 << 5;
 
     private NeuCatalogFilter() {}
 
@@ -125,6 +127,7 @@ public final class NeuCatalogFilter {
         if (checkItemType(lore, TOOL_TYPES) >= 0) mask |= CAT_TOOL;
         if (checkItemType(lore, ARMOR_TYPES) >= 0) mask |= CAT_ARMOR;
         if (checkItemType(lore, ACCESSORY_TYPES) >= 0) mask |= CAT_ACCESSORY;
+        if (id != null && id.startsWith("ATTRIBUTE_SHARD_")) mask |= CAT_SHARD;
         return mask;
     }
 
@@ -148,6 +151,7 @@ public final class NeuCatalogFilter {
             case TOOL -> (mask & CAT_TOOL) != 0;
             case ARMOR -> (mask & CAT_ARMOR) != 0;
             case ACCESSORY -> (mask & CAT_ACCESSORY) != 0;
+            case SHARD -> (mask & CAT_SHARD) != 0;
         };
     }
 

@@ -101,7 +101,7 @@ public final class ExperimentConfig {
             pairNormalBottle = false,
             alertOnUltraRare = true,
             pauseOnUltraRare = false;
-    public boolean fullAuto = false, refillXp = true, buyFromBazaar = true;
+    public boolean fullAuto = false, refillXp = true, buyFromBazaar = true, allowBackground = false;
     public int clickDelay = 200,
             delayVariety = 50,
             serumCount,

@@ -68,18 +68,8 @@ final class GreenhouseLibrary {
     }
 
     void save(Path directory) throws Exception {
-        Files.createDirectories(directory);
-        var tmp = directory.resolve("presets.tmp");
-        Files.writeString(tmp, GreenhouseStore.JSON.toJson(this));
-        try {
-            Files.move(
-                    tmp,
-                    directory.resolve("presets.json"),
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(tmp, directory.resolve("presets.json"), StandardCopyOption.REPLACE_EXISTING);
-        }
+        dev.sanctuaryorbs.core.AtomicFiles.writeString(
+                directory.resolve("presets.json"), GreenhouseStore.JSON.toJson(this));
     }
 
     static GreenhousePreset copy(GreenhousePreset p) {
