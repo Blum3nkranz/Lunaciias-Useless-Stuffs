@@ -980,6 +980,8 @@
   "updates.open_release.hover": "Click to open the GitHub Release page",
   "updates.download_jar": "§a§l[Download Matching JAR]",
   "updates.download_jar.hover": "Click to download matching JAR: %s",
+  "telemetry.enabled": "Online player stats (heartbeat)",
+  "telemetry.enabled.hint": "Periodically sends online status, player ID, and mod version to Selene stats for concurrent & daily user counts. Can be disabled anytime.",
   "key.sanctuary_orbs.hoppity": "Hoppity Eggs ESP",
   "hoppity.title": "Hoppity Eggs",
   "hoppity.enabled": "Enable Hoppity Eggs ESP",

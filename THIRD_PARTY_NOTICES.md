@@ -1,7 +1,7 @@
-# Third-party notices for LUS 0.9.11
+# Third-party notices for Selene
 
 The combined distribution is licensed under GPL-3.0-only (LICENSE).
-Existing independently authored LUS code retains its original MIT grant (LICENSE-MIT).
+Existing independently authored Selene code retains its original MIT grant (LICENSE-MIT).
 
 ## HUD editor and inventory presentation (0.9.10)
 

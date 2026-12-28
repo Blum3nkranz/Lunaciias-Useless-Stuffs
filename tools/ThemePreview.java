@@ -16,7 +16,7 @@ public class ThemePreview {
         BufferedImage image=new BufferedImage(1200,1510,BufferedImage.TYPE_INT_RGB);Graphics2D g=image.createGraphics();
         g.setColor(new Color(0x101319));g.fillRect(0,0,image.getWidth(),image.getHeight());
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setColor(new Color(0xf4ebef));g.setFont(new Font("Microsoft YaHei",Font.BOLD,30));g.drawString("Lunaciia's Useless Stuffs",28,44);
+        g.setColor(new Color(0xf4ebef));g.setFont(new Font("Microsoft YaHei",Font.BOLD,30));g.drawString("Selene",28,44);
         g.setColor(new Color(0xb0abb7));g.setFont(new Font("Microsoft YaHei",Font.PLAIN,16));
         g.drawString("资源球 HUD / 四种皮肤 · 同一数据、同一布局 · 实际缓存像素预览，非游戏截图",28,77);
         for(var style:HudStyle.values()) {

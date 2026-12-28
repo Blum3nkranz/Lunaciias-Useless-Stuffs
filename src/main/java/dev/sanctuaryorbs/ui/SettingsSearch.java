@@ -638,6 +638,12 @@ public final class SettingsSearch {
         entries.add(
                 new Entry(
                         "clickgui",
+                        "telemetry.enabled",
+                        null,
+                        "在线 统计 心跳 玩家ID 遥测 online stats telemetry heartbeat presence"));
+        entries.add(
+                new Entry(
+                        "clickgui",
                         "share.config.export",
                         null,
                         "分享码 导出 配置快照 share code export config snapshot"));

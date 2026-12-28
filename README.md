@@ -1,10 +1,10 @@
 # Selene
 
-原名 Lunaciia's Useless Stuffs（LUS），指令为 `/selene`（缩写 `/sel`，若与其它模组冲突则自动退回 `/sele`）。
+指令为 `/selene`（缩写 `/sel`，若与其它模组冲突则自动退回 `/sele`）。
 
 注意此项目是纯正的AI SLOP，谨慎使用！
 
-Minecraft 26.3 (Fabric) 的 Hypixel SkyBlock 模组。自 1.0.6 起不再提供 Legit 版。
+Minecraft 26.3 (Fabric) 的 Hypixel SkyBlock 模组。
 
 ## 功能
 

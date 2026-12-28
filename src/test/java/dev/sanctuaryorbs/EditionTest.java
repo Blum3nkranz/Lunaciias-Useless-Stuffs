@@ -124,7 +124,9 @@ class EditionTest {
                                             in.readAllBytes(),
                                             java.nio.charset.StandardCharsets.UTF_8))
                             .getAsJsonObject();
-            assertTrue(json.get("name").getAsString().endsWith("(" + BuildEdition.NAME + ")"));
+            assertEquals(
+                    BuildEdition.CHEAT ? "Selene" : "Selene (Legit)",
+                    json.get("name").getAsString());
             assertEquals(
                     BuildEdition.NAME.toLowerCase(Locale.ROOT),
                     json.getAsJsonObject("custom").get("lusEdition").getAsString());

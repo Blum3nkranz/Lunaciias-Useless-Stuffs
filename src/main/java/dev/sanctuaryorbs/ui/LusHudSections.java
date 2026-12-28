@@ -38,6 +38,13 @@ final class LusHudSections {
                                     ctx.minecraft.gui.setScreen(null);
                                     UpdateChecker.checkNow();
                                 })));
+        ctx.toggle(
+                        "telemetry.enabled",
+                        () -> OrbHudClient.config.telemetryEnabled,
+                        () ->
+                                OrbHudClient.config.telemetryEnabled =
+                                        !OrbHudClient.config.telemetryEnabled)
+                .setTooltip(Tooltip.create(UiText.of("telemetry.enabled.hint")));
         var limit =
                 ctx.slider(
                         1,

@@ -65,6 +65,7 @@ public final class OrbConfig {
     public HudStyle style = HudStyle.GOTHIC;
     public UiLanguage language = UiLanguage.AUTO;
     public boolean checkUpdates = true;
+    public boolean telemetryEnabled = true;
     public boolean chatAutoFavoriteDrops = true;
     public long chatAutoFavoriteMinValue = 0L;
     public EspConfig esp = new EspConfig();

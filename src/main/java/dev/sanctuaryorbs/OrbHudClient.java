@@ -27,6 +27,7 @@ import dev.sanctuaryorbs.core.DiscoveryChat;
 import dev.sanctuaryorbs.core.ItemListHudBridge;
 import dev.sanctuaryorbs.core.LocalWrites;
 import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.core.SeleneTelemetry;
 import dev.sanctuaryorbs.core.SkyblockContext;
 import dev.sanctuaryorbs.core.UpdateChecker;
 import dev.sanctuaryorbs.esp.CustomEsp;
@@ -134,6 +135,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     dev.sanctuaryorbs.itemlist.ItemListOverlay.shutdown();
                     dev.sanctuaryorbs.customize.ItemCustomize.shutdown();
                     ChatHistory.shutdown();
+                    SeleneTelemetry.shutdown();
                     LocalWrites.await();
                 });
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
@@ -169,6 +171,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     if (client.getConnection() != handler) return;
                     reset(false);
                     UpdateChecker.onJoin();
+                    SeleneTelemetry.onJoin();
                 }));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(() -> {
@@ -188,6 +191,7 @@ public final class OrbHudClient implements ClientModInitializer {
             EquipmentPetCache.savePending();
             DiscoveryChat.tick();
             UpdateChecker.tick();
+            SeleneTelemetry.tick(client);
             if (client.level != lastTickLevel) {
                 lastTickLevel = client.level;
                 STATE.resolvedHealth = null;

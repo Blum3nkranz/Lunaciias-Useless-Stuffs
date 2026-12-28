@@ -227,12 +227,16 @@ public final class MarketPriceService {
     }
 
     private static JsonObject fetchOnce(String url) throws IOException, InterruptedException {
-        var req =
+        var reqBuilder =
                 HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(20))
                         .header("User-Agent", ItemListHttp.userAgent())
-                        .header("Accept-Encoding", "gzip")
-                        .build();
+                        .header("Accept-Encoding", "gzip");
+        String seleneSession = dev.sanctuaryorbs.core.SeleneTelemetry.mirrorSessionHeader(url);
+        if (seleneSession != null) {
+            reqBuilder.header("X-Selene-Session", seleneSession);
+        }
+        var req = reqBuilder.build();
         var res = ItemListHttp.client().send(req, HttpResponse.BodyHandlers.ofInputStream());
         try (var buffered = new BufferedInputStream(res.body(), 8192)) {
             if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode());

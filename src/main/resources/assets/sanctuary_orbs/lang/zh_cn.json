@@ -980,6 +980,8 @@
   "updates.open_release.hover": "点击在浏览器打开 GitHub Release 页面",
   "updates.download_jar": "§a§l[直接下载对应 JAR]",
   "updates.download_jar.hover": "点击直接下载适配当前版本与分支的 JAR：%s",
+  "telemetry.enabled": "在线人数统计（心跳上报）",
+  "telemetry.enabled.hint": "定时向 Selene 统计服务上报在线状态、玩家 ID 与模组版本，用于统计同时在线与每日用户数；可随时关闭。",
   "key.sanctuary_orbs.hoppity": "Hoppity 彩蛋 ESP",
   "hoppity.title": "Hoppity 彩蛋",
   "hoppity.enabled": "启用 Hoppity 彩蛋 ESP",

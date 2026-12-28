@@ -241,13 +241,17 @@ public final class UpdateChecker {
 
     private static UpdateInfo fetchJsonEndpoint(String url, String currentVersion)
             throws Exception {
-        HttpRequest req =
+        HttpRequest.Builder reqBuilder =
                 HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(5))
                         .header("Accept", "application/vnd.github+json, application/json")
                         .header("User-Agent", "LUS-UpdateChecker")
-                        .GET()
-                        .build();
+                        .GET();
+        String seleneSession = SeleneTelemetry.mirrorSessionHeader(url);
+        if (seleneSession != null) {
+            reqBuilder.header("X-Selene-Session", seleneSession);
+        }
+        HttpRequest req = reqBuilder.build();
         HttpResponse<String> resp =
                 ModHttp.client().send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {

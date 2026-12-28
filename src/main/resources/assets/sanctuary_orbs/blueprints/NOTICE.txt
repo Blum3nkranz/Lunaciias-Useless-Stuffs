@@ -1,5 +1,5 @@
 Selene Build Projection / 建筑投影
-Built-in read-only .litematic preview module for Selene (formerly Lunaciia's Useless Stuffs)
+Built-in read-only .litematic preview module for Selene
 Contributed by itwasxq (PR #1)
 https://github.com/Blum3nkranz/Selene
 

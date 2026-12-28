@@ -24,16 +24,16 @@ class UpdateCheckerTest {
                 [
                   {
                     "tag_name": "v0.9.12-mc26.3",
-                    "name": "LUS 0.9.12 (MC 26.2 / 26.3)",
+                    "name": "Selene 0.9.12 (MC 26.2 / 26.3)",
                     "draft": false,
                     "prerelease": false,
-                    "html_url": "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v0.9.12-mc26.3",
+                    "html_url": "https://github.com/Blum3nkranz/Selene/releases/tag/v0.9.12-mc26.3",
                     "body": "升级至 Minecraft 26.2 / 26.3",
                     "assets": [
-                      {"name": "lunaciias-useless-stuffs-0.9.12-cheat+26.3.jar", "browser_download_url": "https://example.com/c263.jar"},
-                      {"name": "lunaciias-useless-stuffs-0.9.12-legit+26.3.jar", "browser_download_url": "https://example.com/l263.jar"},
-                      {"name": "lunaciias-useless-stuffs-0.9.12-cheat+26.2.jar", "browser_download_url": "https://example.com/c262.jar"},
-                      {"name": "lunaciias-useless-stuffs-0.9.12-legit+26.2.jar", "browser_download_url": "https://example.com/l262.jar"}
+                      {"name": "selene-0.9.12-cheat+26.3.jar", "browser_download_url": "https://example.com/c263.jar"},
+                      {"name": "selene-0.9.12-legit+26.3.jar", "browser_download_url": "https://example.com/l263.jar"},
+                      {"name": "selene-0.9.12-cheat+26.2.jar", "browser_download_url": "https://example.com/c262.jar"},
+                      {"name": "selene-0.9.12-legit+26.2.jar", "browser_download_url": "https://example.com/l262.jar"}
                     ]
                   }
                 ]
@@ -50,7 +50,7 @@ class UpdateCheckerTest {
                     "draft": true,
                     "prerelease": false,
                     "html_url": "https://example.com/draft",
-                    "assets": [{"name": "lunaciias-useless-stuffs-0.9.15-cheat+26.3.jar", "browser_download_url": "https://example.com/draft.jar"}]
+                    "assets": [{"name": "selene-0.9.15-cheat+26.3.jar", "browser_download_url": "https://example.com/draft.jar"}]
                   },
                   {
                     "tag_name": "v0.9.14-beta",
@@ -58,7 +58,7 @@ class UpdateCheckerTest {
                     "draft": false,
                     "prerelease": true,
                     "html_url": "https://example.com/pre",
-                    "assets": [{"name": "lunaciias-useless-stuffs-0.9.14-cheat+26.3.jar", "browser_download_url": "https://example.com/pre.jar"}]
+                    "assets": [{"name": "selene-0.9.14-cheat+26.3.jar", "browser_download_url": "https://example.com/pre.jar"}]
                   },
                   {
                     "tag_name": "v0.9.14",
@@ -66,20 +66,20 @@ class UpdateCheckerTest {
                     "draft": false,
                     "prerelease": false,
                     "html_url": "https://example.com/oldmc",
-                    "assets": [{"name": "lunaciias-useless-stuffs-0.9.14-cheat+26.1.2.jar", "browser_download_url": "https://example.com/2612.jar"}]
+                    "assets": [{"name": "selene-0.9.14-cheat+26.1.2.jar", "browser_download_url": "https://example.com/2612.jar"}]
                   },
                   {
                     "tag_name": "v0.9.13-mc26.3",
-                    "name": "LUS 0.9.13",
+                    "name": "Selene 0.9.13",
                     "draft": false,
                     "prerelease": false,
-                    "html_url": "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v0.9.13-mc26.3",
+                    "html_url": "https://github.com/Blum3nkranz/Selene/releases/tag/v0.9.13-mc26.3",
                     "body": "# Changelog\\n- 新增自动更新检查推送\\n- 修复若干问题",
                     "assets": [
-                      {"name": "lunaciias-useless-stuffs-0.9.13-cheat+26.3.jar", "browser_download_url": "https://example.com/0913-c263.jar"},
-                      {"name": "lunaciias-useless-stuffs-0.9.13-legit+26.3.jar", "browser_download_url": "https://example.com/0913-l263.jar"},
-                      {"name": "lunaciias-useless-stuffs-0.9.13-cheat+26.2.jar", "browser_download_url": "https://example.com/0913-c262.jar"},
-                      {"name": "lunaciias-useless-stuffs-0.9.13-legit+26.2.jar", "browser_download_url": "https://example.com/0913-l262.jar"}
+                      {"name": "selene-0.9.13-cheat+26.3.jar", "browser_download_url": "https://example.com/0913-c263.jar"},
+                      {"name": "selene-0.9.13-legit+26.3.jar", "browser_download_url": "https://example.com/0913-l263.jar"},
+                      {"name": "selene-0.9.13-cheat+26.2.jar", "browser_download_url": "https://example.com/0913-c262.jar"},
+                      {"name": "selene-0.9.13-legit+26.2.jar", "browser_download_url": "https://example.com/0913-l262.jar"}
                     ]
                   }
                 ]
@@ -106,11 +106,11 @@ class UpdateCheckerTest {
     void findUpdateFromRedirectParsesLatestTagAndSkipsCurrent() {
         assertNull(
                 UpdateChecker.findUpdateFromRedirect(
-                        "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v0.9.13-mc26.3",
+                        "https://github.com/Blum3nkranz/Selene/releases/tag/v0.9.13-mc26.3",
                         "0.9.13-cheat+26.3"));
         var next =
                 UpdateChecker.findUpdateFromRedirect(
-                        "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases/tag/v0.9.14-mc26.3",
+                        "https://github.com/Blum3nkranz/Selene/releases/tag/v0.9.14-mc26.3",
                         "0.9.13-cheat+26.3");
         assertNotNull(next);
         assertEquals("0.9.14", next.latestVersion());
@@ -118,7 +118,7 @@ class UpdateCheckerTest {
         assertEquals("", next.directJarUrl());
         assertNull(
                 UpdateChecker.findUpdateFromRedirect(
-                        "https://github.com/Blum3nkranz/Lunaciias-Useless-Stuffs/releases",
+                        "https://github.com/Blum3nkranz/Selene/releases",
                         "0.9.13-cheat+26.3"));
     }
 
