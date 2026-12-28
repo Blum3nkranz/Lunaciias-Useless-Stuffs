@@ -1,6 +1,10 @@
 package dev.sanctuaryorbs.hud;
 
 import dev.sanctuaryorbs.core.OrbConfig;
+import dev.sanctuaryorbs.hud.numeric.NumericLayout.Box;
+import dev.sanctuaryorbs.hud.numeric.NumericRenderer;
+
+import java.util.List;
 
 /** Placement for vanilla hotbar labels; content, timing and fading remain vanilla. */
 public final class HudMessageLayout {
@@ -40,7 +44,36 @@ public final class HudMessageLayout {
                 itemY = Math.max(itemY, actionY + action.height + LINE_GAP);
             }
         }
+        if (config.numericHud.enabled)
+            return clearNumbers(
+                    item, action, itemY, actionY, NumericRenderer.current(config.numericHud));
         return new Positions(itemY, actionY);
+    }
+
+    // Move the two labels together. A free-floating stat far above the hotbar must not pull
+    // the action bar to the top merely because their horizontal spans intersect.
+    static Positions clearNumbers(Line item, Line action, int itemY, int actionY, List<Box> boxes) {
+        int shift = 0;
+        for (int i = 0; i < boxes.size() * 2; i++) {
+            int next = shift;
+            for (var b : boxes) {
+                next = Math.max(next, shift + clearance(item, itemY - shift, b));
+                next = Math.max(next, shift + clearance(action, actionY - shift, b));
+            }
+            if (next == shift) break;
+            shift = next;
+        }
+        if (item.visible) shift = Math.min(shift, Math.max(0, itemY - EDGE));
+        if (action.visible) shift = Math.min(shift, Math.max(0, actionY - EDGE));
+        return new Positions(
+                item.visible ? itemY - shift : itemY, action.visible ? actionY - shift : actionY);
+    }
+
+    private static int clearance(Line line, int y, Box box) {
+        if (!line.visible
+                || !overlaps(line.x, line.width, box.x(), box.width() * box.scale())
+                || y >= box.y() + box.height() * box.scale() + GAP) return 0;
+        return Math.max(0, (int) Math.ceil(y + line.height + GAP - box.y()));
     }
 
     private static int aboveContent(OrbConfig config, HudLayout layout, Line line) {

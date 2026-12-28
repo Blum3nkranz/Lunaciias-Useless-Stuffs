@@ -24,6 +24,7 @@ public abstract class LeapMouseMixin {
                 || EspShortcut.mouse(event, action)
                 // #if CHEAT
                 || ManualLeap.mouse(event, action)
+                || dev.sanctuaryorbs.hotkeys.CommandHotkeys.mouse(event, action)
         // #endif
         ) ci.cancel();
     }

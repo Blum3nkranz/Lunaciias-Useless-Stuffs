@@ -6,7 +6,8 @@ ext.lusCheat = edition == 'cheat'
 layout.buildDirectory = file("build/${edition}")
 version = project.version.toString().replace('+', "-${edition}+")
 
-def cheatFiles = ['ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
+def cheatFiles = ['CommandHotkeys.java', 'CommandBindings.java', 'CommandHotkeyScreen.java',
+                  'ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
                   'AutoCloseChest.java', 'CloseChestConfig.java', 'CloseChestPacketMixin.java',
                   'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java', 'HollowsSummaryHud.java',
                   'MineshaftRoute.java',
@@ -14,7 +15,7 @@ def cheatFiles = ['ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
                   'ReelPlan.java', 'ReelSequence.java', 'FishingHotbar.java', 'ReelPlanScreen.java',
                   'AutoClicker.java', 'AutoClickerConfig.java', 'AutoClickSchedule.java', 'MinecraftClickAccess.java', 'AutoClickInputMixin.java', 'RareRewardScreen.java',
                   'AutoExperiments.java', 'ExperimentFullAuto.java', 'ExperimentPacketMixin.java', 'ExperimentConfig.java', 'SuperpairsHandler.java', 'SequenceExperiment.java', 'ExperimentRewards.java', 'ExperimentSettingsLayout.java'] as Set
-def cheatTests = ['ReelSequenceTest.java', 'AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java', 'AutoCloseChestTest.java', 'CheatEnhancementsTest.java',
+def cheatTests = ['CommandBindingsTest.java', 'ReelSequenceTest.java', 'AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java', 'AutoCloseChestTest.java', 'CheatEnhancementsTest.java',
                   'NotificationRevisionTest.java', 'Regression092Test.java', 'Automation0911Test.java', 'ExperimentFullAutoTest.java', 'AutoClickerTest.java', 'ExperimentSettingsLayoutTest.java'] as Set
 def preprocess = { String text ->
     def enabled = [true]
@@ -38,6 +39,7 @@ def preprocess = { String text ->
     def generated = layout.buildDirectory.dir("generated/edition/${kind}")
     def task = tasks.register("prepare${kind.capitalize()}Edition", Sync) {
         from("src/${kind}/java") {
+            if (!lusCheat) exclude 'dev/sanctuaryorbs/petalert/**'
             if (!lusCheat) exclude { e -> e.name in cheatFiles || kind == 'test' && e.name in cheatTests }
             filter { String line -> line } // Preserve UTF-8; preprocessing below needs complete blocks.
         }

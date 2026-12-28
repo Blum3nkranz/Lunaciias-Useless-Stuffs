@@ -10,14 +10,27 @@ public enum HudComponent {
     NOTIFICATIONS,
     HOTBAR,
     SEARCH,
-    WOLF_RADAR
+    WOLF_RADAR,
     // #if CHEAT
-    ,
-    HOLLOWS_SUMMARY
+    HOLLOWS_SUMMARY,
     // #endif
-    ;
+    NUMERIC,
+    NUMERIC_HP,
+    NUMERIC_DEF,
+    NUMERIC_DR,
+    NUMERIC_MANA,
+    NUMERIC_SHIELD,
+    NUMERIC_OVERFLOW,
+    NUMERIC_VITALITY,
+    NUMERIC_XP;
+
+    public boolean numeric() {
+        return name().startsWith("NUMERIC");
+    }
 
     public String key() {
+        if (this == NUMERIC) return "num.title";
+        if (numeric()) return "num." + name().substring(8).toLowerCase(java.util.Locale.ROOT);
         return "hud.component." + name().toLowerCase(java.util.Locale.ROOT);
     }
 }

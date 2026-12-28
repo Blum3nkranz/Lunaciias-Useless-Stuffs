@@ -92,6 +92,16 @@ public final class PetTabProgress {
         return found;
     }
 
+    // #if CHEAT
+    public static PetProgress.ObservedLevel activeLevel(List<String> tab) {
+        if (tab == null) return PetProgress.unknownLevel();
+        var entries = widgets(tab);
+        if (entries.size() != 1) return PetProgress.unknownLevel();
+        var pet = entries.getFirst();
+        return PetProgress.alertLevel(pet.name, pet.level);
+    }
+    // #endif
+
     private record Widget(int level, String name, String xpText) {}
 
     private static List<Widget> widgets(List<String> tab) {

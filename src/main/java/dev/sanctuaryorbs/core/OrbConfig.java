@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import dev.sanctuaryorbs.adventure.AdventureConfig;
+import dev.sanctuaryorbs.hud.numeric.NumericConfig;
 import dev.sanctuaryorbs.esp.EspConfig;
 import dev.sanctuaryorbs.hud.HudPlacementConfig;
 import dev.sanctuaryorbs.hud.HudStyle;
@@ -60,6 +61,7 @@ public final class OrbConfig {
     public HudPlacementConfig hudPositions = new HudPlacementConfig();
     public double orbGap = 39, orbBorderWidth = 3;
     public int orbBorderColor = 0; // Zero follows ClickGUI; custom colors are opaque ARGB.
+    public NumericConfig numericHud = new NumericConfig();
     public HudStyle style = HudStyle.GOTHIC;
     public UiLanguage language = UiLanguage.AUTO;
     public boolean checkUpdates = true;
@@ -129,6 +131,8 @@ public final class OrbConfig {
         hudPositions.normalize();
         orbGap = Double.isFinite(orbGap) ? Math.clamp(orbGap, 0, 80) : 39;
         orbBorderWidth = Double.isFinite(orbBorderWidth) ? Math.clamp(orbBorderWidth, 0, 8) : 3;
+        if (numericHud == null) numericHud = new NumericConfig();
+        numericHud.normalize();
         if (style == null) style = HudStyle.GOTHIC;
         if (language == null) language = UiLanguage.AUTO;
         chatAutoFavoriteMinValue = Math.clamp(chatAutoFavoriteMinValue, 0L, 1_000_000_000L);

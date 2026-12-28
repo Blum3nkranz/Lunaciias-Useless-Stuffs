@@ -280,6 +280,11 @@ public final class EquipmentPetCache {
             return;
         }
         observeProfileName(EquipmentPetData.profileName(message));
+        // #if CHEAT
+        if (dev.sanctuaryorbs.petalert.PetAlerts.enabled())
+            dev.sanctuaryorbs.petalert.PetAlerts.message(
+                    account + "/" + profile + "/" + realm + "/" + epoch, message);
+        // #endif
         var signal = EquipmentPetData.chatPet(message);
         // A chat confirmation can arrive before the corresponding tab update. Do not replay the
         // unchanged old tab selection over it; only a changed tab value is another observation.
@@ -339,6 +344,9 @@ public final class EquipmentPetCache {
             var present = new java.util.HashSet<>(players);
             tabRows.keySet().removeIf(info -> !present.contains(info));
         }
+        // #if CHEAT
+        changed |= dev.sanctuaryorbs.petalert.PetAlerts.needsBaseline();
+        // #endif
         if (!changed) return;
         tabParses++;
         var lines = new ArrayList<String>();
@@ -362,6 +370,14 @@ public final class EquipmentPetCache {
                 lastTabPet = key;
             }
         }
+        // #if CHEAT
+        if (dev.sanctuaryorbs.petalert.PetAlerts.enabled()) {
+            var active = describePet(pet());
+            dev.sanctuaryorbs.petalert.PetAlerts.tab(
+                    account + "/" + profile + "/" + realm + "/" + epoch, lines,
+                    active == null ? "" : active.uuid());
+        }
+        // #endif
         observePetProgress(lines);
     }
 

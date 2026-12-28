@@ -21,6 +21,7 @@ public abstract class LeapKeyboardMixin {
                         || EspShortcut.key(event, action)
                         // #if CHEAT
                         || ManualLeap.key(event, action)
+                        || dev.sanctuaryorbs.hotkeys.CommandHotkeys.key(event, action)
                 // #endif
                 )) ci.cancel();
     }

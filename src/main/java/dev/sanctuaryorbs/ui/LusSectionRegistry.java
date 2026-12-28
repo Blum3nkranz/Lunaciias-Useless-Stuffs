@@ -248,6 +248,7 @@ final class LusSectionRegistry {
                 c.experienceColor = 0;
                 c.inventoryHud = new InventoryHudConfig();
                 c.hudText = new HudTextSettings();
+                c.numericHud = new dev.sanctuaryorbs.hud.numeric.NumericConfig();
             }
             case "esp" -> {
                 c.esp = new EspConfig();

@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.sanctuaryorbs.OrbHudClient;
+import dev.sanctuaryorbs.hud.numeric.NumericRenderer;
+import dev.sanctuaryorbs.hud.numeric.NumericLayout;
 import dev.sanctuaryorbs.ui.FontSizing;
 
 public final class OrbRenderer {
@@ -52,7 +54,12 @@ public final class OrbRenderer {
         long nowMs = System.currentTimeMillis();
         boolean hasHealth = demo || state.hasFreshHealth(nowMs);
         boolean hasMana = demo || state.hasFreshMana(nowMs);
-        if (!demo && !hasHealth && !hasMana && !cfg.experienceBar) return;
+        boolean numeric = cfg.numericHud.enabled;
+        if (numeric && demo) {
+            NumericRenderer.render(g, cfg.numericHud, NumericLayout.demo(4680));
+            return;
+        }
+        if (!numeric && !demo && !hasHealth && !hasMana && !cfg.experienceBar) return;
         ResourceMath.Health health =
                 demo
                         ? new ResourceMath.Health(new ActionBarParser.Resource(5647, 5647), 1200)
@@ -74,9 +81,13 @@ public final class OrbRenderer {
                         mana,
                         demo ? 600 : (hasMana ? state.overflow : 0),
                         demo ? new ActionBarParser.Resource(124, 124) : state.freshVitality(nowMs),
-                        demo ? 1047 : state.defense,
+                        demo ? 1047 : numeric ? state.freshDefense(nowMs) : state.defense,
                         demo ? 398 : mc.player.experienceLevel,
                         demo ? .67 : mc.player.experienceProgress);
+        if (numeric) {
+            NumericRenderer.render(g, cfg.numericHud, d);
+            return;
+        }
         var layoutOptions = HudOptions.of(cfg);
         var options =
                 (layoutOptions.life() == (layoutOptions.life() && hasHealth)

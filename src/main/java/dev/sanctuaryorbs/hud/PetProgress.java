@@ -165,6 +165,15 @@ public record PetProgress(
         return UNKNOWN_LEVEL;
     }
 
+    // #if CHEAT
+    /** Unrecognized pet names cannot safely imply a level-100 cap. */
+    public static ObservedLevel alertLevel(String name, int level) {
+        String type = normalize(name);
+        if (type.equals("GOLDEN_DRAGON_EGG")) type = "GOLDEN_DRAGON";
+        return TYPES.contains(type) ? observedLevel(type, level) : UNKNOWN_LEVEL;
+    }
+    // #endif
+
     public static ObservedLevel observedLevel(String type, int level) {
         type = normalize(type);
         int cap = DRAGONS.contains(type) ? 200 : 100;
