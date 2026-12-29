@@ -298,7 +298,8 @@ public final class AutoFishing {
             if (!e.getName().getString().contains("!!!")) continue;
             liveSignals.add(e.getUUID());
             if (!FishingSignals.ownBite(h.distanceTo(e), otherHookDistance(h, e))) continue;
-            if (cycle.signal(e.getUUID(), id, time, c.reelDelayMs)) {
+            if (cycle.signal(
+                    e.getUUID(), id, time, c.reelDelayMs, sampleReelRandomDelay(c))) {
                 groundTicks = groundFailures = 0;
             }
         }
@@ -325,7 +326,13 @@ public final class AutoFishing {
                             .orElse(null);
             sea |= mapped != null && stand.getName().getString().contains("❤");
         }
-        if (sea) cycle.signal(hooked.getUUID(), id, time, c.reelDelayMs);
+        if (sea)
+            cycle.signal(
+                    hooked.getUUID(),
+                    id,
+                    time,
+                    c.reelDelayMs,
+                    sampleReelRandomDelay(c));
         if (h.onGround()) {
             if (++groundTicks > 60) {
                 groundTicks = 0;
@@ -418,6 +425,12 @@ public final class AutoFishing {
         return use(time, false);
     }
 
+    private static int sampleReelRandomDelay(
+            dev.sanctuaryorbs.adventure.AdventureConfig.Fishing c) {
+        int max = Math.clamp(c.reelRandomDelayMs, 0, 1000);
+        return max <= 0 ? 0 : random.nextInt(max + 1);
+    }
+
     private static boolean use(long time, boolean ignoreDebounce) {
         var mc = Minecraft.getInstance();
         if (!canOperate() || mc.gameMode == null || (!ignoreDebounce && time - lastUse < 50))
@@ -443,7 +456,8 @@ public final class AutoFishing {
                     UUID.randomUUID(),
                     hook.getUUID(),
                     now(),
-                    OrbHudClient.config.fishing.reelDelayMs);
+                    OrbHudClient.config.fishing.reelDelayMs,
+                    sampleReelRandomDelay(OrbHudClient.config.fishing));
             groundTicks = groundFailures = 0;
         }
     }

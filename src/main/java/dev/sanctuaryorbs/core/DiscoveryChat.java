@@ -83,6 +83,10 @@ public final class DiscoveryChat {
             messages.tick(System.nanoTime(), text -> mc.getConnection().sendCommand(text));
     }
 
+    public static int resend(DiscoveryMessages.ResendSpec spec) {
+        return messages.resend(spec, System.nanoTime());
+    }
+
     public static void reset() {
         messages.clear();
         world = null;

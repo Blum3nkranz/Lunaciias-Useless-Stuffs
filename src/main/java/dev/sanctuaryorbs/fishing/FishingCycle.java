@@ -88,8 +88,13 @@ public final class FishingCycle {
     }
 
     public boolean signal(UUID signal, UUID current, long now, int minimumCastAge) {
+        return signal(signal, current, now, minimumCastAge, 0);
+    }
+
+    public boolean signal(
+            UUID signal, UUID current, long now, int minimumCastAge, int extraDelayMs) {
         if (!acceptsSignals(current) || !signals.add(signal)) return false;
-        deadline = Math.max(now, born + minimumCastAge);
+        deadline = Math.max(now + Math.max(0, extraDelayMs), born + minimumCastAge);
         recovery = false;
         phase = Phase.REEL_PENDING;
         return true;

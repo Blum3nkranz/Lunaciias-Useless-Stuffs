@@ -13,6 +13,7 @@ public enum HudComponent {
     WOLF_RADAR,
     // #if CHEAT
     HOLLOWS_SUMMARY,
+    PICKAXE_ABILITY,
     // #endif
     NUMERIC,
     NUMERIC_HP,

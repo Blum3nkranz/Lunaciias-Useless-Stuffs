@@ -34,13 +34,14 @@ public final class AdventureConfig {
         public int hotspotColor = 0xffff55ff;
         // #if CHEAT
         public boolean autoFish, allowBackground, jump, move, rotate, lotusKeepJump;
-        public int reelDelayMs = 700, recastDelayMs;
+        public int reelDelayMs = 700, reelRandomDelayMs, recastDelayMs;
         public ReelPlan afterReel = new ReelPlan();
 
         // #endif
         public void normalize() {
             // #if CHEAT
             reelDelayMs = Math.clamp(reelDelayMs, 0, 5000);
+            reelRandomDelayMs = Math.clamp(reelRandomDelayMs, 0, 1000);
             recastDelayMs = Math.clamp(recastDelayMs, 0, 5000);
             if (afterReel == null || !afterReel.valid()) afterReel = new ReelPlan();
             // #endif

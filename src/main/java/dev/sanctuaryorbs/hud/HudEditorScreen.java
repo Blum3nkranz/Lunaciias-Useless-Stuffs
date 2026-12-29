@@ -19,6 +19,7 @@ import dev.sanctuaryorbs.ui.UiText;
 import dev.sanctuaryorbs.ui.UiTheme;
 // #if CHEAT
 import dev.sanctuaryorbs.mining.HollowsSummaryHud;
+import dev.sanctuaryorbs.mining.MiningAbilityHud;
 
 // #endif
 
@@ -131,6 +132,7 @@ public final class HudEditorScreen extends Screen {
         WolfSlayerRenderer.renderHud(g, true);
         // #if CHEAT
         HollowsSummaryHud.render(g, true);
+        MiningAbilityHud.render(g, true);
         // #endif
         var layout = layout();
         for (var component : HudComponent.values())

@@ -24,6 +24,7 @@ import dev.sanctuaryorbs.chat.ChatHistory;
 import dev.sanctuaryorbs.core.AdventureLocation;
 import dev.sanctuaryorbs.core.CaxtonChromaCompat;
 import dev.sanctuaryorbs.core.DiscoveryChat;
+import dev.sanctuaryorbs.core.DiscoveryMessages;
 import dev.sanctuaryorbs.core.ItemListHudBridge;
 import dev.sanctuaryorbs.core.LocalWrites;
 import dev.sanctuaryorbs.core.OrbConfig;
@@ -47,7 +48,6 @@ import dev.sanctuaryorbs.hud.OrbState;
 import dev.sanctuaryorbs.hud.ResourceMath;
 import dev.sanctuaryorbs.input.BetterInput;
 import dev.sanctuaryorbs.mining.MineshaftCorpses;
-import dev.sanctuaryorbs.slayer.WolfSlayerCapture;
 import dev.sanctuaryorbs.slayer.WolfSlayerRenderer;
 import dev.sanctuaryorbs.storage.ContainerFeatures;
 import dev.sanctuaryorbs.storage.StorageOverlay;
@@ -64,6 +64,8 @@ import dev.sanctuaryorbs.dungeon.AutoCloseChest;
 import dev.sanctuaryorbs.dungeon.ManualLeap;
 import dev.sanctuaryorbs.mining.HollowsScanner;
 import dev.sanctuaryorbs.mining.HollowsSummaryHud;
+import dev.sanctuaryorbs.mining.MiningAbilityHud;
+import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
 
 // #endif
 
@@ -129,7 +131,6 @@ public final class OrbHudClient implements ClientModInitializer {
         dev.sanctuaryorbs.itemlist.ItemListFeature.initKeys(category);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING
                 .register(client -> {
-                    WolfSlayerCapture.stop("shutdown");
                     EquipmentPetCache.flush();
                     StorageOverlay.screenClosed();
                     dev.sanctuaryorbs.itemlist.ItemListOverlay.shutdown();
@@ -157,6 +158,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     // #if CHEAT
                     if (!overlay) AutoExperiments.onMessage(raw);
                     if (!overlay) AutoCloseChest.onMessage(raw);
+                    if (!overlay) PickaxeAbilityFeature.onChatMessage(raw);
                     // #endif
                     if (!overlay && observePets()) EquipmentPetCache.onMessage(raw);
                     // #if CHEAT
@@ -187,6 +189,7 @@ public final class OrbHudClient implements ClientModInitializer {
             // #endif
             AdventureFeatures.tick();
             ContainerFeatures.tick();
+            PickaxeAbilityFeature.tick();
             if (observePets()) EquipmentPetCache.tick();
             EquipmentPetCache.savePending();
             DiscoveryChat.tick();
@@ -211,6 +214,7 @@ public final class OrbHudClient implements ClientModInitializer {
                         switch (page) {
                             // #if CHEAT
                             case "hotkeys" -> new dev.sanctuaryorbs.hotkeys.CommandHotkeyScreen(null);
+                            case "pickaxeability" -> new LusScreen("pickaxeability", null, false, "");
                             // #endif
                             case "esp" -> new LusScreen("esp", null, false, "");
                             case "wolfslayer" -> new LusScreen("wolfslayer", null, false, "");
@@ -305,6 +309,9 @@ public final class OrbHudClient implements ClientModInitializer {
         HudElementRegistry.addLast(
                 id("hollows_summary"),
                 (graphics, delta) -> HollowsSummaryHud.render(graphics, false));
+        HudElementRegistry.addLast(
+                id("mining_ability_bar"),
+                (graphics, delta) -> MiningAbilityHud.render(graphics, false));
         // #endif
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
             com.mojang.brigadier.suggestion.SuggestionProvider<
@@ -371,75 +378,7 @@ public final class OrbHudClient implements ClientModInitializer {
                                             .executes(ctx -> {
                                                 openPage = "wolfslayer";
                                                 return 1;
-                                            })
-                                            .then(
-                                                    literal("capture")
-                                                            .executes(ctx -> {
-                                                                ctx.getSource()
-                                                                        .sendFeedback(
-                                                                                Component.literal(
-                                                                                        "[Selene] "
-                                                                                                + WolfSlayerCapture
-                                                                                                        .command(
-                                                                                                                "toggle")));
-                                                                return 1;
-                                                            })
-                                                            .then(
-                                                                    literal("start")
-                                                                            .executes(ctx -> {
-                                                                                ctx.getSource()
-                                                                                        .sendFeedback(
-                                                                                                Component
-                                                                                                        .literal(
-                                                                                                                "[Selene]"
-                                                                                                                    + " "
-                                                                                                                        + WolfSlayerCapture
-                                                                                                                                .command(
-                                                                                                                                        "start")));
-                                                                                return 1;
-                                                                            }))
-                                                            .then(
-                                                                    literal("stop")
-                                                                            .executes(ctx -> {
-                                                                                ctx.getSource()
-                                                                                        .sendFeedback(
-                                                                                                Component
-                                                                                                        .literal(
-                                                                                                                "[Selene]"
-                                                                                                                    + " "
-                                                                                                                        + WolfSlayerCapture
-                                                                                                                                .command(
-                                                                                                                                        "stop")));
-                                                                                return 1;
-                                                                            }))
-                                                            .then(
-                                                                    literal("status")
-                                                                            .executes(ctx -> {
-                                                                                ctx.getSource()
-                                                                                        .sendFeedback(
-                                                                                                Component
-                                                                                                        .literal(
-                                                                                                                "[Selene]"
-                                                                                                                    + " "
-                                                                                                                        + WolfSlayerCapture
-                                                                                                                                .command(
-                                                                                                                                        "status")));
-                                                                                return 1;
-                                                                            }))
-                                                            .then(
-                                                                    literal("mark")
-                                                                            .executes(ctx -> {
-                                                                                ctx.getSource()
-                                                                                        .sendFeedback(
-                                                                                                Component
-                                                                                                        .literal(
-                                                                                                                "[Selene]"
-                                                                                                                    + " "
-                                                                                                                        + WolfSlayerCapture
-                                                                                                                                .command(
-                                                                                                                                        "mark")));
-                                                                                return 1;
-                                                                            }))))
+                                            }))
                             .then(dev.sanctuaryorbs.lite.LiteProjection.commands())
                             .then(
                                     literal("greenhouse")
@@ -643,12 +582,76 @@ public final class OrbHudClient implements ClientModInitializer {
                 openPage = "hotkeys";
                 return 1;
             }));
+            lusRoot.then(literal("pickaxeability").executes(ctx -> {
+                openPage = "pickaxeability";
+                return 1;
+            }));
+            lusRoot.then(
+                    literal("resend")
+                            .then(
+                                    net.fabricmc.fabric.api.client.command.v2.ClientCommands
+                                            .argument(
+                                                    "spec",
+                                                    com.mojang.brigadier.arguments
+                                                            .StringArgumentType.word())
+                                            .executes(ctx -> {
+                                                String raw =
+                                                        com.mojang.brigadier.arguments
+                                                                .StringArgumentType.getString(
+                                                                        ctx, "spec");
+                                                var spec = DiscoveryMessages.parseResendArg(raw);
+                                                if (spec == null) {
+                                                    ctx.getSource()
+                                                            .sendFeedback(
+                                                                    UiText.of(
+                                                                                    "discovery.resend.usage")
+                                                                            .copy()
+                                                                            .withStyle(
+                                                                                    net.minecraft
+                                                                                            .ChatFormatting
+                                                                                            .RED));
+                                                    return 0;
+                                                }
+                                                int queued = DiscoveryChat.resend(spec);
+                                                if (queued <= 0) {
+                                                    ctx.getSource()
+                                                            .sendFeedback(
+                                                                    UiText.of(
+                                                                                    "discovery.resend.empty")
+                                                                            .copy()
+                                                                            .withStyle(
+                                                                                    net.minecraft
+                                                                                            .ChatFormatting
+                                                                                            .YELLOW));
+                                                    return 0;
+                                                }
+                                                ctx.getSource()
+                                                        .sendFeedback(
+                                                                UiText.of(
+                                                                                "discovery.resend.queued",
+                                                                                queued)
+                                                                        .copy()
+                                                                        .withStyle(
+                                                                                net.minecraft
+                                                                                        .ChatFormatting
+                                                                                        .GREEN));
+                                                return 1;
+                                            })));
             // #endif
             var command = dispatcher.register(lusRoot);
             String shortAlias = resolveShortCommand(dispatcher.getRoot().getChild("sel") != null);
             if (dispatcher.getRoot().getChild(shortAlias) == null) {
                 dispatcher.register(
                         literal(shortAlias)
+                                .executes(ctx -> {
+                                    openPage = "settings";
+                                    return 1;
+                                })
+                                .redirect(command));
+            }
+            if (dispatcher.getRoot().getChild("sele") == null) {
+                dispatcher.register(
+                        literal("sele")
                                 .executes(ctx -> {
                                     openPage = "settings";
                                     return 1;
@@ -760,7 +763,6 @@ public final class OrbHudClient implements ClientModInitializer {
     }
 
     private static void reset(boolean disconnected) {
-        WolfSlayerCapture.stop(disconnected ? "disconnect" : "world_change");
         ContainerFeatures.reset();
         BetterInput.reset();
         MotionBlur.reset();
@@ -770,6 +772,7 @@ public final class OrbHudClient implements ClientModInitializer {
         // #if CHEAT
         dev.sanctuaryorbs.petalert.PetAlerts.reset();
         ManualLeap.reset();
+        PickaxeAbilityFeature.reset(disconnected);
         // #endif
         if (disconnected) EquipmentPetCache.disconnected();
         else EquipmentPetCache.joined();

@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import dev.sanctuaryorbs.core.OrbConfig;
 // #if CHEAT
 import dev.sanctuaryorbs.mining.HollowsSummaryHud;
+import dev.sanctuaryorbs.mining.MiningAbilityHud;
 
 // #endif
 
@@ -177,6 +178,7 @@ public final class HudLayout {
                         | (c.wolfSlayer.enabled && c.wolfSlayer.radarEnabled ? 1024 : 0)
                         // #if CHEAT
                         | (c.hollows.enabled && c.hollows.summaryHud ? 2048 : 0)
+                        | (c.pickaxeAbility.enabled ? 8192 : 0)
                 // #endif
                 ;
         if (CACHE.layout != null
@@ -301,6 +303,15 @@ public final class HudLayout {
                 HudComponent.HOLLOWS_SUMMARY,
                 new Rect(8, 8, HollowsSummaryHud.DEFAULT_WIDTH, HollowsSummaryHud.DEFAULT_HEIGHT),
                 c.hollows.enabled && c.hollows.summaryHud);
+        layout.add(
+                c,
+                HudComponent.PICKAXE_ABILITY,
+                new Rect(
+                        (width - MiningAbilityHud.DEFAULT_WIDTH) / 2.0,
+                        height / 2.0 + 26,
+                        MiningAbilityHud.DEFAULT_WIDTH,
+                        MiningAbilityHud.DEFAULT_HEIGHT),
+                c.pickaxeAbility.enabled);
         // #endif
         // Only the position editor has the font-measured numeric bounds.
         for (var id : COMPONENTS)

@@ -10,14 +10,21 @@ public final class DiscoveryMessages {
     public static final long SEND_INTERVAL = 2_000_000_000L,
             GROUP_WINDOW = 2_000_000_000L,
             GROUP_SILENCE = 15_000_000_000L;
+    public static final int MAX_HISTORY = 64;
 
     public record Key(Object source, Object target) {}
+
+    public record SentEntry(String channelCommand, String text, long sentAtNanos) {}
+
+    public record ResendSpec(boolean bySeconds, int value) {}
 
     private static final class Seen {
         boolean local, sent, queued;
     }
 
     private interface Delivery {}
+
+    private record ResendDelivery(String channelCommand, String text) implements Delivery {}
 
     private record Pending(
             Key key,
@@ -77,10 +84,55 @@ public final class DiscoveryMessages {
 
     private final Map<Key, Seen> seen = new HashMap<>();
     private final ArrayDeque<Delivery> pending = new ArrayDeque<>();
+    private final ArrayDeque<SentEntry> sentHistory = new ArrayDeque<>();
     private final Map<Object, Group> groups = new LinkedHashMap<>();
     private final Map<Object, Long> quietUntil = new HashMap<>();
     private long nextSend;
     private static final Pattern CONTROL_CHARS = Pattern.compile("[\\p{Cntrl}\\u2028\\u2029]");
+
+    public static ResendSpec parseResendArg(String raw) {
+        if (raw == null) return null;
+        String s = raw.strip();
+        if (s.isEmpty()) return null;
+        boolean bySeconds = s.endsWith("s") || s.endsWith("S");
+        String numPart = bySeconds ? s.substring(0, s.length() - 1) : s;
+        if (numPart.isEmpty() || !numPart.chars().allMatch(c -> c >= '0' && c <= '9')) return null;
+        try {
+            int value = Integer.parseInt(numPart);
+            int max = bySeconds ? 86_400 : MAX_HISTORY;
+            if (value < 1 || value > max) return null;
+            return new ResendSpec(bySeconds, value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private void recordSent(String channelCommand, String text, long now) {
+        sentHistory.addLast(new SentEntry(channelCommand, text, now));
+        while (sentHistory.size() > MAX_HISTORY) sentHistory.removeFirst();
+    }
+
+    public int resend(ResendSpec spec, long nowNanos) {
+        if (spec == null || sentHistory.isEmpty()) return 0;
+        List<SentEntry> matched = new ArrayList<>();
+        if (spec.bySeconds()) {
+            long windowNanos = spec.value() * 1_000_000_000L;
+            for (SentEntry entry : sentHistory) {
+                long age = nowNanos - entry.sentAtNanos();
+                if (age >= 0L && age <= windowNanos) matched.add(entry);
+            }
+        } else {
+            int skip = Math.max(0, sentHistory.size() - spec.value());
+            int idx = 0;
+            for (SentEntry entry : sentHistory) {
+                if (idx++ >= skip) matched.add(entry);
+            }
+        }
+        for (SentEntry entry : matched) {
+            pending.addLast(new ResendDelivery(entry.channelCommand(), entry.text()));
+        }
+        return matched.size();
+    }
 
     public static String text(String name, int x, int y, int z) {
         String clean =
@@ -195,6 +247,7 @@ public final class DiscoveryMessages {
             }
         }
         pending.removeIf(delivery -> {
+            if (delivery instanceof ResendDelivery) return false;
             if (delivery instanceof Pending p) {
                 if (!p.settings.get().sendCoordinates || !p.valid.getAsBoolean()) {
                     p.seen.queued = false;
@@ -217,14 +270,19 @@ public final class DiscoveryMessages {
             var config = p.settings.get();
             config.normalize();
             command.accept(config.channel.command + " " + p.text + suffix());
+            recordSent(config.channel.command, p.text, now);
             p.seen.queued = false;
             p.seen.sent = true;
+        } else if (delivery instanceof ResendDelivery r) {
+            command.accept(r.channelCommand + " " + r.text + suffix());
         } else {
             var group = (Group) delivery;
             var config = group.settings.get();
             config.normalize();
             var selected = group.eligible(false);
-            command.accept(config.channel.command + " " + group.text(selected) + suffix());
+            String body = group.text(selected);
+            command.accept(config.channel.command + " " + body + suffix());
+            recordSent(config.channel.command, body, now);
             selected.forEach(m -> m.seen.sent = true);
             silence(group, selected.size(), now);
             group.queued = false;
@@ -236,6 +294,7 @@ public final class DiscoveryMessages {
     public void clear() {
         seen.clear();
         pending.clear();
+        sentHistory.clear();
         groups.clear();
         quietUntil.clear();
         nextSend = 0;

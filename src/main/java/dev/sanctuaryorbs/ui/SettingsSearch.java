@@ -214,6 +214,7 @@ public final class SettingsSearch {
                         "auto_status",
                         "allow_background",
                         "reel_delay",
+                        "reel_random_delay",
                         "recast_delay",
                         "plan",
                         "jump",
@@ -225,9 +226,17 @@ public final class SettingsSearch {
                             "fishing",
                             "fishing." + key,
                             null,
-                            "自动钓鱼 后台 聊天栏 小窗 AutoFish background chat"));
+                            "自动钓鱼 后台 聊天栏 小窗 随机延迟 AutoFish background chat random delay"));
         entries.add(new Entry("fishing", "fishing.plan.edit", null,
                 "自动钓鱼 收杆 收竿 动作 甩鞭 延迟 AutoFish Soul Whip Flaming Flay after reel"));
+        for (String key : List.of("title", "enabled", "bg_opacity", "bar_color", "edit"))
+            entries.add(
+                    new Entry(
+                            "pickaxeability",
+                            "pickaxeability." + key,
+                            null,
+                            "山心 技能 进度条 冷却 透明度 背景 颜色 挖矿 镐子 pickaxe ability progress bar cooldown"
+                                    + " opacity background color ready hotm"));
         // #endif
         for (String key :
                 List.of(

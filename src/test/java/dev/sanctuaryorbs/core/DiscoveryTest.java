@@ -364,4 +364,96 @@ class DiscoveryTest {
             assertEquals(1, s.frames(600_000_000L).size());
         }
     }
+
+    @Test
+    void parseResendArgValidatesCountAndSeconds() {
+        assertEquals(
+                new DiscoveryMessages.ResendSpec(false, 3), DiscoveryMessages.parseResendArg("3"));
+        assertEquals(
+                new DiscoveryMessages.ResendSpec(true, 10),
+                DiscoveryMessages.parseResendArg("10s"));
+        assertEquals(
+                new DiscoveryMessages.ResendSpec(true, 15),
+                DiscoveryMessages.parseResendArg(" 15S "));
+        assertNull(DiscoveryMessages.parseResendArg("0"));
+        assertNull(DiscoveryMessages.parseResendArg("-1"));
+        assertNull(DiscoveryMessages.parseResendArg("0s"));
+        assertNull(DiscoveryMessages.parseResendArg("abc"));
+        assertNull(DiscoveryMessages.parseResendArg(""));
+        assertNull(DiscoveryMessages.parseResendArg(null));
+        assertNull(DiscoveryMessages.parseResendArg("999"));
+    }
+
+    @Test
+    void resendSupportsCountAndSecondsForSingleAndGroupDiscoveries() {
+        var state = new DiscoveryMessages();
+        var party = new DiscoveryConfig();
+        party.sendCoordinates = true;
+        party.channel = DiscoveryConfig.Channel.PARTY;
+        var guild = new DiscoveryConfig();
+        guild.sendCoordinates = true;
+        guild.channel = DiscoveryConfig.Channel.GUILD;
+
+        var sent = new ArrayList<String>();
+        long t0 = 1_000_000_000L;
+
+        // 1) Corpse/Hollows single discovery at t0
+        state.observe(
+                new DiscoveryMessages.Key("corpse", "c1"),
+                party,
+                DiscoveryMessages.text("Vanguard", 10, 20, 30),
+                () -> true,
+                s -> fail());
+        state.tick(t0, sent::add);
+
+        // 2) Second single discovery at t0 + 5s
+        state.observe(
+                new DiscoveryMessages.Key("hollows", "h1"),
+                guild,
+                DiscoveryMessages.text("Grotto", 40, 50, 60),
+                () -> true,
+                s -> fail());
+        state.tick(t0 + 5_000_000_000L, sent::add);
+
+        // 3) Group ESP discovery (sent after GROUP_WINDOW = 2s)
+        long gStart = t0 + 10_000_000_000L;
+        state.observeGroup(
+                new DiscoveryMessages.Key("esp1", "e1"),
+                () -> party,
+                "Rare Mob",
+                70,
+                80,
+                90,
+                12.0,
+                () -> true,
+                s -> fail(),
+                (label, count) -> label + " x" + count,
+                gStart);
+        state.tick(gStart + DiscoveryMessages.GROUP_WINDOW, sent::add);
+
+        assertEquals(3, sent.size());
+        var originals = new ArrayList<>(sent);
+        sent.clear();
+
+        // Resend by count (last 2 -> hollows h1 then esp1 group, chronological)
+        long r1 = t0 + 15_000_000_000L;
+        assertEquals(2, state.resend(DiscoveryMessages.parseResendArg("2"), r1));
+        state.tick(r1, sent::add);
+        assertEquals(1, sent.size());
+        // Must respect SEND_INTERVAL = 2s
+        state.tick(r1 + DiscoveryMessages.SEND_INTERVAL - 1, sent::add);
+        assertEquals(1, sent.size());
+        state.tick(r1 + DiscoveryMessages.SEND_INTERVAL, sent::add);
+        assertEquals(2, sent.size());
+        assertEquals(bare(originals.get(1)), bare(sent.get(0)));
+        assertEquals(bare(originals.get(2)), bare(sent.get(1)));
+        // Ensure random suffix is valid format (bare() asserts [a-z]{5})
+
+        // Resend by seconds (last 10s from t0 + 15s includes t0+5s and t0+12s, excludes t0)
+        sent.clear();
+        long r2 = t0 + 15_000_000_000L;
+        assertEquals(2, state.resend(DiscoveryMessages.parseResendArg("10s"), r2));
+        // Repeated resend must not grow history beyond the original 3 entries
+        assertEquals(3, state.resend(DiscoveryMessages.parseResendArg("10"), r2));
+    }
 }

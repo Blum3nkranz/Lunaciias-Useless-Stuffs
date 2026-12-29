@@ -772,6 +772,7 @@
   "fishing.auto": "AutoFish",
   "fishing.auto_status": "AutoFish status",
   "fishing.reel_delay": "Minimum cast age",
+  "fishing.reel_random_delay": "Random reel delay",
   "fishing.recast_delay": "Additional recast delay",
   "fishing.phase.after_reel": "Running after-reel actions",
   "fishing.plan": "After-reel actions",
@@ -888,8 +889,8 @@
   "key.sanctuary_orbs.itemlist.toggle": "Item List: Toggle Display",
   "key.sanctuary_orbs.itemlist.close": "Item List: Close Panes",
   "key.sanctuary_orbs.itemlist.ah_bz": "Item List: Open AH / BZ",
-  "key.sanctuary_orbs.itemlist.give": "Item List: Creative Give"
-,"greenhouse.title":"Greenhouse",
+  "key.sanctuary_orbs.itemlist.give": "Item List: Creative Give",
+  "greenhouse.title": "Greenhouse",
   "key.sanctuary_orbs.greenhouse": "Greenhouse",
   "greenhouse.binding": "Set shortcut",
   "hollows.target.xalx": "Xalx",
@@ -1179,5 +1180,16 @@
   "experiments.group.tiers": "Tiers",
   "experiments.group.xp_refill": "XP Refill",
   "itemlist.shard_crocodile": "Shard fusion Crocodile level",
-  "itemlist.shard_buy_order": "Use BZ buy order for Shard fusion"
+  "itemlist.shard_buy_order": "Use BZ buy order for Shard fusion",
+  "hud.component.pickaxe_ability": "Pickaxe Ability Bar",
+  "pickaxeability.title": "Pickaxe Ability Bar",
+  "pickaxeability.enabled": "Enable Ability Bar",
+  "pickaxeability.hint": "Shows active duration in accent color, fills in gray during cooldown (calibrated to 0.1s from Tablist), and lights up with Ready! when available.",
+  "pickaxeability.bg_opacity": "Background Opacity",
+  "pickaxeability.bar_color": "Bar Color",
+  "pickaxeability.bar_color.theme": "Follow Theme",
+  "pickaxeability.edit": "Edit Position",
+  "discovery.resend.usage": "[Selene] Usage: /sele resend <count|seconds>s (e.g. /sele resend 3 or /sele resend 10s)",
+  "discovery.resend.empty": "[Selene] No recent sent coordinates found to resend",
+  "discovery.resend.queued": "[Selene] Queued %s coordinate message(s) for resend"
 }

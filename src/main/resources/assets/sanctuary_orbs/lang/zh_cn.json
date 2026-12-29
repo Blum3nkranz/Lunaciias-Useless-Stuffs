@@ -772,6 +772,7 @@
   "fishing.auto": "自动钓鱼",
   "fishing.auto_status": "自动钓鱼状态",
   "fishing.reel_delay": "抛竿后最短等待",
+  "fishing.reel_random_delay": "收杆随机延迟",
   "fishing.recast_delay": "重新抛竿额外延迟",
   "fishing.phase.after_reel": "执行收竿后动作",
   "fishing.plan": "收竿后动作",
@@ -888,8 +889,8 @@
   "key.sanctuary_orbs.itemlist.toggle": "物品百科：临时隐藏/显示",
   "key.sanctuary_orbs.itemlist.close": "物品百科：收起面板",
   "key.sanctuary_orbs.itemlist.ah_bz": "物品百科：查询 AH/BZ",
-  "key.sanctuary_orbs.itemlist.give": "物品百科：创造模式获取"
-,"greenhouse.title":"温室模拟",
+  "key.sanctuary_orbs.itemlist.give": "物品百科：创造模式获取",
+  "greenhouse.title": "温室模拟",
   "key.sanctuary_orbs.greenhouse": "温室模拟",
   "greenhouse.binding": "设置快捷键",
   "hollows.target.xalx": "Xalx",
@@ -1179,5 +1180,16 @@
   "experiments.group.tiers": "难度选择",
   "experiments.group.xp_refill": "经验瓶补给",
   "itemlist.shard_crocodile": "Shard 融合鳄鱼等级",
-  "itemlist.shard_buy_order": "Shard 融合使用 BZ 买单价"
+  "itemlist.shard_buy_order": "Shard 融合使用 BZ 买单价",
+  "hud.component.pickaxe_ability": "山心技能进度条",
+  "pickaxeability.title": "山心技能进度条",
+  "pickaxeability.enabled": "启用技能进度条",
+  "pickaxeability.hint": "持续时间内显示粉色倒计时，冷却中从 Tablist 读取并以灰色进度条缓慢填满（0.1s 校准），就绪后亮粉色并显示 Ready!",
+  "pickaxeability.bg_opacity": "背景透明度",
+  "pickaxeability.bar_color": "进度条颜色",
+  "pickaxeability.bar_color.theme": "跟随主题",
+  "pickaxeability.edit": "调整位置",
+  "discovery.resend.usage": "[Selene] 用法：/sele resend <次数|秒数s>（例如 /sele resend 3 或 /sele resend 10s）",
+  "discovery.resend.empty": "[Selene] 没有可重新发送的近期坐标记录",
+  "discovery.resend.queued": "[Selene] 已加入重发队列：%s 条坐标信息（将按正常间隔重新发送）"
 }

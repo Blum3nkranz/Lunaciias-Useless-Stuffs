@@ -6,6 +6,7 @@ import dev.sanctuaryorbs.fishing.FishingHelper;
 import dev.sanctuaryorbs.hud.HudComponent;
 import dev.sanctuaryorbs.mining.CorpseIdentity;
 import dev.sanctuaryorbs.mining.MineshaftCorpses;
+import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -69,6 +70,18 @@ final class LusGameplaySections {
                         () -> c.allowBackground = !c.allowBackground)
                 .setTooltip(Tooltip.create(UiText.of("fishing.allow_background.hint")));
         ctx.milliseconds("fishing.reel_delay", () -> c.reelDelayMs, v -> c.reelDelayMs = v);
+        var reelRand =
+                ctx.slider(
+                        0,
+                        1000,
+                        () -> c.reelRandomDelayMs,
+                        v -> c.reelRandomDelayMs = (int) Math.round(v),
+                        v -> Math.round(v) + " ms");
+        reelRand.keyboardStep = 10;
+        rows.add(
+                "fishing.reel_random_delay",
+                UiText.of("fishing.reel_random_delay"),
+                List.of(reelRand));
         ctx.milliseconds("fishing.recast_delay", () -> c.recastDelayMs, v -> c.recastDelayMs = v);
         ctx.toggle(
                 "fishing.plan",
@@ -1044,6 +1057,39 @@ final class LusGameplaySections {
                 }
             }
         }
+    }
+
+    static void pickaxeAbility(LusSectionContext ctx) {
+        var c = OrbHudClient.config.pickaxeAbility;
+        var rows = ctx.rows();
+        ctx.toggle(
+                "pickaxeability.enabled",
+                () -> c.enabled,
+                () -> {
+                    c.enabled = !c.enabled;
+                    PickaxeAbilityFeature.reset(false);
+                });
+        rows.note("pickaxeability.hint");
+        ctx.percentSetting(
+                "pickaxeability.bg_opacity",
+                0.0,
+                1.0,
+                () -> c.bgOpacity,
+                v -> c.bgOpacity = v);
+        ctx.colorSettingWithThemeReset(
+                "pickaxeability.bar_color",
+                "pickaxeability.bar_color.theme",
+                c.barColor == 0 ? UiTheme.ACCENT : c.barColor,
+                v -> c.barColor = v,
+                () -> {
+                    c.barColor = 0;
+                    OrbHudClient.config.save();
+                    ctx.refresh();
+                });
+        rows.add(
+                "pickaxeability.edit",
+                null,
+                List.of(LusSectionContext.flat("hud.editor", ctx::openHudEditor)));
     }
 
     // #endif

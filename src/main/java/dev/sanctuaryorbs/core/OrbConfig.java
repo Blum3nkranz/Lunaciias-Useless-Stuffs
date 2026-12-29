@@ -16,6 +16,7 @@ import dev.sanctuaryorbs.hud.InventoryHudConfig;
 import dev.sanctuaryorbs.hud.NotificationConfig;
 import dev.sanctuaryorbs.hud.ScoreboardConfig;
 import dev.sanctuaryorbs.input.BetterInputConfig;
+import dev.sanctuaryorbs.mining.PickaxeAbilityConfig;
 import dev.sanctuaryorbs.slayer.WolfSlayerConfig;
 import dev.sanctuaryorbs.storage.InventorySearchConfig;
 import dev.sanctuaryorbs.storage.StorageConfig;
@@ -89,6 +90,7 @@ public final class OrbConfig {
     public HudTextSettings hudText = new HudTextSettings();
     public StorageConfig storage = new StorageConfig();
     public InventorySearchConfig inventorySearch = new InventorySearchConfig();
+    public PickaxeAbilityConfig pickaxeAbility = new PickaxeAbilityConfig();
     // #if CHEAT
     public AutoClickerConfig leftClicker = new AutoClickerConfig(),
             rightClicker = new AutoClickerConfig();
@@ -110,6 +112,20 @@ public final class OrbConfig {
                         com.google.gson.JsonParser.parseString(Files.readString(path))
                                 .getAsJsonObject();
                 EspConfig.migrate(json);
+                if (json.has("miningAssistant")
+                        && json.get("miningAssistant").isJsonObject()
+                        && !json.has("pickaxeAbility")) {
+                    var old = json.getAsJsonObject("miningAssistant");
+                    var migrated = new com.google.gson.JsonObject();
+                    if (old.has("abilityBar") && old.get("abilityBar").isJsonPrimitive()) {
+                        migrated.addProperty("enabled", old.get("abilityBar").getAsBoolean());
+                    }
+                    if (old.has("abilityBarColor")
+                            && old.get("abilityBarColor").isJsonPrimitive()) {
+                        migrated.addProperty("barColor", old.get("abilityBarColor").getAsInt());
+                    }
+                    json.add("pickaxeAbility", migrated);
+                }
                 var config = GSON.fromJson(json, OrbConfig.class);
                 if (config != null) {
                     config.normalizeAll();
@@ -174,6 +190,8 @@ public final class OrbConfig {
         if (storage == null) storage = new StorageConfig();
         storage.normalize();
         if (inventorySearch == null) inventorySearch = new InventorySearchConfig();
+        if (pickaxeAbility == null) pickaxeAbility = new PickaxeAbilityConfig();
+        pickaxeAbility.normalize();
         // #if CHEAT
         if (leftClicker == null) leftClicker = new AutoClickerConfig();
         leftClicker.normalize();

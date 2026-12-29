@@ -36,6 +36,8 @@ import dev.sanctuaryorbs.dungeon.CloseChestConfig;
 import dev.sanctuaryorbs.dungeon.LeapConfig;
 import dev.sanctuaryorbs.dungeon.ManualLeap;
 import dev.sanctuaryorbs.mining.HollowsScanner;
+import dev.sanctuaryorbs.mining.PickaxeAbilityConfig;
+import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
 
 // #endif
 
@@ -54,14 +56,14 @@ final class LusSectionRegistry {
             List.of(
                             List.of(
                                     "wolfslayer",
-                                    "fishing",
+                                    "pickaxeability",
                                     "hollows",
                                     "corpses",
                                     "hoppity",
                                     "greenhouse",
                                     "blueprint",
                                     "betterinput"),
-                            List.of("experiments", "leftclicker", "rightclicker"),
+                            List.of("fishing", "experiments", "leftclicker", "rightclicker"),
                             List.of("leap", "closechest"),
                             List.of("itemlist", "storage", "search", "invbuttons"),
                             List.of("hud", "esp", "scoreboard", "motionblur", "itemcustomize"),
@@ -89,6 +91,7 @@ final class LusSectionRegistry {
                     "leftclicker",
                     "rightclicker",
                     "experiments",
+                    "pickaxeability",
                     "itemlist",
                     "betterinput");
 
@@ -113,7 +116,8 @@ final class LusSectionRegistry {
                     "closechest",
                     "leftclicker",
                     "rightclicker",
-                    "experiments");
+                    "experiments",
+                    "pickaxeability");
 
     private static final Set<String> ADVENTURE_IDS =
             Set.of("fishing", "hollows", "corpses", "hoppity", "wolfslayer");
@@ -146,6 +150,7 @@ final class LusSectionRegistry {
                     "leftclicker",
                     "rightclicker",
                     "experiments",
+                    "pickaxeability",
                     "chathistory",
                     "itemlist",
                     "greenhouse",
@@ -177,6 +182,7 @@ final class LusSectionRegistry {
             case "itemcustomize" -> ItemCustomize.config().enabled;
             case "betterinput" -> OrbHudClient.config.betterInput.enabled;
             case "hud" -> OrbHudClient.config.enabled;
+            case "pickaxeability" -> OrbHudClient.config.pickaxeAbility.enabled;
             case "scoreboard" -> OrbHudClient.config.scoreboard.enabled;
             case "motionblur" -> OrbHudClient.config.motionBlur.enabled;
             case "esp" -> OrbHudClient.config.esp.enabled;
@@ -212,6 +218,11 @@ final class LusSectionRegistry {
                 MotionBlur.reset();
             }
             case "hud" -> OrbHudClient.config.enabled = !OrbHudClient.config.enabled;
+            case "pickaxeability" -> {
+                OrbHudClient.config.pickaxeAbility.enabled =
+                        !OrbHudClient.config.pickaxeAbility.enabled;
+                PickaxeAbilityFeature.reset(false);
+            }
             case "esp" -> EspShortcut.toggle();
             // #if CHEAT
             case "leap" -> {
@@ -295,6 +306,10 @@ final class LusSectionRegistry {
                 c.experiments = new ExperimentConfig();
                 AutoExperiments.fullReset();
             }
+            case "pickaxeability" -> {
+                c.pickaxeAbility = new PickaxeAbilityConfig();
+                PickaxeAbilityFeature.reset(false);
+            }
             // #endif
             case "corpses" -> {
                 c.corpses = new AdventureConfig.Corpses();
@@ -358,6 +373,7 @@ final class LusSectionRegistry {
             case "leftclicker" -> LusGameplaySections.clicker(ctx, false);
             case "rightclicker" -> LusGameplaySections.clicker(ctx, true);
             case "experiments" -> LusGameplaySections.experiments(ctx);
+            case "pickaxeability" -> LusGameplaySections.pickaxeAbility(ctx);
             // #endif
             case "scoreboard" -> LusHudSections.scoreboard(ctx);
             case "motionblur" -> LusHudSections.motionBlur(ctx);
