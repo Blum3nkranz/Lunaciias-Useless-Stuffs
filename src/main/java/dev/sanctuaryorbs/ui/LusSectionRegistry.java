@@ -35,6 +35,8 @@ import dev.sanctuaryorbs.automation.ExperimentConfig;
 import dev.sanctuaryorbs.dungeon.CloseChestConfig;
 import dev.sanctuaryorbs.dungeon.LeapConfig;
 import dev.sanctuaryorbs.dungeon.ManualLeap;
+import dev.sanctuaryorbs.mining.GlaciteVeinConfig;
+import dev.sanctuaryorbs.mining.GlaciteVeinFeature;
 import dev.sanctuaryorbs.mining.HollowsScanner;
 import dev.sanctuaryorbs.mining.PickaxeAbilityConfig;
 import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
@@ -57,6 +59,7 @@ final class LusSectionRegistry {
                             List.of(
                                     "wolfslayer",
                                     "pickaxeability",
+                                    "glacitevein",
                                     "hollows",
                                     "corpses",
                                     "hoppity",
@@ -92,6 +95,7 @@ final class LusSectionRegistry {
                     "rightclicker",
                     "experiments",
                     "pickaxeability",
+                    "glacitevein",
                     "itemlist",
                     "betterinput");
 
@@ -117,7 +121,8 @@ final class LusSectionRegistry {
                     "leftclicker",
                     "rightclicker",
                     "experiments",
-                    "pickaxeability");
+                    "pickaxeability",
+                    "glacitevein");
 
     private static final Set<String> ADVENTURE_IDS =
             Set.of("fishing", "hollows", "corpses", "hoppity", "wolfslayer");
@@ -151,6 +156,7 @@ final class LusSectionRegistry {
                     "rightclicker",
                     "experiments",
                     "pickaxeability",
+                    "glacitevein",
                     "chathistory",
                     "itemlist",
                     "greenhouse",
@@ -183,6 +189,7 @@ final class LusSectionRegistry {
             case "betterinput" -> OrbHudClient.config.betterInput.enabled;
             case "hud" -> OrbHudClient.config.enabled;
             case "pickaxeability" -> OrbHudClient.config.pickaxeAbility.enabled;
+            case "glacitevein" -> OrbHudClient.config.glaciteVein.enabled;
             case "scoreboard" -> OrbHudClient.config.scoreboard.enabled;
             case "motionblur" -> OrbHudClient.config.motionBlur.enabled;
             case "esp" -> OrbHudClient.config.esp.enabled;
@@ -222,6 +229,11 @@ final class LusSectionRegistry {
                 OrbHudClient.config.pickaxeAbility.enabled =
                         !OrbHudClient.config.pickaxeAbility.enabled;
                 PickaxeAbilityFeature.reset(false);
+            }
+            case "glacitevein" -> {
+                OrbHudClient.config.glaciteVein.enabled =
+                        !OrbHudClient.config.glaciteVein.enabled;
+                GlaciteVeinFeature.reset();
             }
             case "esp" -> EspShortcut.toggle();
             // #if CHEAT
@@ -310,6 +322,10 @@ final class LusSectionRegistry {
                 c.pickaxeAbility = new PickaxeAbilityConfig();
                 PickaxeAbilityFeature.reset(false);
             }
+            case "glacitevein" -> {
+                c.glaciteVein = new GlaciteVeinConfig();
+                GlaciteVeinFeature.reset();
+            }
             // #endif
             case "corpses" -> {
                 c.corpses = new AdventureConfig.Corpses();
@@ -374,6 +390,7 @@ final class LusSectionRegistry {
             case "rightclicker" -> LusGameplaySections.clicker(ctx, true);
             case "experiments" -> LusGameplaySections.experiments(ctx);
             case "pickaxeability" -> LusGameplaySections.pickaxeAbility(ctx);
+            case "glacitevein" -> LusGameplaySections.glaciteVein(ctx);
             // #endif
             case "scoreboard" -> LusHudSections.scoreboard(ctx);
             case "motionblur" -> LusHudSections.motionBlur(ctx);

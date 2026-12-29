@@ -63,6 +63,8 @@ import dev.sanctuaryorbs.automation.AutoExperiments;
 import dev.sanctuaryorbs.dungeon.AutoCloseChest;
 import dev.sanctuaryorbs.dungeon.ManualLeap;
 import dev.sanctuaryorbs.mining.HollowsScanner;
+import dev.sanctuaryorbs.mining.GlaciteVeinFeature;
+import dev.sanctuaryorbs.mining.GlaciteVeinRenderer;
 import dev.sanctuaryorbs.mining.HollowsSummaryHud;
 import dev.sanctuaryorbs.mining.MiningAbilityHud;
 import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
@@ -107,6 +109,7 @@ public final class OrbHudClient implements ClientModInitializer {
         // #endif
         EspRenderer.init();
         WolfSlayerRenderer.init();
+        GlaciteVeinRenderer.init();
         GreenhouseProjection.init();
         NvgUiRenderer.init();
         MotionBlur.init();
@@ -190,6 +193,7 @@ public final class OrbHudClient implements ClientModInitializer {
             AdventureFeatures.tick();
             ContainerFeatures.tick();
             PickaxeAbilityFeature.tick();
+            GlaciteVeinFeature.tick();
             if (observePets()) EquipmentPetCache.tick();
             EquipmentPetCache.savePending();
             DiscoveryChat.tick();
@@ -215,6 +219,7 @@ public final class OrbHudClient implements ClientModInitializer {
                             // #if CHEAT
                             case "hotkeys" -> new dev.sanctuaryorbs.hotkeys.CommandHotkeyScreen(null);
                             case "pickaxeability" -> new LusScreen("pickaxeability", null, false, "");
+                            case "glacitevein" -> new LusScreen("glacitevein", null, false, "");
                             // #endif
                             case "esp" -> new LusScreen("esp", null, false, "");
                             case "wolfslayer" -> new LusScreen("wolfslayer", null, false, "");
@@ -586,6 +591,14 @@ public final class OrbHudClient implements ClientModInitializer {
                 openPage = "pickaxeability";
                 return 1;
             }));
+            lusRoot.then(literal("umber").executes(ctx -> {
+                openPage = "glacitevein";
+                return 1;
+            }));
+            lusRoot.then(literal("glacitevein").executes(ctx -> {
+                openPage = "glacitevein";
+                return 1;
+            }));
             lusRoot.then(
                     literal("resend")
                             .then(
@@ -773,9 +786,11 @@ public final class OrbHudClient implements ClientModInitializer {
         dev.sanctuaryorbs.petalert.PetAlerts.reset();
         ManualLeap.reset();
         PickaxeAbilityFeature.reset(disconnected);
+        GlaciteVeinFeature.reset();
         // #endif
         if (disconnected) EquipmentPetCache.disconnected();
         else EquipmentPetCache.joined();
+        InventoryHudRenderer.resetArmorCache();
         NotificationHud.clear();
         ScreenTweaks.CURSOR.clear();
         STATE.clear();

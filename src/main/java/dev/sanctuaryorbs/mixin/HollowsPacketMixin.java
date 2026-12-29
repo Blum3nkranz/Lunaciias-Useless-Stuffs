@@ -1,5 +1,6 @@
 package dev.sanctuaryorbs.mixin;
 
+import dev.sanctuaryorbs.mining.GlaciteVeinFeature;
 import dev.sanctuaryorbs.mining.HollowsScanner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -16,6 +17,7 @@ public abstract class HollowsPacketMixin {
         if (!Minecraft.getInstance().isSameThread()) return;
         var p = packet.getPos();
         HollowsScanner.changed(p.getX() >> 4, p.getZ() >> 4);
+        GlaciteVeinFeature.onBlockChanged(p);
     }
 
     @Inject(method = "handleChunkBlocksUpdate", at = @At("RETURN"))
@@ -23,6 +25,7 @@ public abstract class HollowsPacketMixin {
         if (!Minecraft.getInstance().isSameThread()) return;
         packet.runUpdates((p, state) -> {
             HollowsScanner.changed(p.getX() >> 4, p.getZ() >> 4);
+            GlaciteVeinFeature.onBlockChanged(p);
         });
     }
 }

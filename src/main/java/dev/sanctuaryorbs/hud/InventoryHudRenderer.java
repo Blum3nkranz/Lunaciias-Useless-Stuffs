@@ -5,10 +5,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.core.ItemTooltipBridge;
 import dev.sanctuaryorbs.core.OrbConfig;
@@ -34,6 +37,45 @@ public final class InventoryHudRenderer {
         HudComponent.HOTBAR, HudComponent.EQUIPMENT, HudComponent.INVENTORY
     };
     private static ItemStack[] previewInventory, previewGear;
+    private static final ArmorMetadataCache<ItemStack> ARMOR_CACHE =
+            new ArmorMetadataCache<>(
+                    ItemStack.EMPTY,
+                    ItemStack::isEmpty,
+                    InventoryHudRenderer::hasLore,
+                    (a, b) -> a.is(b.getItem()),
+                    ItemStack::copy);
+    private static Player lastArmorPlayer;
+
+    private static boolean hasLore(ItemStack stack) {
+        ItemLore lore = stack.get(DataComponents.LORE);
+        return lore != null && !lore.lines().isEmpty();
+    }
+
+    private static ItemStack armorMeta(Player player, int index, ItemStack live) {
+        if (player == null) return ItemStack.EMPTY;
+        if (player != lastArmorPlayer) {
+            ARMOR_CACHE.clear();
+            lastArmorPlayer = player;
+        }
+        return ARMOR_CACHE.resolve(index, live);
+    }
+
+    public static void snapshotPlayerArmor() {
+        var mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return;
+        if (mc.player != lastArmorPlayer) {
+            ARMOR_CACHE.clear();
+            lastArmorPlayer = mc.player;
+        }
+        for (int i = 0; i < ARMOR.length; i++) {
+            ARMOR_CACHE.observe(i, mc.player.getItemBySlot(ARMOR[i]));
+        }
+    }
+
+    public static void resetArmorCache() {
+        ARMOR_CACHE.clear();
+        lastArmorPlayer = null;
+    }
 
     private InventoryHudRenderer() {}
 
@@ -96,15 +138,19 @@ public final class InventoryHudRenderer {
         var player = Minecraft.getInstance().player;
         for (int index = 0; index < 9; index++) {
             ItemStack item;
+            ItemStack metaItem;
             boolean known = true;
-            if (index < 4)
+            if (index < 4) {
                 item = player == null ? ItemStack.EMPTY : player.getItemBySlot(ARMOR[index]);
-            else if (index == petColumn(c)) {
+                metaItem = armorMeta(player, index, item);
+            } else if (index == petColumn(c)) {
                 item = EquipmentPetCache.pet();
+                metaItem = item;
                 known = EquipmentPetCache.petKnown();
             } else {
                 int slot = equipmentIndex(index, c);
                 item = EquipmentPetCache.equipment(slot);
+                metaItem = item;
                 known = EquipmentPetCache.equipmentKnown(slot);
             }
             if (demo && player == null && item.isEmpty()) {
@@ -113,10 +159,11 @@ public final class InventoryHudRenderer {
                                 index < 4
                                         ? index
                                         : index == petColumn(c) ? 4 : equipmentIndex(index, c) + 5);
+                metaItem = item;
                 known = true;
             }
             if (!known) unknown(g, rect, index);
-            item(g, rect, index, 0, item, false);
+            item(g, rect, index, 0, item, metaItem, false);
         }
         // The Pet retains its heavier frame when Growth HUD moves it to the ninth slot.
         g.pose().pushMatrix();
@@ -236,10 +283,22 @@ public final class InventoryHudRenderer {
             int row,
             ItemStack item,
             boolean hotbar) {
+        item(g, rect, column, row, item, item, hotbar);
+    }
+
+    private static void item(
+            GuiGraphicsExtractor g,
+            HudLayout.Rect rect,
+            int column,
+            int row,
+            ItemStack displayItem,
+            ItemStack metaItem,
+            boolean hotbar) {
         float scale = (float) (rect.width() / WIDTH);
         screenItem(
                 g,
-                item,
+                displayItem,
+                metaItem,
                 rect.x() + (3 + column * SLOT_PITCH) * scale,
                 rect.y() + (3 + row * SLOT_PITCH) * scale,
                 scale,
@@ -253,26 +312,37 @@ public final class InventoryHudRenderer {
             double screenY,
             float scale,
             boolean hotbar) {
-        if (item.isEmpty()) return;
+        screenItem(g, item, item, screenX, screenY, scale, hotbar);
+    }
+
+    public static void screenItem(
+            GuiGraphicsExtractor g,
+            ItemStack displayItem,
+            ItemStack metaItem,
+            double screenX,
+            double screenY,
+            float scale,
+            boolean hotbar) {
+        if (displayItem.isEmpty()) return;
         // Pass actual screen coordinates to providers even while scaling their native 16px
         // geometry.
         int x = (int) Math.round(screenX), y = (int) Math.round(screenY);
         var font = Minecraft.getInstance().font;
         if (scale == 1f && Math.abs(screenX - x) <= 1e-4 && Math.abs(screenY - y) <= 1e-4) {
-            RarityBackgroundBridge.draw(g, item, x, y, hotbar);
-            g.item(item, x, y);
-            g.itemDecorations(font, item, x, y);
-            InventorySearch.highlight(g, item, x, y);
+            RarityBackgroundBridge.draw(g, metaItem, x, y, hotbar);
+            g.item(displayItem, x, y);
+            g.itemDecorations(font, displayItem, x, y);
+            InventorySearch.highlight(g, metaItem, x, y);
             return;
         }
         g.pose().pushMatrix();
         g.pose().translate((float) screenX, (float) screenY);
         g.pose().scale(scale, scale);
         g.pose().translate(-x, -y);
-        RarityBackgroundBridge.draw(g, item, x, y, hotbar);
-        g.item(item, x, y);
-        g.itemDecorations(font, item, x, y);
-        InventorySearch.highlight(g, item, x, y);
+        RarityBackgroundBridge.draw(g, metaItem, x, y, hotbar);
+        g.item(displayItem, x, y);
+        g.itemDecorations(font, displayItem, x, y);
+        InventorySearch.highlight(g, metaItem, x, y);
         g.pose().popMatrix();
     }
 
@@ -319,7 +389,10 @@ public final class InventoryHudRenderer {
                 return new Hover(mc.player.getInventory().getItem(column), "");
             if (component == HudComponent.INVENTORY)
                 return new Hover(mc.player.getInventory().getItem(9 + row * 9 + column), "");
-            if (column < 4) return new Hover(mc.player.getItemBySlot(ARMOR[column]), "");
+            if (column < 4) {
+                ItemStack live = mc.player.getItemBySlot(ARMOR[column]);
+                return new Hover(armorMeta(mc.player, column, live), "");
+            }
             if (column == petColumn(c.inventoryHud))
                 return new Hover(
                         EquipmentPetCache.pet(),

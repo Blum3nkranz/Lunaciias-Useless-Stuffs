@@ -5,6 +5,7 @@ import dev.sanctuaryorbs.adventure.HoppityEggs;
 import dev.sanctuaryorbs.fishing.FishingHelper;
 import dev.sanctuaryorbs.hud.HudComponent;
 import dev.sanctuaryorbs.mining.CorpseIdentity;
+import dev.sanctuaryorbs.mining.GlaciteVeinFeature;
 import dev.sanctuaryorbs.mining.MineshaftCorpses;
 import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
@@ -1090,6 +1091,128 @@ final class LusGameplaySections {
                 "pickaxeability.edit",
                 null,
                 List.of(LusSectionContext.flat("hud.editor", ctx::openHudEditor)));
+    }
+
+    static void glaciteVein(LusSectionContext ctx) {
+        var c = OrbHudClient.config.glaciteVein;
+        var rows = ctx.rows();
+        ctx.toggle(
+                "glacitevein.enabled",
+                () -> c.enabled,
+                () -> {
+                    c.enabled = !c.enabled;
+                    GlaciteVeinFeature.reset();
+                });
+        rows.note("glacitevein.hint");
+        ctx.toggle(
+                "glacitevein.glacite_only",
+                () -> c.glaciteOnly,
+                () -> {
+                    c.glaciteOnly = !c.glaciteOnly;
+                    GlaciteVeinFeature.reset();
+                });
+        ctx.toggle(
+                "glacitevein.msb_dynamic",
+                () -> c.msbDynamic,
+                () -> c.msbDynamic = !c.msbDynamic);
+        ctx.integerSetting(
+                "glacitevein.radius",
+                6,
+                32,
+                () -> c.radius,
+                v -> {
+                    c.radius = v;
+                    GlaciteVeinFeature.reset();
+                },
+                "m");
+        rows.add(
+                "glacitevein.style",
+                UiText.of("glacitevein.style"),
+                List.of(
+                        LusSectionContext.flat(
+                                c.style.key(),
+                                () -> {
+                                    c.style = c.style.next();
+                                    OrbHudClient.config.save();
+                                    ctx.refresh();
+                                })));
+        ctx.percentSetting(
+                "glacitevein.fill_alpha", 0.05, 0.85, () -> c.fillAlpha, v -> c.fillAlpha = v);
+        ctx.toggle(
+                "glacitevein.exposed_only",
+                () -> c.exposedFacesOnly,
+                () -> {
+                    c.exposedFacesOnly = !c.exposedFacesOnly;
+                    GlaciteVeinFeature.reset();
+                });
+        ctx.toggle(
+                "glacitevein.depth_check",
+                () -> c.depthCheck,
+                () -> c.depthCheck = !c.depthCheck);
+
+        rows.heading("glacitevein.group.umber");
+        ctx.toggle(
+                "glacitevein.umber_enabled",
+                () -> c.umberEnabled,
+                () -> {
+                    c.umberEnabled = !c.umberEnabled;
+                    GlaciteVeinFeature.reset();
+                });
+        ctx.colorSetting(
+                "glacitevein.red_sandstone_color",
+                c.redSandstoneColor,
+                v -> c.redSandstoneColor = v);
+        ctx.colorSetting(
+                "glacitevein.brown_terracotta_color",
+                c.brownTerracottaColor,
+                v -> c.brownTerracottaColor = v);
+        rows.add(
+                "glacitevein.light_outside_msb",
+                UiText.of("glacitevein.light_outside_msb"),
+                List.of(
+                        LusSectionContext.flat(
+                                c.lightOutsideMsb.key(),
+                                () -> {
+                                    c.lightOutsideMsb = c.lightOutsideMsb.next();
+                                    OrbHudClient.config.save();
+                                    ctx.refresh();
+                                })));
+        rows.add(
+                "glacitevein.light_during_msb",
+                UiText.of("glacitevein.light_during_msb"),
+                List.of(
+                        LusSectionContext.flat(
+                                c.lightDuringMsb.key(),
+                                () -> {
+                                    c.lightDuringMsb = c.lightDuringMsb.next();
+                                    OrbHudClient.config.save();
+                                    ctx.refresh();
+                                })));
+        ctx.colorSetting(
+                "glacitevein.light_terracotta_color",
+                c.lightTerracottaColor,
+                v -> c.lightTerracottaColor = v);
+
+        rows.heading("glacitevein.group.tungsten");
+        ctx.toggle(
+                "glacitevein.tungsten_enabled",
+                () -> c.tungstenEnabled,
+                () -> {
+                    c.tungstenEnabled = !c.tungstenEnabled;
+                    GlaciteVeinFeature.reset();
+                });
+        ctx.toggle(
+                "glacitevein.tungsten_cobble_msb",
+                () -> c.tungstenCobbleInShaftMsb,
+                () -> {
+                    c.tungstenCobbleInShaftMsb = !c.tungstenCobbleInShaftMsb;
+                    GlaciteVeinFeature.reset();
+                });
+        ctx.colorSetting("glacitevein.clay_color", c.clayColor, v -> c.clayColor = v);
+        ctx.colorSetting(
+                "glacitevein.cobblestone_color",
+                c.cobblestoneColor,
+                v -> c.cobblestoneColor = v);
     }
 
     // #endif

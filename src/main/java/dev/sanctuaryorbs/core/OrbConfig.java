@@ -16,6 +16,7 @@ import dev.sanctuaryorbs.hud.InventoryHudConfig;
 import dev.sanctuaryorbs.hud.NotificationConfig;
 import dev.sanctuaryorbs.hud.ScoreboardConfig;
 import dev.sanctuaryorbs.input.BetterInputConfig;
+import dev.sanctuaryorbs.mining.GlaciteVeinConfig;
 import dev.sanctuaryorbs.mining.PickaxeAbilityConfig;
 import dev.sanctuaryorbs.slayer.WolfSlayerConfig;
 import dev.sanctuaryorbs.storage.InventorySearchConfig;
@@ -91,6 +92,7 @@ public final class OrbConfig {
     public StorageConfig storage = new StorageConfig();
     public InventorySearchConfig inventorySearch = new InventorySearchConfig();
     public PickaxeAbilityConfig pickaxeAbility = new PickaxeAbilityConfig();
+    public GlaciteVeinConfig glaciteVein = new GlaciteVeinConfig();
     // #if CHEAT
     public AutoClickerConfig leftClicker = new AutoClickerConfig(),
             rightClicker = new AutoClickerConfig();
@@ -192,6 +194,8 @@ public final class OrbConfig {
         if (inventorySearch == null) inventorySearch = new InventorySearchConfig();
         if (pickaxeAbility == null) pickaxeAbility = new PickaxeAbilityConfig();
         pickaxeAbility.normalize();
+        if (glaciteVein == null) glaciteVein = new GlaciteVeinConfig();
+        glaciteVein.normalize();
         // #if CHEAT
         if (leftClicker == null) leftClicker = new AutoClickerConfig();
         leftClicker.normalize();

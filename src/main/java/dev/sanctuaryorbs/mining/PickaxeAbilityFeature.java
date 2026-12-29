@@ -77,6 +77,11 @@ public final class PickaxeAbilityFeature {
         return TRACKER.displayState(nowMs);
     }
 
+    public static boolean isMiningSpeedBoostActive(long nowMs) {
+        var active = TRACKER.active(nowMs);
+        return active != null && active.abilityName().equalsIgnoreCase("Mining Speed Boost");
+    }
+
     public static void reset(boolean disconnected) {
         lastLevel = null;
         ticks = 0;

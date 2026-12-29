@@ -237,6 +237,35 @@ public final class SettingsSearch {
                             null,
                             "山心 技能 进度条 冷却 透明度 背景 颜色 挖矿 镐子 pickaxe ability progress bar cooldown"
                                     + " opacity background color ready hotm"));
+        for (String key :
+                List.of(
+                        "title",
+                        "enabled",
+                        "glacite_only",
+                        "msb_dynamic",
+                        "radius",
+                        "style",
+                        "fill_alpha",
+                        "exposed_only",
+                        "depth_check",
+                        "umber_enabled",
+                        "red_sandstone_color",
+                        "brown_terracotta_color",
+                        "light_outside_msb",
+                        "light_during_msb",
+                        "light_terracotta_color",
+                        "tungsten_enabled",
+                        "tungsten_cobble_msb",
+                        "clay_color",
+                        "cobblestone_color"))
+            entries.add(
+                    new Entry(
+                            "glacitevein",
+                            "glacitevein." + key,
+                            null,
+                            "冰川 矿脉 高亮 棕土 钨 红砂岩 棕陶瓦 浅陶瓦 粘土 圆石 原石 挖掘速度提升 glacite vein highlight"
+                                    + " umber tungsten red sandstone brown terracotta light clay"
+                                    + " cobblestone msb mineshaft"));
         // #endif
         for (String key :
                 List.of(
