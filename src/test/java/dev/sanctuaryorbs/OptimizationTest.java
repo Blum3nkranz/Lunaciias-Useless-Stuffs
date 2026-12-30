@@ -116,7 +116,7 @@ class OptimizationTest {
                 List.of(
                         "fishing/FishingCycle",
                         "fishing/FishingSignals",
-                        "mixin/FishingPacketMixin"))
+                        "mixin/ClientPacketListenerExperimentMixin"))
             assertEquals(
                     BuildEdition.CHEAT,
                     getClass().getResource("/dev/sanctuaryorbs/" + name + ".class") != null);

@@ -21,7 +21,7 @@ public final class LusMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-        if (!mixin.equals("dev.sanctuaryorbs.mixin.ContainerScreenMixin")) return;
+        if (!mixin.equals("dev.sanctuaryorbs.mixin.AbstractContainerScreenMixin")) return;
         int guarded = 0;
         boolean found = false;
         for (var method : node.methods) {
@@ -71,9 +71,9 @@ public final class LusMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
-        if (mixin.equals("dev.sanctuaryorbs.mixin.CaxtonChromaMixin"))
+        if (mixin.equals("dev.sanctuaryorbs.mixin.GuiRendererCaxtonMixin"))
             return CaxtonChromaCompat.active();
-        if (mixin.equals("dev.sanctuaryorbs.mixin.CaxtonRenderPassMixin"))
+        if (mixin.equals("dev.sanctuaryorbs.mixin.FrontendRenderPassMixin"))
             return CaxtonChromaCompat.caxtonLoaded();
         return true;
     }

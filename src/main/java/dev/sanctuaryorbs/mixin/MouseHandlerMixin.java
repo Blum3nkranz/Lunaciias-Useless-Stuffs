@@ -7,8 +7,15 @@ package dev.sanctuaryorbs.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
+// #if CHEAT
+import dev.sanctuaryorbs.dungeon.ManualLeap;
+// #endif
+import dev.sanctuaryorbs.esp.EspShortcut;
 import dev.sanctuaryorbs.ui.ScreenTweaks;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
@@ -66,5 +73,19 @@ public abstract class MouseHandlerMixin {
             ypos = y;
         } else ScreenTweaks.CURSOR.clear();
         original.call(window, x, y);
+    }
+
+    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
+    private void lus$leapMouse(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
+        var mc = Minecraft.getInstance();
+        if (window != mc.getWindow().handle()) return;
+        var event = new MouseButtonEvent(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), info);
+        if (dev.sanctuaryorbs.storage.ContainerFeatures.mouse(event, action)
+                || EspShortcut.mouse(event, action)
+                // #if CHEAT
+                || ManualLeap.mouse(event, action)
+                || dev.sanctuaryorbs.hotkeys.CommandHotkeys.mouse(event, action)
+        // #endif
+        ) ci.cancel();
     }
 }

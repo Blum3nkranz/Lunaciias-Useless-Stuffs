@@ -101,7 +101,7 @@ class ScreenTweaksTest {
         try (var in = ScreenTweaksTest.class.getResourceAsStream("/lus.mixins.json")) {
             assertNotNull(in);
             String json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            assertTrue(json.contains("\"ServerCloseScreenMixin\""));
+            assertTrue(json.contains("\"LocalPlayerMixin\""));
             assertFalse(json.contains("\"ClientPacketHandlerMixin\""));
         }
         assertFalse(ScreenProtection.eligible(null));

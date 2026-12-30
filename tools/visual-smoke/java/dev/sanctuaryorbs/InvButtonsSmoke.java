@@ -5,7 +5,7 @@ import dev.sanctuaryorbs.invbuttons.InvButtonData;
 import dev.sanctuaryorbs.invbuttons.InvButtonEditorScreen;
 import dev.sanctuaryorbs.invbuttons.InvButtonLayout;
 import dev.sanctuaryorbs.invbuttons.InvButtonsConfig;
-import dev.sanctuaryorbs.mixin.ContainerAccess;
+import dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor;
 import java.util.List;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -76,7 +76,7 @@ final class InvButtonsSmoke {
                 cfg.enabled = true;
                 s.check(withTwo == withZero + 2, "native Inventory Buttons render both items on player inventory");
 
-                var access = (ContainerAccess) invScreen;
+                var access = (AbstractContainerScreenAccessor) invScreen;
                 var pos = InvButtonLayout.resolvePosition(interior, access.lus$left(), access.lus$top(), access.lus$imageWidth(), access.lus$imageHeight(), true);
                 commandsSent = 0;
                 clickAt(invScreen, pos.x() + 9, pos.y() + 9);

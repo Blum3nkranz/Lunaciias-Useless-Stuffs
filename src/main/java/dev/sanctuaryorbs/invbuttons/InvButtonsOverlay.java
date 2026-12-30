@@ -6,7 +6,7 @@ import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.storage.StorageOverlay;
 import dev.sanctuaryorbs.ui.UiText;
 import dev.sanctuaryorbs.ui.UiTheme;
-import dev.sanctuaryorbs.mixin.ContainerAccess;
+import dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -65,7 +65,7 @@ public final class InvButtonsOverlay {
             expandedFolder = null;
         }
 
-        ContainerAccess access = (ContainerAccess) screen;
+        AbstractContainerScreenAccessor access = (AbstractContainerScreenAccessor) screen;
         int guiLeft = access.lus$left();
         int guiTop = access.lus$top();
         int imageWidth = access.lus$imageWidth();
@@ -283,7 +283,7 @@ public final class InvButtonsOverlay {
 
     public static boolean hit(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         if (!shouldShow(screen)) return false;
-        ContainerAccess access = (ContainerAccess) screen;
+        AbstractContainerScreenAccessor access = (AbstractContainerScreenAccessor) screen;
         int guiLeft = access.lus$left();
         int guiTop = access.lus$top();
         int imageWidth = access.lus$imageWidth();
@@ -328,7 +328,7 @@ public final class InvButtonsOverlay {
         var buttons = InvButtonsConfig.get().buttons;
         if (buttons.isEmpty()) return false;
 
-        ContainerAccess access = (ContainerAccess) screen;
+        AbstractContainerScreenAccessor access = (AbstractContainerScreenAccessor) screen;
         int guiLeft = access.lus$left();
         int guiTop = access.lus$top();
         int imageWidth = access.lus$imageWidth();

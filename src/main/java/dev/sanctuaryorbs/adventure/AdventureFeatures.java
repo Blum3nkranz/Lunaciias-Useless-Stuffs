@@ -15,7 +15,6 @@ import dev.sanctuaryorbs.core.SkyblockContext;
 import dev.sanctuaryorbs.fishing.FishingHelper;
 import dev.sanctuaryorbs.hud.NotificationHud;
 import dev.sanctuaryorbs.mining.MineshaftCorpses;
-import dev.sanctuaryorbs.slayer.WolfSlayerCapture;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import dev.sanctuaryorbs.slayer.WolfSlayerRenderer;
 import dev.sanctuaryorbs.ui.UiText;
@@ -111,7 +110,6 @@ public final class AdventureFeatures {
         MineshaftCorpses.tick();
         HoppityEggs.tick();
         WolfSlayerHelper.tick();
-        WolfSlayerCapture.tick();
         WolfSlayerRenderer.prepareTextures();
     }
 
@@ -123,7 +121,6 @@ public final class AdventureFeatures {
         MineshaftCorpses.reset();
         HoppityEggs.reset();
         WolfSlayerHelper.reset();
-        WolfSlayerCapture.stop("level_change");
     }
 
     public static void disconnect() {

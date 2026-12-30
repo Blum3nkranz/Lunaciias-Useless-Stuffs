@@ -164,4 +164,77 @@ class PickaxeAbilityTrackerTest {
         tracker.observeTablist(List.of("Pickaxe Ability:", " Pickobulus: Available"), 62_000L);
         assertEquals(Mode.READY, tracker.displayState(62_000L).mode());
     }
+
+    @Test
+    void parsesWrappedHypixelLoreAndRejectsUnrelatedAbilityLore() {
+        List<String> drillLore =
+                List.of(
+                        "Spicy Goblin Omelette Module",
+                        "",
+                        "Ability: Mining Speed Boost RIGHT CLICK",
+                        "Grants +250% ⸕ Mining Speed for",
+                        "15s.",
+                        "Cooldown: 86s",
+                        "",
+                        "RARE DRILL");
+        assertEquals(
+                15_000L,
+                PickaxeAbilityTracker.parseDurationFromLore(drillLore, "Mining Speed Boost"));
+        assertEquals(
+                86_000L,
+                PickaxeAbilityTracker.parseCooldownFromLore(drillLore, "Mining Speed Boost"));
+        assertTrue(PickaxeAbilityTracker.hasAnyPickaxeAbilityLore(drillLore));
+
+        List<String> dungeonBreakerLore =
+                List.of(
+                        "Ability: Dungeon Breaker DIG",
+                        "20 blocks can be broken at a time, and re-appear after",
+                        "10s. 2 charges are regenerated each second.");
+        assertEquals(
+                0L,
+                PickaxeAbilityTracker.parseDurationFromLore(
+                        dungeonBreakerLore, "Mining Speed Boost"));
+        assertFalse(PickaxeAbilityTracker.hasAnyPickaxeAbilityLore(dungeonBreakerLore));
+
+        // Switching between a 15s drill and a 20s Blue Cheese drill via lore stays exact.
+        List<String> blueCheeseLore =
+                List.of(
+                        "Ability: Mining Speed Boost RIGHT CLICK",
+                        "Grants +300% ⸕ Mining Speed for",
+                        "20s.",
+                        "Cooldown: 96s");
+        var tracker = new PickaxeAbilityTracker();
+        tracker.onChat("You used your Mining Speed Boost Pickaxe Ability!", drillLore, 0L);
+        assertEquals(15_000L, tracker.displayState(0L).totalMs());
+        tracker.onChat("Your Mining Speed Boost has expired!", drillLore, 15_000L);
+
+        tracker.onChat("You used your Mining Speed Boost Pickaxe Ability!", blueCheeseLore, 200_000L);
+        assertEquals(20_000L, tracker.displayState(200_000L).totalMs());
+        assertEquals(96_000L, tracker.displayState(220_000L).totalMs());
+    }
+
+    @Test
+    void calibratesUpwardWithoutLoreAndIgnoresEarlyAvailableDuringActiveWindow() {
+        var tracker = new PickaxeAbilityTracker();
+        // First cast with no lore calibrates down from 20s default to 15s.
+        tracker.onChat("You used your Mining Speed Boost Pickaxe Ability!", List.of(), 0L);
+        tracker.onChat("Your Mining Speed Boost has expired!", List.of(), 15_000L);
+
+        // Next cast with no lore actually lasts 20s -> must calibrate back UP to 20s even though
+        // client-side active state expired at 15s.
+        tracker.onChat("You used your Mining Speed Boost Pickaxe Ability!", List.of(), 200_000L);
+        assertEquals(15_000L, tracker.displayState(200_000L).totalMs());
+        assertNull(tracker.active(216_000L));
+        tracker.onChat("Your Mining Speed Boost has expired!", List.of(), 220_000L);
+
+        tracker.onChat("You used your Mining Speed Boost Pickaxe Ability!", List.of(), 400_000L);
+        assertEquals(20_000L, tracker.displayState(400_000L).totalMs());
+
+        // Delayed "is now available!" 1s after cast must NOT cancel the active bar.
+        tracker.onChat("Mining Speed Boost is now available!", List.of(), 401_000L);
+        var stillActive = tracker.displayState(402_000L);
+        assertNotNull(stillActive);
+        assertEquals(Mode.ACTIVE, stillActive.mode());
+        assertEquals(18_000L, stillActive.remainingMs());
+    }
 }

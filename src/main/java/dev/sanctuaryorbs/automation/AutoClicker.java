@@ -3,8 +3,8 @@ package dev.sanctuaryorbs.automation;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.sanctuaryorbs.itemlist.ItemIdentity;
-import dev.sanctuaryorbs.mixin.ContainerAccess;
-import dev.sanctuaryorbs.mixin.MinecraftClickAccess;
+import dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor;
+import dev.sanctuaryorbs.mixin.MinecraftAccessor;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.client.Minecraft;
@@ -214,7 +214,7 @@ public final class AutoClicker {
                 }
                 x = mc.mouseHandler.xpos() * screen.width / mc.getWindow().getScreenWidth();
                 y = mc.mouseHandler.ypos() * screen.height / mc.getWindow().getScreenHeight();
-                var slot = ((ContainerAccess) screen).lus$hovered(x, y);
+                var slot = ((AbstractContainerScreenAccessor) screen).lus$hovered(x, y);
                 if (StorageOverlay.equipmentAt(x, y)
                         || InventorySearch.hit(x, y)
                         || dev.sanctuaryorbs.itemlist.ItemListOverlay.hit(screen, x, y)
@@ -237,9 +237,9 @@ public final class AutoClicker {
                 if (mc.gui.screen() == null) {
                     if (button == LEFT) {
                         mc.missTime = 0;
-                        ((MinecraftClickAccess) mc).lus$attack();
+                        ((MinecraftAccessor) mc).lus$attack();
                     } else {
-                        ((MinecraftClickAccess) mc).lus$use();
+                        ((MinecraftAccessor) mc).lus$use();
                     }
                 } else if (c.gui && mc.gui.screen() instanceof AbstractContainerScreen<?> screen) {
                     var event =

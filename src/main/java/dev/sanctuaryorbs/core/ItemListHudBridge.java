@@ -33,7 +33,7 @@ public final class ItemListHudBridge {
         }
         if (!OrbHudClient.active()) return ItemStack.EMPTY;
         if (screen instanceof AbstractContainerScreen<?> container) {
-            var a = (dev.sanctuaryorbs.mixin.ContainerAccess) container;
+            var a = (dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor) container;
             if (x >= a.lus$left()
                     && x < a.lus$left() + a.lus$imageWidth()
                     && y >= a.lus$top()

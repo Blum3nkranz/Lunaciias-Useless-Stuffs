@@ -10,7 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
-import dev.sanctuaryorbs.mixin.ContainerAccess;
+import dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor;
 import dev.sanctuaryorbs.core.BuildEdition;
 import dev.sanctuaryorbs.core.LocalWrites;
 import dev.sanctuaryorbs.core.OrbConfig;

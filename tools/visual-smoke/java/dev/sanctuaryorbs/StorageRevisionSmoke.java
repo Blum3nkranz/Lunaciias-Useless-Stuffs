@@ -112,7 +112,7 @@ final class StorageRevisionSmoke {
         int[] count={0};state.forEachItem(item->count[0]++);return count[0];
     }
     private static int tooltip(AbstractContainerScreen<?> screen){
-        var state=new GuiRenderState();((dev.sanctuaryorbs.mixin.ContainerAccess)screen).lus$tooltip(new GuiGraphicsExtractor(net.minecraft.client.Minecraft.getInstance(),state,0,0),0,0);
+        var state=new GuiRenderState();((dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor)screen).lus$tooltip(new GuiGraphicsExtractor(net.minecraft.client.Minecraft.getInstance(),state,0,0),0,0);
         int[] count={0};state.forEachItem(item->count[0]++);return count[0];
     }
     private static void click(AbstractContainerScreen<?> screen){

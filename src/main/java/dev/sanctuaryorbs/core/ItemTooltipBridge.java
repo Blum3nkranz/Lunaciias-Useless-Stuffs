@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import dev.sanctuaryorbs.mixin.ContainerAccess;
+import dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor;
 
 /** Full vanilla/Fabric item tooltips plus Noamm's separate overlay tooltip hook. No fake slots. */
 public final class ItemTooltipBridge {
@@ -37,7 +37,7 @@ public final class ItemTooltipBridge {
         List<Component> lines =
                 new ArrayList<>(
                         mc.gui.screen() instanceof AbstractContainerScreen<?> c
-                                ? ((ContainerAccess) c).lus$itemTooltip(item)
+                                ? ((AbstractContainerScreenAccessor) c).lus$itemTooltip(item)
                                 : Screen.getTooltipFromItem(mc, item));
         if (!lookedUp) {
             lookedUp = true;

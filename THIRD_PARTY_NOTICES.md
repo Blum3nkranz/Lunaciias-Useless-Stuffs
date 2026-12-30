@@ -328,8 +328,8 @@ Complete LGPL notice: `licenses/SkyPocket-LGPL-3.0.txt`; GPL terms: `LICENSE`.
 This adaptation is distributed in the combined GPL-3.0-only work as permitted by
 LGPL section 2(b)/3. Adapted into `WolfSlayerConfig`, `WolfSlayerLogic`,
 `WolfSlayerHelper`, `WolfSlayerRenderer`, `WolfEntityStateDuck`, and five mixins
-(`WolfEntityStateMixin`, `WolfVariantAccessor`, `TextDisplayAccessor`,
-`WolfSummonRenderMixin`, `WolfSummonNameTagMixin`). LUS changes: integrated with
+(`EntityRenderStateMixin`, `WolfAccessor`, `TextDisplayAccessor`,
+`EntityRenderDispatcherMixin`, `EntityRendererMixin`). LUS changes: integrated with
 `OrbConfig`, `HudLayout`/`HudEditorScreen`, `AdventureFeatures`, and bilingual
 ClickGUI/search; replaced external icon/atlas PNGs with procedural `NativeImage`
 textures; fixed fallback summon resolution to require a strictly unique coat match

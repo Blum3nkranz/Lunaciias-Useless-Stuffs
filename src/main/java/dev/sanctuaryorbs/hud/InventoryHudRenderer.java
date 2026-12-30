@@ -420,7 +420,7 @@ public final class InventoryHudRenderer {
         if (screen
                 instanceof
                 net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container) {
-            var a = (dev.sanctuaryorbs.mixin.ContainerAccess) container;
+            var a = (dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor) container;
             // Do not reveal HUD items hidden under the real container/recipe book.
             if (x >= a.lus$left()
                     && x < a.lus$left() + a.lus$imageWidth()

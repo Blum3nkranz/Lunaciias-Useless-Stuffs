@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
-import dev.sanctuaryorbs.mixin.ContainerAccess;
+import dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor;
 import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.adventure.AdventureFeatures;
 import dev.sanctuaryorbs.core.LocalWrites;
@@ -101,6 +101,7 @@ public final class AutoExperiments {
         type = "";
         board.clear();
         button = null;
+        fullAutoButton = null;
         manualPause = false;
         autoStarted = false;
         focusPaused = false;
@@ -110,6 +111,8 @@ public final class AutoExperiments {
     }
 
     public static void screenChanged() {
+        button = null;
+        fullAutoButton = null;
         var mc = Minecraft.getInstance();
         if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || s.getMenu() != menu)
             reset();
@@ -462,7 +465,7 @@ public final class AutoExperiments {
         if (menu == null || screen.getMenu() != menu || !selected(type)) return;
         UiTheme.apply();
         var mc = Minecraft.getInstance();
-        var access = (ContainerAccess) screen;
+        var access = (AbstractContainerScreenAccessor) screen;
         button =
                 new HudLayout.Rect(
                         Math.max(4, screen.width / 2d - 90),
@@ -586,13 +589,33 @@ public final class AutoExperiments {
         return prices.value(guess) > 0 ? guess : "";
     }
 
+    static boolean allowsFullAutoButton(
+            boolean enabled, boolean fullAutoEnabled, boolean storageActive, String title) {
+        return enabled
+                && fullAutoEnabled
+                && !storageActive
+                && ExperimentFullAuto.classifyTitle(title) != ExperimentFullAuto.MenuKind.OTHER;
+    }
+
     public static boolean click(AbstractContainerScreen<?> screen, MouseButtonEvent event) {
-        if (fullAutoButton != null && fullAutoButton.contains(event.x(), event.y())) {
+        boolean storageActive = dev.sanctuaryorbs.storage.StorageOverlay.active();
+        if (fullAutoButton != null
+                && OrbHudClient.config != null
+                && allowsFullAutoButton(
+                        OrbHudClient.config.experiments.enabled,
+                        OrbHudClient.config.experiments.fullAuto,
+                        storageActive,
+                        screen.getTitle().getString())
+                && fullAutoButton.contains(event.x(), event.y())) {
             if (fullAuto.running()) fullAuto.stop("experiments.manual_pause", false);
             else fullAuto.start();
             return true;
         }
-        if (menu == screen.getMenu() && button != null && button.contains(event.x(), event.y())) {
+        if (!storageActive
+                && recognized()
+                && menu == screen.getMenu()
+                && button != null
+                && button.contains(event.x(), event.y())) {
             startOrPause();
             return true;
         }

@@ -256,33 +256,6 @@ class WolfSlayerTest {
     }
 
     @Test
-    void captureJsonEscapeJumpThresholdAndFileRoundTrip() throws Exception {
-        assertEquals("a\\\"b\\\\c\\nd", WolfSlayerCapture.jsonEscape("a\"b\\c\nd"));
-        assertFalse(WolfSlayerCapture.shouldRecordJump(2.49));
-        assertTrue(WolfSlayerCapture.shouldRecordJump(2.5));
-
-        Path file = temp.resolve("wolf-test.jsonl");
-        var cap = WolfSlayerCapture.startAt(file);
-        assertTrue(WolfSlayerCapture.active());
-        cap.writeEvent("mark", "\"note\":\"test\\\"1\"");
-        String summary = WolfSlayerCapture.stop("unit_test");
-        assertFalse(WolfSlayerCapture.active());
-        assertTrue(summary.contains("unit_test"));
-
-        var lines = java.nio.file.Files.readAllLines(file);
-        assertEquals(3, lines.size());
-        assertEquals(
-                "start",
-                JsonParser.parseString(lines.get(0)).getAsJsonObject().get("type").getAsString());
-        assertEquals(
-                "mark",
-                JsonParser.parseString(lines.get(1)).getAsJsonObject().get("type").getAsString());
-        assertEquals(
-                "stop",
-                JsonParser.parseString(lines.get(2)).getAsJsonObject().get("type").getAsString());
-    }
-
-    @Test
     void predictsTeleportBoxTrailAlphaAndGlideLandings() {
         AABB box = WolfSlayerLogic.boxAt(10.0, 77.0, -20.0, 0.6, 0.85);
         assertEquals(9.7, box.minX, 1e-9);

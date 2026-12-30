@@ -35,7 +35,7 @@ final class AutoClickerWhitelistSmoke {
             s.mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(net.minecraft.world.phys.Vec3.ZERO,net.minecraft.core.Direction.UP,net.minecraft.core.BlockPos.ZERO);
             s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,b);s.mc.player.tickCount++;s.mc.missTime=7;
             AutoClicker.tick();s.check(s.mc.missTime==7&&!AutoClicker.suppresses(0),"unmatched UUID neither attacks nor suppresses manual attack");
-            s.mc.missTime=0;((dev.sanctuaryorbs.mixin.MinecraftClickAccess)s.mc).lus$attack();s.check(s.mc.missTime==10,"actual native manual attack passes the mixin when whitelist mismatches");
+            s.mc.missTime=0;((dev.sanctuaryorbs.mixin.MinecraftAccessor)s.mc).lus$attack();s.check(s.mc.missTime==10,"actual native manual attack passes the mixin when whitelist mismatches");
             s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,a);s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick();
             s.check(s.mc.missTime==10&&AutoClicker.suppresses(0),"matching UUID permits automation and normal input suppression");
             s.mc.player.tickCount++;s.mc.missTime=7;AutoClicker.tick();s.check(s.mc.missTime==7,"12 CPS keeps a fractional tick without attacking");
@@ -49,7 +49,7 @@ final class AutoClickerWhitelistSmoke {
             var screen=new ContainerScreen(menu,s.mc.player.getInventory(),Component.literal("Whitelist container"));s.mc.gui.setScreen(screen);c.gui=right.gui=true;AutoClicker.reset();
             var mouse=s.mc.mouseHandler;var xf=mouse.getClass().getDeclaredField("xpos");var yf=mouse.getClass().getDeclaredField("ypos");xf.setAccessible(true);yf.setAccessible(true);double x=xf.getDouble(mouse),y=yf.getDouble(mouse);
             try{
-                var access=(dev.sanctuaryorbs.mixin.ContainerAccess)screen;var slot=menu.getSlot(0);
+                var access=(dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor)screen;var slot=menu.getSlot(0);
                 xf.setDouble(mouse,(access.lus$left()+slot.x+8)*s.mc.getWindow().getScreenWidth()/(double)screen.width);yf.setDouble(mouse,(access.lus$top()+slot.y+8)*s.mc.getWindow().getScreenHeight()/(double)screen.height);
                 s.mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,item("third","TERMINATOR","Test Terminator"));menu.setCarried(a.copy());
                 int before=spy.clicks;s.mc.player.tickCount++;AutoClicker.tick();s.check(spy.clicks==before,"matching cursor-carried item cannot bypass unmatched main hand in GUI");

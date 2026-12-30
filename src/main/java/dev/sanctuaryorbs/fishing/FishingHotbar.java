@@ -2,7 +2,7 @@ package dev.sanctuaryorbs.fishing;
 
 import dev.sanctuaryorbs.adventure.AdventureFeatures;
 import dev.sanctuaryorbs.core.AdventureLocation;
-import dev.sanctuaryorbs.mixin.MinecraftClickAccess;
+import dev.sanctuaryorbs.mixin.MinecraftAccessor;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -116,6 +116,6 @@ final class FishingHotbar implements ReelSequence.Hotbar {
     @Override
     public void attack() {
         mc.missTime = 0;
-        ((MinecraftClickAccess) mc).lus$attack();
+        ((MinecraftAccessor) mc).lus$attack();
     }
 }

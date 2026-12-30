@@ -246,6 +246,11 @@ class EquipmentPetDataTest {
                 EquipmentPetData.profileId(
                         "Bob: Profile ID: 12345678-1234-1234-1234-1234567890ab"));
         assertEquals("Apple", EquipmentPetData.profileName("Profile: Apple"));
+        assertEquals(
+                "Raspberry",
+                EquipmentPetData.profileName("You are playing on profile: Raspberry (Co-op)"));
+        assertEquals("Raspberry", EquipmentPetData.profileName("Profile: Raspberry ♲"));
+        assertEquals("Coconut", EquipmentPetData.profileName("Profile: Coconut (Ironman)"));
         assertEquals("safari", EquipmentPetData.realm("safari"));
         assertEquals("rift", EquipmentPetData.realm("rift"));
         assertEquals("normal", EquipmentPetData.realm("foraging_2"));

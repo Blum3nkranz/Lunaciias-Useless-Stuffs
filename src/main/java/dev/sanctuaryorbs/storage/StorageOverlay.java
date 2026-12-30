@@ -50,17 +50,16 @@ public final class StorageOverlay {
 
     private static final Map<String, Map<Integer, Page>> contexts = new HashMap<>();
     private static final Map<String, BitSet> lockedContexts = new HashMap<>();
+    private static final StorageProfileState profileState = new StorageProfileState();
+    private static final BitSet sessionModified = new BitSet(27);
+    private static boolean aliasesLoaded;
     private static BitSet lockedEnder = new BitSet(9);
     private static Map<Integer, Page> pages = new HashMap<>();
     private static final Map<Integer, HudLayout.Rect> slots = new LinkedHashMap<>(),
             tiles = new LinkedHashMap<>();
-    private static String profile = "",
-            profileName = "",
-            account = "",
-            context = "",
-            realm = "normal";
+    private static String context = "";
     private static ClientPacketListener connection;
-    private static long session, flushAt, requestAt;
+    private static long flushAt, requestAt;
     private static double scroll;
     private static int pendingPage = -1;
     private static boolean dirty, drawing;
@@ -118,16 +117,16 @@ public final class StorageOverlay {
     public static void reset() {
         flush();
         connection = null;
-        profile = profileName = "";
+        profileState.onReset();
         context = "";
         current = null;
         receivedMenu = null;
         currentId = -1;
         pendingPage = -1;
+        sessionModified.clear();
         slots.clear();
         tiles.clear();
         dirty = false;
-        session++;
         geometryEpoch++;
         contentEpoch++;
         clearSelectedValCache();
@@ -139,14 +138,18 @@ public final class StorageOverlay {
 
     public static void worldChanged() {
         flush();
-        profile = profileName = context = "";
+        profileState.onWorldChanged();
+        if (profileState.profile().isBlank()) {
+            context = "";
+            sessionModified.clear();
+        }
         receivedMenu = null;
         current = null;
+        currentId = -1;
         pendingPage = -1;
         slots.clear();
         tiles.clear();
         dirty = false;
-        session++;
         profileTicks = 19;
         geometryEpoch++;
         contentEpoch++;
@@ -156,47 +159,95 @@ public final class StorageOverlay {
     public static void message(String text) {
         if (OrbHudClient.config == null || !OrbHudClient.config.storage.enabled) return;
         selectContext();
-        String id = EquipmentPetData.profileId(text), name = EquipmentPetData.profileName(text);
-        if (!name.isBlank()) {
-            boolean same = profileName.isBlank() || profileName.equals(name);
-            profileName = name;
-            if (same && profile.startsWith("id:")) return;
-        }
-        String next = !id.isBlank() ? "id:" + id : !name.isBlank() ? "name:" + name : "";
-        if (!next.isEmpty() && !next.equals(profile)) {
+        String beforeKey = context;
+        Map<Integer, Page> beforePages = pages;
+        BitSet beforeLocked = lockedEnder;
+        var transition = profileState.onMessage(text);
+        if (transition.aliasChanged()) saveAliases();
+        if (transition.contextChanged()) {
             flush();
-            profile = next;
-            context = "";
-            current = null;
-            slots.clear();
+            if (transition.upgradeFromProvisional()) {
+                String nextKey = profileState.contextKey();
+                boolean needFlush = switchContext(nextKey, true, beforeKey, beforePages, beforeLocked);
+                if (needFlush) {
+                    dirty = true;
+                    flushAt = System.nanoTime() / 1_000_000 + 500;
+                }
+            } else {
+                context = "";
+                sessionModified.clear();
+                current = null;
+                slots.clear();
+                geometryEpoch++;
+                contentEpoch++;
+            }
         }
     }
 
     private static void selectContext() {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.getConnection() == null) return;
+        ensureAliasesLoaded();
         String who = mc.getUser().getProfileId().toString();
-        if (connection != mc.getConnection() || !who.equals(account)) {
+        if (connection != mc.getConnection() || !who.equals(profileState.account())) {
             flush();
             connection = mc.getConnection();
-            account = who;
-            profile = profileName = "";
+            profileState.onConnectionChanged(who);
             context = "";
-            session++;
+            sessionModified.clear();
         }
         if (AdventureLocation.skyblock() && !AdventureLocation.mode().isBlank())
-            realm = EquipmentPetData.realm(AdventureLocation.mode());
-        String key =
-                account + "/" + (profile.isBlank() ? "session:" + session : profile) + "/" + realm;
-        if (key.equals(context)) return;
+            profileState.setRealm(AdventureLocation.mode());
+        String key = profileState.contextKey();
+        if (key.isBlank() || key.equals(context)) return;
         flush();
+        switchContext(key, false, context, pages, lockedEnder);
+    }
+
+    private static boolean switchContext(
+            String key,
+            boolean migrateModified,
+            String oldKey,
+            Map<Integer, Page> oldPages,
+            BitSet oldLocked) {
         context = key;
         lockedEnder = lockedContexts.computeIfAbsent(key, k -> new BitSet(9));
-        pages = contexts.computeIfAbsent(key, k -> load());
+        pages = contexts.computeIfAbsent(key, k -> load(key));
         dirty = false;
+        boolean migrated = false;
+        if (migrateModified
+                && oldPages != null
+                && !oldPages.isEmpty()
+                && !oldKey.isBlank()
+                && !oldKey.equals(key)) {
+            for (int i = sessionModified.nextSetBit(0); i >= 0; i = sessionModified.nextSetBit(i + 1)) {
+                Page modified = oldPages.get(i);
+                if (modified != null) {
+                    pages.put(i, modified);
+                    migrated = true;
+                }
+            }
+            for (var entry : oldPages.entrySet()) {
+                if (!pages.containsKey(entry.getKey())) {
+                    pages.put(entry.getKey(), entry.getValue());
+                    migrated = true;
+                }
+            }
+            if (oldLocked != null && !oldLocked.isEmpty()) {
+                for (int i = oldLocked.nextSetBit(0); i >= 0; i = oldLocked.nextSetBit(i + 1)) {
+                    if (!pages.containsKey(i) && !lockedEnder.get(i)) {
+                        lockedEnder.set(i);
+                        migrated = true;
+                    }
+                }
+            }
+        } else if (!migrateModified) {
+            sessionModified.clear();
+        }
         slots.clear();
         geometryEpoch++;
         contentEpoch++;
+        return migrated;
     }
 
     public static void tick() {
@@ -216,9 +267,9 @@ public final class StorageOverlay {
                 // A name is authoritative for a profile change, but must not downgrade its
                 // confirmed UUID.
                 if (!name.isBlank()) {
-                    String before = profile;
+                    String before = profileState.profile();
                     message(display.getString());
-                    if (!before.equals(profile)) {
+                    if (!before.equals(profileState.profile())) {
                         selectContext();
                         updated();
                     }
@@ -284,44 +335,116 @@ public final class StorageOverlay {
             var content = new ArrayList<ItemStack>(size);
             for (int i = 0; i < size; i++) content.add(menu.getSlot(i + 9).getItem().copy());
             pages.put(current.index(), new Page(List.copyOf(content), current.rows()));
+            sessionModified.set(current.index());
             dirty = true;
             contentEpoch++;
             flushAt = System.nanoTime() / 1_000_000 + 500;
         }
     }
 
-    private static Path path() {
-        return FabricLoader.getInstance()
-                .getConfigDir()
-                .resolve("lus-storage")
-                .resolve(
-                        UUID.nameUUIDFromBytes(context.getBytes(StandardCharsets.UTF_8)) + ".json");
+    private static Path storageDir() {
+        return FabricLoader.getInstance().getConfigDir().resolve("lus-storage");
     }
 
-    private static Map<Integer, Page> load() {
+    private static Path aliasesPath() {
+        return storageDir().resolve("profiles.json");
+    }
+
+    private static Path pathForKey(String key) {
+        return storageDir()
+                .resolve(UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)) + ".json");
+    }
+
+    private static Path path() {
+        return pathForKey(context);
+    }
+
+    private static void ensureAliasesLoaded() {
+        if (aliasesLoaded) return;
+        aliasesLoaded = true;
+        try {
+            var file = aliasesPath();
+            if (!Files.exists(file)) return;
+            var json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+            if (json.isJsonObject()) profileState.restoreAliases(json.getAsJsonObject());
+        } catch (Exception e) {
+            LOG.warn("Cannot read local storage profile aliases", e);
+        }
+    }
+
+    private static void saveAliases() {
+        try {
+            LocalWrites.replace(aliasesPath(), profileState.encodeAliases());
+        } catch (Exception e) {
+            LOG.warn("Cannot save local storage profile aliases", e);
+        }
+    }
+
+    private static void readSnapshotFile(
+            Path file,
+            com.mojang.serialization.DynamicOps<JsonElement> ops,
+            Map<Integer, Page> target,
+            BitSet targetLocked,
+            boolean overwrite)
+            throws Exception {
+        var json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+        if (json.has("_lockedEnderPages"))
+            for (var value : json.getAsJsonArray("_lockedEnderPages")) {
+                int index = value.getAsInt();
+                if (index >= 0 && index < 9 && (overwrite || !target.containsKey(index))) {
+                    targetLocked.set(index);
+                }
+            }
+        for (var entry : json.entrySet()) {
+            if (entry.getKey().startsWith("_")) continue;
+            int index = Integer.parseInt(entry.getKey());
+            if (index < 0 || index >= 27) continue;
+            if (!overwrite && target.containsKey(index)) continue;
+            var array = entry.getValue().getAsJsonArray();
+            if (array.size() < 9 || array.size() > 45 || array.size() % 9 != 0) continue;
+            var stacks = new ArrayList<ItemStack>();
+            for (var item : array)
+                stacks.add(ItemStack.OPTIONAL_CODEC.parse(ops, item).getOrThrow());
+            target.put(index, new Page(List.copyOf(stacks), stacks.size() / 9));
+            if (index < 9) targetLocked.clear(index);
+        }
+    }
+
+    private static Map<Integer, Page> load(String key) {
         var result = new HashMap<Integer, Page>();
         var mc = Minecraft.getInstance();
-        if (profile.isBlank() || mc.level == null) return result;
+        if (profileState.profile().isBlank() || mc.level == null) return result;
         try {
-            var file = path();
-            if (!Files.exists(file)) return result;
-            var json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             var ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-            if (json.has("_lockedEnderPages"))
-                for (var value : json.getAsJsonArray("_lockedEnderPages")) {
-                    int index = value.getAsInt();
-                    if (index >= 0 && index < 9) lockedEnder.set(index);
+            var primary = pathForKey(key);
+            boolean primaryExists = Files.exists(primary);
+            String legacyKey = profileState.legacyNameContextKey();
+            Path legacy = legacyKey.isBlank() ? null : pathForKey(legacyKey);
+            boolean legacyExists = legacy != null && !legacy.equals(primary) && Files.exists(legacy);
+            if (!primaryExists && !legacyExists) return result;
+            if (primaryExists && !legacyExists) {
+                readSnapshotFile(primary, ops, result, lockedEnder, true);
+            } else if (!primaryExists) {
+                readSnapshotFile(legacy, ops, result, lockedEnder, true);
+                dirty = true;
+                flushAt = System.nanoTime() / 1_000_000 + 500;
+            } else {
+                long primaryTime = Files.getLastModifiedTime(primary).toMillis();
+                long legacyTime = Files.getLastModifiedTime(legacy).toMillis();
+                if (legacyTime > primaryTime) {
+                    readSnapshotFile(legacy, ops, result, lockedEnder, true);
+                    readSnapshotFile(primary, ops, result, lockedEnder, false);
+                    dirty = true;
+                    flushAt = System.nanoTime() / 1_000_000 + 500;
+                } else {
+                    readSnapshotFile(primary, ops, result, lockedEnder, true);
+                    int beforeCount = result.size();
+                    readSnapshotFile(legacy, ops, result, lockedEnder, false);
+                    if (result.size() > beforeCount) {
+                        dirty = true;
+                        flushAt = System.nanoTime() / 1_000_000 + 500;
+                    }
                 }
-            for (var entry : json.entrySet()) {
-                if (entry.getKey().startsWith("_")) continue;
-                int index = Integer.parseInt(entry.getKey());
-                if (index < 0 || index >= 27) continue;
-                var array = entry.getValue().getAsJsonArray();
-                if (array.size() < 9 || array.size() > 45 || array.size() % 9 != 0) continue;
-                var stacks = new ArrayList<ItemStack>();
-                for (var item : array)
-                    stacks.add(ItemStack.OPTIONAL_CODEC.parse(ops, item).getOrThrow());
-                result.put(index, new Page(List.copyOf(stacks), stacks.size() / 9));
             }
         } catch (Exception e) {
             LOG.warn("Cannot read local storage snapshot", e);
@@ -331,7 +454,8 @@ public final class StorageOverlay {
 
     private static void flush() {
         var mc = Minecraft.getInstance();
-        if (!dirty || profile.isBlank() || context.isBlank() || mc.level == null) return;
+        if (!dirty || profileState.profile().isBlank() || context.isBlank() || mc.level == null)
+            return;
         try {
             var json = new JsonObject();
             var ops = mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
@@ -854,7 +978,7 @@ public final class StorageOverlay {
             if (hover != null) {
                 var r = slots.get(hover.index);
                 g.fill((int) r.x(), (int) r.y(), (int) r.right(), (int) r.bottom(), 0x33ffffff);
-                ((dev.sanctuaryorbs.mixin.ContainerAccess) screen).lus$tooltip(g, mx, my);
+                ((dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor) screen).lus$tooltip(g, mx, my);
             } else if (screen.getMenu().getCarried().isEmpty())
                 ItemTooltipBridge.queue(g, previewItem(screen, mx, my), mx, my);
             if (equipmentAt(mx, my)) InventoryHudRenderer.renderTooltip(g, mx, my);

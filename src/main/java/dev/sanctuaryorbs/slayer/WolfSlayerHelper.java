@@ -5,7 +5,7 @@
 package dev.sanctuaryorbs.slayer;
 
 import dev.sanctuaryorbs.mixin.TextDisplayAccessor;
-import dev.sanctuaryorbs.mixin.WolfVariantAccessor;
+import dev.sanctuaryorbs.mixin.WolfAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Holder;
@@ -1068,7 +1068,7 @@ public final class WolfSlayerHelper {
 
     private static String variantOf(ClientLevel level, Wolf wolf) {
         try {
-            Holder<WolfVariant> holder = ((WolfVariantAccessor) wolf).lus$getVariant();
+            Holder<WolfVariant> holder = ((WolfAccessor) wolf).lus$getVariant();
             if (holder == null || level == null) return null;
             Identifier key =
                     level.registryAccess()

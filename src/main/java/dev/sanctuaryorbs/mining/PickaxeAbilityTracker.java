@@ -52,8 +52,11 @@ public final class PickaxeAbilityTracker {
             Pattern.compile("^Your (.+?) has expired[!.]?$");
     private static final Pattern AVAILABLE_PATTERN =
             Pattern.compile("^(.+?) is now available[!.]?$");
+    private static final Pattern ON_COOLDOWN_PATTERN =
+            Pattern.compile("^Your Pickaxe ability is on cooldown for (.+?)[!.]?$");
     private static final Pattern DURATION_PATTERN =
-            Pattern.compile("(?i)(?:for|duration:?)\\s+(\\d+(?:\\.\\d+)?)\\s*s(?:ec(?:ond)?s?)?\\b");
+            Pattern.compile(
+                    "(?i)(?:for|duration:?|lasts)\\s+(\\d+(?:\\.\\d+)?)\\s*s(?:ec(?:ond)?s?)?(?:\\b|\\.)");
     private static final Pattern COOLDOWN_PATTERN =
             Pattern.compile("(?i)cooldown:\\s*(\\d+(?:\\.\\d+)?)\\s*s(?:ec(?:ond)?s?)?\\b");
     private static final Pattern ABILITY_HEADER =
@@ -97,6 +100,9 @@ public final class PickaxeAbilityTracker {
     private long cooldownAnchorRemainingMs;
     private long cooldownAnchorAtMs;
     private long totalCooldownMs;
+    private String lastCastAbilityKey;
+    private long lastCastAtMs;
+    private boolean lastCastFromLore;
 
     public static long defaultDurationMs(String abilityName) {
         if (abilityName == null || abilityName.isBlank()) return 0L;
@@ -109,64 +115,134 @@ public final class PickaxeAbilityTracker {
                 abilityName.strip().toLowerCase(Locale.ROOT), FALLBACK_COOLDOWN_MS);
     }
 
-    public static long parseDurationFromLore(List<String> loreLines) {
-        if (loreLines == null || loreLines.isEmpty()) return 0L;
-        boolean inAbilitySection = false;
+    public static String parseUsedAbilityName(String cleanMessage) {
+        if (cleanMessage == null || cleanMessage.isBlank()) return null;
+        Matcher used = USED_PATTERN.matcher(cleanMessage.strip());
+        return used.matches() ? used.group(1).strip() : null;
+    }
+
+    private static List<String> findAbilitySection(List<String> loreLines, String abilityName) {
+        if (loreLines == null || loreLines.isEmpty()) return List.of();
+        String target =
+                abilityName == null ? "" : abilityName.strip().toLowerCase(Locale.ROOT);
+        int i = 0;
+        while (i < loreLines.size()) {
+            String raw = loreLines.get(i);
+            if (raw == null) {
+                i++;
+                continue;
+            }
+            String trimmed = raw.strip();
+            if (!ABILITY_HEADER.matcher(trimmed).find()) {
+                i++;
+                continue;
+            }
+            String headerLower = trimmed.toLowerCase(Locale.ROOT);
+            int start = i;
+            i++;
+            while (i < loreLines.size()) {
+                String nextRaw = loreLines.get(i);
+                if (nextRaw == null) break;
+                String next = nextRaw.strip();
+                if (next.isEmpty() || ABILITY_HEADER.matcher(next).find()) break;
+                i++;
+            }
+            boolean match;
+            if (!target.isEmpty()) {
+                match = headerLower.contains(target) || headerLower.contains("pickaxe ability");
+            } else {
+                match = true;
+            }
+            if (match) {
+                return loreLines.subList(start, i);
+            }
+        }
+        return List.of();
+    }
+
+    public static boolean hasPickaxeAbilityLore(List<String> loreLines, String abilityName) {
+        return !findAbilitySection(loreLines, abilityName).isEmpty();
+    }
+
+    public static boolean hasAnyPickaxeAbilityLore(List<String> loreLines) {
+        if (loreLines == null || loreLines.isEmpty()) return false;
         for (String line : loreLines) {
             if (line == null) continue;
             String trimmed = line.strip();
-            if (trimmed.isEmpty()) {
-                if (inAbilitySection) inAbilitySection = false;
-                continue;
+            if (!ABILITY_HEADER.matcher(trimmed).find()) continue;
+            String lower = trimmed.toLowerCase(Locale.ROOT);
+            if (lower.contains("pickaxe ability")) return true;
+            for (String known : DEFAULT_DURATIONS_MS.keySet()) {
+                if (lower.contains(known)) return true;
             }
-            if (ABILITY_HEADER.matcher(trimmed).find()) {
-                inAbilitySection = true;
-            }
-            if (inAbilitySection) {
-                if (trimmed.toLowerCase(Locale.ROOT).contains("cooldown")) continue;
-                Matcher m = DURATION_PATTERN.matcher(trimmed);
-                if (m.find()) {
-                    try {
-                        double sec = Double.parseDouble(m.group(1));
-                        if (Double.isFinite(sec) && sec > 0.0 && sec <= 300.0) {
-                            return Math.round(sec * 1000.0);
-                        }
-                    } catch (NumberFormatException ignored) {
-                    }
+        }
+        return false;
+    }
+
+    public static long parseDurationFromLore(List<String> loreLines) {
+        return parseDurationFromLore(loreLines, null);
+    }
+
+    public static long parseDurationFromLore(List<String> loreLines, String abilityName) {
+        List<String> section = findAbilitySection(loreLines, abilityName);
+        if (section.isEmpty()) return 0L;
+        var joined = new StringBuilder();
+        for (String line : section) {
+            if (line == null) continue;
+            String trimmed = line.strip();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.toLowerCase(Locale.ROOT).contains("cooldown")) continue;
+            if (joined.length() > 0) joined.append(' ');
+            joined.append(trimmed);
+        }
+        Matcher m = DURATION_PATTERN.matcher(joined.toString());
+        if (m.find()) {
+            try {
+                double sec = Double.parseDouble(m.group(1));
+                if (Double.isFinite(sec) && sec > 0.0 && sec <= 300.0) {
+                    return Math.round(sec * 1000.0);
                 }
+            } catch (NumberFormatException ignored) {
             }
         }
         return 0L;
     }
 
     public static long parseCooldownFromLore(List<String> loreLines) {
+        return parseCooldownFromLore(loreLines, null);
+    }
+
+    public static long parseCooldownFromLore(List<String> loreLines, String abilityName) {
         if (loreLines == null || loreLines.isEmpty()) return 0L;
-        boolean inAbilitySection = false;
-        long fallbackMatch = 0L;
-        for (String line : loreLines) {
+        List<String> section = findAbilitySection(loreLines, abilityName);
+        for (String line : section) {
             if (line == null) continue;
-            String trimmed = line.strip();
-            if (trimmed.isEmpty()) {
-                if (inAbilitySection) inAbilitySection = false;
-                continue;
-            }
-            if (ABILITY_HEADER.matcher(trimmed).find()) {
-                inAbilitySection = true;
-            }
-            Matcher m = COOLDOWN_PATTERN.matcher(trimmed);
+            Matcher m = COOLDOWN_PATTERN.matcher(line.strip());
             if (m.find()) {
                 try {
                     double sec = Double.parseDouble(m.group(1));
                     if (Double.isFinite(sec) && sec >= 1.0 && sec <= 600.0) {
-                        long ms = Math.round(sec * 1000.0);
-                        if (inAbilitySection) return ms;
-                        if (fallbackMatch <= 0L) fallbackMatch = ms;
+                        return Math.round(sec * 1000.0);
                     }
                 } catch (NumberFormatException ignored) {
                 }
             }
         }
-        return fallbackMatch;
+        if (abilityName != null && !abilityName.isBlank()) return 0L;
+        for (String line : loreLines) {
+            if (line == null) continue;
+            Matcher m = COOLDOWN_PATTERN.matcher(line.strip());
+            if (m.find()) {
+                try {
+                    double sec = Double.parseDouble(m.group(1));
+                    if (Double.isFinite(sec) && sec >= 1.0 && sec <= 600.0) {
+                        return Math.round(sec * 1000.0);
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return 0L;
     }
 
     public static long parseCooldownDurationMs(String raw) {
@@ -327,20 +403,24 @@ public final class PickaxeAbilityTracker {
             String abilityName = used.group(1).strip();
             String key = abilityName.toLowerCase(Locale.ROOT);
             lastAbilityName = abilityName;
-            long duration = parseDurationFromLore(heldToolLore);
+            long loreDuration = parseDurationFromLore(heldToolLore, abilityName);
+            long duration = loreDuration;
             if (duration <= 0L) {
                 duration = calibratedDurationsMs.getOrDefault(key, 0L);
             }
             if (duration <= 0L) {
                 duration = defaultDurationMs(abilityName);
             }
+            lastCastAbilityKey = key;
+            lastCastAtMs = nowMs;
+            lastCastFromLore = loreDuration > 0L;
             if (duration > 0L) {
                 active = new ActiveState(abilityName, nowMs, duration);
             } else {
                 active = null;
             }
 
-            long loreCd = parseCooldownFromLore(heldToolLore);
+            long loreCd = parseCooldownFromLore(heldToolLore, abilityName);
             if (loreCd > 0L) {
                 knownCooldownsMs.put(key, loreCd);
             }
@@ -358,11 +438,15 @@ public final class PickaxeAbilityTracker {
         if (expired.matches()) {
             String expiredName = expired.group(1).strip().toLowerCase(Locale.ROOT);
             if (active != null && active.abilityName().toLowerCase(Locale.ROOT).equals(expiredName)) {
-                long elapsed = nowMs - active.startedAtMs();
-                if (elapsed >= 3_000L && elapsed <= 120_000L) {
-                    calibratedDurationsMs.put(expiredName, elapsed);
-                }
                 active = null;
+            }
+            if (expiredName.equals(lastCastAbilityKey)) {
+                long elapsed = nowMs - lastCastAtMs;
+                if (!lastCastFromLore && elapsed >= 3_000L && elapsed <= 120_000L) {
+                    calibratedDurationsMs.put(
+                            expiredName, Math.round(elapsed / 1000.0) * 1000L);
+                }
+                lastCastAbilityKey = null;
             }
             return;
         }
@@ -371,12 +455,29 @@ public final class PickaxeAbilityTracker {
         if (available.matches()) {
             String abilityName = available.group(1).strip();
             lastAbilityName = abilityName;
-            active = null;
+            // A delayed "is now available!" shortly after activation must not cancel the active bar.
+            if (active != null && nowMs - active.startedAtMs() >= 3_000L) {
+                active = null;
+            }
             ready = true;
             hasTabCooldown = true;
             lastObservedTabCooldownMs = 0L;
             cooldownAnchorRemainingMs = 0L;
             cooldownAnchorAtMs = nowMs;
+            return;
+        }
+
+        Matcher onCd = ON_COOLDOWN_PATTERN.matcher(msg);
+        if (onCd.matches() && lastAbilityName != null) {
+            long ms = parseCooldownDurationMs(onCd.group(1));
+            if (ms > 0L) {
+                ready = false;
+                totalCooldownMs = Math.max(totalCooldownMs, ms);
+                cooldownAnchorRemainingMs = ms;
+                cooldownAnchorAtMs = nowMs;
+                hasTabCooldown = true;
+                lastObservedTabCooldownMs = ms;
+            }
         }
     }
 
@@ -426,6 +527,9 @@ public final class PickaxeAbilityTracker {
         cooldownAnchorRemainingMs = 0L;
         cooldownAnchorAtMs = 0L;
         totalCooldownMs = 0L;
+        lastCastAbilityKey = null;
+        lastCastAtMs = 0L;
+        lastCastFromLore = false;
     }
 
     public void resetAll() {

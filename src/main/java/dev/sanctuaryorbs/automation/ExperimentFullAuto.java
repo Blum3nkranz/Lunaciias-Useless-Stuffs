@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import dev.sanctuaryorbs.mixin.MinecraftClickAccess;
+import dev.sanctuaryorbs.mixin.MinecraftAccessor;
 import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.core.SkyblockContext;
 import dev.sanctuaryorbs.hud.NotificationHud;
@@ -969,7 +969,7 @@ public final class ExperimentFullAuto {
             }
             reopenAttempts++;
             reopenReadyAt = now + 1500;
-            ((MinecraftClickAccess) mc).lus$use();
+            ((MinecraftAccessor) mc).lus$use();
             return false;
         }
 

@@ -93,7 +93,7 @@ public final class ExperimentsSmoke {
                 ac.gui=false;AutoClicker.tick();s.check(spy.clicks==clicks,"GUI clicking defaults to disabled");
                 var mouse=s.mc.mouseHandler;var xf=mouse.getClass().getDeclaredField("xpos");var yf=mouse.getClass().getDeclaredField("ypos");xf.setAccessible(true);yf.setAccessible(true);double px=xf.getDouble(mouse),py=yf.getDouble(mouse);
                 try{
-                    var screen=(ContainerScreen)s.mc.gui.screen();var a=(dev.sanctuaryorbs.mixin.ContainerAccess)screen;var target=menu.getSlot(10);
+                    var screen=(ContainerScreen)s.mc.gui.screen();var a=(dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor)screen;var target=menu.getSlot(10);
                     xf.setDouble(mouse,(a.lus$left()+target.x+8)*s.mc.getWindow().getScreenWidth()/(double)screen.width);yf.setDouble(mouse,(a.lus$top()+target.y+8)*s.mc.getWindow().getScreenHeight()/(double)screen.height);
                     ac.gui=true;AutoClicker.reset();AutoClicker.tick();s.check(spy.clicks==clicks+1,"GUI scheduler clicks exactly one valid native container slot");
                     AutoClicker.tick();s.check(spy.clicks==clicks+1,"same scheduling window never emits a second click");

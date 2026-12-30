@@ -26,14 +26,41 @@ public final class PickaxeAbilityFeature {
     private static final PickaxeAbilityTracker TRACKER = new PickaxeAbilityTracker();
     private static ClientLevel lastLevel;
     private static int ticks;
+    private static List<String> lastRightClickedLore = List.of();
+    private static long lastRightClickAtMs;
 
     private PickaxeAbilityFeature() {}
+
+    private static List<String> mainHandLore(Minecraft mc) {
+        if (mc == null || mc.player == null) return List.of();
+        ItemStack held = mc.player.getMainHandItem();
+        if (held.isEmpty()) return List.of();
+        ItemLore lore = held.get(DataComponents.LORE);
+        if (lore == null || lore.lines().isEmpty()) return List.of();
+        var lines = new ArrayList<String>(lore.lines().size());
+        for (var line : lore.lines()) {
+            lines.add(AdventureFeatures.clean(line.getString()));
+        }
+        return lines;
+    }
+
+    public static void onRightClickUse() {
+        var mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return;
+        List<String> loreLines = mainHandLore(mc);
+        if (PickaxeAbilityTracker.hasAnyPickaxeAbilityLore(loreLines)) {
+            lastRightClickedLore = loreLines;
+            lastRightClickAtMs = System.currentTimeMillis();
+        }
+    }
 
     public static void tick() {
         var mc = Minecraft.getInstance();
         if (mc == null) return;
         if (mc.level != lastLevel) {
             lastLevel = mc.level;
+            lastRightClickedLore = List.of();
+            lastRightClickAtMs = 0L;
             TRACKER.worldChanged();
         }
         if (OrbHudClient.config == null
@@ -56,21 +83,23 @@ public final class PickaxeAbilityFeature {
     public static void onChatMessage(String raw) {
         if (raw == null || raw.isEmpty()) return;
         String clean = AdventureFeatures.clean(raw);
-        List<String> loreLines = List.of();
-        var mc = Minecraft.getInstance();
-        if (mc != null && mc.player != null) {
-            ItemStack held = mc.player.getMainHandItem();
-            if (!held.isEmpty()) {
-                ItemLore lore = held.get(DataComponents.LORE);
-                if (lore != null && !lore.lines().isEmpty()) {
-                    loreLines = new ArrayList<>(lore.lines().size());
-                    for (var line : lore.lines()) {
-                        loreLines.add(AdventureFeatures.clean(line.getString()));
-                    }
-                }
-            }
+        long nowMs = System.currentTimeMillis();
+        String usedAbility = PickaxeAbilityTracker.parseUsedAbilityName(clean);
+        List<String> loreLines;
+        if (usedAbility != null
+                && !lastRightClickedLore.isEmpty()
+                && nowMs - lastRightClickAtMs <= 1_500L
+                && (PickaxeAbilityTracker.parseDurationFromLore(lastRightClickedLore, usedAbility)
+                                > 0L
+                        || PickaxeAbilityTracker.hasPickaxeAbilityLore(
+                                lastRightClickedLore, usedAbility))) {
+            loreLines = lastRightClickedLore;
+            lastRightClickedLore = List.of();
+            lastRightClickAtMs = 0L;
+        } else {
+            loreLines = mainHandLore(Minecraft.getInstance());
         }
-        TRACKER.onChat(clean, loreLines, System.currentTimeMillis());
+        TRACKER.onChat(clean, loreLines, nowMs);
     }
 
     public static PickaxeAbilityTracker.DisplayState displayState(long nowMs) {
@@ -85,6 +114,8 @@ public final class PickaxeAbilityFeature {
     public static void reset(boolean disconnected) {
         lastLevel = null;
         ticks = 0;
+        lastRightClickedLore = List.of();
+        lastRightClickAtMs = 0L;
         if (disconnected) {
             TRACKER.resetAll();
         } else {

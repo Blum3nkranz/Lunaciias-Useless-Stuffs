@@ -106,7 +106,7 @@ public final class ItemListOverlay {
     private static int bottomBarY, sortBtnSize, sortBtnStep;
     private static int tabArrowX, tabArrowY, tabArrowW, tabArrowH;
 
-    // Queued tooltip for the current frame (consumed in HudTooltipMixin)
+    // Queued tooltip for the current frame (consumed in ScreenMixin)
     private static String queuedItemTooltipId;
     private static List<Component> queuedSimpleTooltip;
     private static int queuedTipX, queuedTipY;
@@ -788,7 +788,7 @@ public final class ItemListOverlay {
         }
     }
 
-    /** Called right before GuiGraphicsExtractor.extractDeferredElements in HudTooltipMixin. */
+    /** Called right before GuiGraphicsExtractor.extractDeferredElements in ScreenMixin. */
     public static void renderTooltip(Screen screen, GuiGraphicsExtractor g, int mx, int my) {
         if (!activeFor(screen)) return;
         var mc = Minecraft.getInstance();
@@ -1174,7 +1174,7 @@ public final class ItemListOverlay {
         }
         if (screen instanceof AbstractContainerScreen<?> container
                 && !StorageOverlay.owns(screen)) {
-            var slot = ((dev.sanctuaryorbs.mixin.ContainerAccess) container).lus$hovered(mx, my);
+            var slot = ((dev.sanctuaryorbs.mixin.AbstractContainerScreenAccessor) container).lus$hovered(mx, my);
             if (slot != null && slot.hasItem()) {
                 String id = ItemIdentity.neuId(slot.getItem());
                 if (!id.isEmpty()) return id;

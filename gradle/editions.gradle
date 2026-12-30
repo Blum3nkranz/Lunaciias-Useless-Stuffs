@@ -8,13 +8,13 @@ version = project.version.toString().replace('+', "-${edition}+")
 
 def cheatFiles = ['CommandHotkeys.java', 'CommandBindings.java', 'CommandHotkeyScreen.java',
                   'ManualLeap.java', 'LeapState.java', 'LeapConfig.java',
-                  'AutoCloseChest.java', 'CloseChestConfig.java', 'CloseChestPacketMixin.java',
+                  'AutoCloseChest.java', 'CloseChestConfig.java',
                   'HollowsScanner.java', 'HollowsScan.java', 'HollowsPatterns.java', 'GrottoPaneCounter.java', 'HollowsSummaryHud.java',
                   'MineshaftRoute.java',
-                  'HollowsPacketMixin.java', 'LeapScreenMixin.java', 'AutoFishing.java', 'FishingCycle.java', 'FishingSignals.java', 'FishingPacketMixin.java',
+                  'GuiMixin.java', 'AutoFishing.java', 'FishingCycle.java', 'FishingSignals.java',
                   'ReelPlan.java', 'ReelSequence.java', 'FishingHotbar.java', 'ReelPlanScreen.java',
-                  'AutoClicker.java', 'AutoClickerConfig.java', 'AutoClickSchedule.java', 'MinecraftClickAccess.java', 'AutoClickInputMixin.java', 'RareRewardScreen.java',
-                  'AutoExperiments.java', 'ExperimentFullAuto.java', 'ExperimentPacketMixin.java', 'ExperimentConfig.java', 'SuperpairsHandler.java', 'SequenceExperiment.java', 'ExperimentRewards.java', 'ExperimentSettingsLayout.java'] as Set
+                  'AutoClicker.java', 'AutoClickerConfig.java', 'AutoClickSchedule.java', 'MinecraftAccessor.java', 'MinecraftMixin.java', 'RareRewardScreen.java',
+                  'AutoExperiments.java', 'ExperimentFullAuto.java', 'ClientPacketListenerExperimentMixin.java', 'ExperimentConfig.java', 'SuperpairsHandler.java', 'SequenceExperiment.java', 'ExperimentRewards.java', 'ExperimentSettingsLayout.java'] as Set
 def cheatTests = ['CommandBindingsTest.java', 'ReelSequenceTest.java', 'AdventureTest.java', 'ClickGuiAndPresetsTest.java', 'LeapTest.java', 'AutoCloseChestTest.java', 'CheatEnhancementsTest.java',
                   'NotificationRevisionTest.java', 'Regression092Test.java', 'Automation0911Test.java', 'ExperimentFullAutoTest.java', 'AutoClickerTest.java', 'ExperimentSettingsLayoutTest.java'] as Set
 def preprocess = { String text ->
@@ -68,7 +68,7 @@ tasks.named('processResources').configure {
         if (!lusCheat) {
             def mixinsFile = new File(root, 'lus.mixins.json')
             def mixins = new groovy.json.JsonSlurper().parse(mixinsFile, 'UTF-8')
-            mixins.client.removeAll { it in ['HollowsPacketMixin','LeapScreenMixin','CloseChestPacketMixin','FishingPacketMixin','MinecraftClickAccess','AutoClickInputMixin','ExperimentPacketMixin'] }
+            mixins.client.removeAll { it in ['GuiMixin','MinecraftAccessor','MinecraftMixin','ClientPacketListenerExperimentMixin'] }
             mixinsFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
         }
     }

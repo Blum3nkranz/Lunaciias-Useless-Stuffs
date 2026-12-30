@@ -352,6 +352,15 @@ class ExperimentFullAutoTest {
     }
 
     @Test
+    void fullAutoButtonDisabledInsideStorageOrNonExperimentScreens() {
+        assertFalse(AutoExperiments.allowsFullAutoButton(true, true, true, "Experimentation Table"));
+        assertFalse(AutoExperiments.allowsFullAutoButton(true, true, false, "Storage"));
+        assertFalse(AutoExperiments.allowsFullAutoButton(true, true, false, "Ender Chest (1/9)"));
+        assertFalse(AutoExperiments.allowsFullAutoButton(true, false, false, "Experimentation Table"));
+        assertTrue(AutoExperiments.allowsFullAutoButton(true, true, false, "Experimentation Table"));
+    }
+
+    @Test
     void classifyTitleAcceptsExperimentOverAndRewardsVariants() {
         assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("Experiment Over"));
         assertEquals(MenuKind.EXPERIMENT_OVER, classifyTitle("§cExperiment Over!"));

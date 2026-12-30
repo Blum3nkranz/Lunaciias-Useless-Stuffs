@@ -22,6 +22,9 @@ public final class EquipmentPetData<T> {
             Pattern.compile(
                     "^Profile ID:"
                         + " ([0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$");
+    private static final Pattern PROFILE_MODE_SUFFIX =
+            Pattern.compile("(?i)\\s*\\((?:co-op|coop|ironman|stranded|bingo)\\)\\s*$");
+    private static final Pattern PROFILE_ICON_SUFFIX = Pattern.compile("[\\s\u2672\u2600\u24b7\ud83c\udfb2\u2726]+$");
 
     public record Slot(int index, String name, boolean absent, boolean filler, boolean selected) {}
 
@@ -192,10 +195,22 @@ public final class EquipmentPetData<T> {
         return matcher.matches() ? matcher.group(1).replace("-", "").toLowerCase(Locale.ROOT) : "";
     }
 
+    public static String normalizeProfileName(String raw) {
+        if (raw == null) return "";
+        String value = clean(raw);
+        while (!value.isEmpty()) {
+            String next = PROFILE_MODE_SUFFIX.matcher(value).replaceAll("");
+            next = PROFILE_ICON_SUFFIX.matcher(next).replaceAll("").strip();
+            if (next.equals(value)) break;
+            value = next;
+        }
+        return value;
+    }
+
     public static String profileName(String message) {
         String text = clean(message);
         for (String prefix : List.of("Profile: ", "You are playing on profile: ")) {
-            if (text.startsWith(prefix)) return text.substring(prefix.length()).strip();
+            if (text.startsWith(prefix)) return normalizeProfileName(text.substring(prefix.length()));
         }
         return "";
     }

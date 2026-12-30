@@ -147,7 +147,7 @@ class EditionTest {
                                                 + entry.getAsString()
                                                 + ".class"));
             for (String name :
-                    List.of("HollowsPacketMixin", "LeapScreenMixin", "CloseChestPacketMixin"))
+                    List.of("GuiMixin", "MinecraftMixin", "ClientPacketListenerExperimentMixin"))
                 assertEquals(
                         BuildEdition.CHEAT,
                         mixins.asList().stream().anyMatch(e -> e.getAsString().equals(name)));
