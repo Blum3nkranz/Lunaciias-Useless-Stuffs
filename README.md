@@ -20,6 +20,12 @@ Minecraft 26.3 (Fabric) 的 Hypixel SkyBlock 模组。
 - 背包快捷按钮 / Inventory Buttons
 - 背包搜索 / Inventory Search
 - 狼猎手辅助 / Wolf Slayer Helper
+- 烈焰匕首助手 / Blaze Dagger Helper
+- Safari 辅助 / Safari Helper
+- 更好的伤害数字 / Better Damage Number
+- 名称标签微调 / Nametag Tweaks
+- 冰川矿脉高亮 / Glacite Vein Highlight
+- 山心技能进度条 / Pickaxe Ability Bar
 - 彩蛋定位 / Hoppity Eggs
 - 钓鱼热点 / Fishing Hotspots
 - 矿井尸体 / Mineshaft Corpses

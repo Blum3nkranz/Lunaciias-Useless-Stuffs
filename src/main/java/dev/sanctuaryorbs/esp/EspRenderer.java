@@ -15,10 +15,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import dev.sanctuaryorbs.OrbHudClient;
 import dev.sanctuaryorbs.core.BuildEdition;
+import dev.sanctuaryorbs.safari.SafariEsp;
 
 /** Noamm-style line boxes and camera-origin tracers, batched with native 26.2 pipelines. */
 public final class EspRenderer {
@@ -55,29 +57,75 @@ public final class EspRenderer {
 
     private static void render(LevelRenderContext ctx) {
         var mc = Minecraft.getInstance();
-        if (mc.level == null
-                || mc.player == null
-                || mc.gui.hud.isHidden()
-                || !OrbHudClient.config.esp.enabled
-                || CustomEsp.targets().isEmpty()) return;
+        if (mc.level == null || mc.player == null || mc.gui.hud.isHidden()) return;
+        boolean hasEsp = OrbHudClient.config.esp.enabled && !CustomEsp.targets().isEmpty();
+        boolean hasSafari = OrbHudClient.config.safari.enabled && !SafariEsp.targets().isEmpty();
+        if (!hasEsp && !hasSafari) return;
         var camera = ctx.levelState().cameraRenderState;
         if (!camera.initialized) return;
-        var type =
-                BuildEdition.espDepth(OrbHudClient.config.esp.depthCheck) ? occluded : throughWalls;
+        boolean globalDepth = BuildEdition.espDepth(OrbHudClient.config.esp.depthCheck);
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 tracerStart = Vec3.directionFromRotation(camera.xRot, camera.yRot);
-        var entries = new ArrayList<Entry>();
-        for (var target : CustomEsp.targets()) {
-            var entity = target.entity();
-            if (!entity.isAlive() || entity.level() != mc.level) continue;
-            var offset =
-                    entity.getPosition(partial).subtract(entity.position()).subtract(camera.pos);
-            entries.add(
-                    new Entry(entity.getBoundingBox().inflate(.05).move(offset), target.style()));
+        var depthEntries = new ArrayList<Entry>();
+        var xrayEntries = new ArrayList<Entry>();
+        if (hasEsp) {
+            for (var target : CustomEsp.targets()) {
+                boolean useDepth =
+                        (globalDepth && !target.style().throughWalls()) || throughWalls == null;
+                collectTarget(target, mc, partial, camera.pos, useDepth, depthEntries, xrayEntries);
+            }
         }
-        if (entries.isEmpty()) return;
-        // All rules share a single submitted custom geometry batch even with different
-        // widths/colors.
+        if (hasSafari) {
+            for (var target : SafariEsp.targets()) {
+                boolean useDepth = !target.style().throughWalls() || throughWalls == null;
+                collectTarget(target, mc, partial, camera.pos, useDepth, depthEntries, xrayEntries);
+            }
+        }
+        if (!depthEntries.isEmpty()) submitBatch(ctx, occluded, depthEntries, tracerStart);
+        if (!xrayEntries.isEmpty()) submitBatch(ctx, throughWalls, xrayEntries, tracerStart);
+    }
+
+    private static void collectTarget(
+            CustomEsp.Target target,
+            Minecraft mc,
+            float partial,
+            Vec3 cameraPos,
+            boolean useDepth,
+            ArrayList<Entry> depthEntries,
+            ArrayList<Entry> xrayEntries) {
+        var entity = target.entity();
+        if (!entity.isAlive() || entity.level() != mc.level) return;
+        var interpolated = entity.getPosition(partial);
+        var rawBox = entity.getBoundingBox();
+        AABB box;
+        if (entity instanceof Display.ItemDisplay
+                && rawBox.getXsize() < 0.2
+                && rawBox.getYsize() < 0.2
+                && rawBox.getZsize() < 0.2) {
+            var center = interpolated.subtract(cameraPos);
+            box =
+                    new AABB(
+                            center.x - 0.45,
+                            center.y - 0.45,
+                            center.z - 0.45,
+                            center.x + 0.45,
+                            center.y + 0.45,
+                            center.z + 0.45);
+        } else {
+            var offset = interpolated.subtract(entity.position()).subtract(cameraPos);
+            box = rawBox.inflate(.05).move(offset);
+        }
+        var entry = new Entry(box, target.style());
+        if (useDepth) depthEntries.add(entry);
+        else xrayEntries.add(entry);
+    }
+
+    private static void submitBatch(
+            LevelRenderContext ctx,
+            RenderType type,
+            ArrayList<Entry> entries,
+            Vec3 tracerStart) {
+        // All rules sharing this depth mode share a single submitted custom geometry batch.
         ctx.submitNodeCollector()
                 .submitCustomGeometry(
                         ctx.poseStack(),

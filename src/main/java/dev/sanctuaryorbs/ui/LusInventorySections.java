@@ -232,6 +232,13 @@ final class LusInventorySections {
                     c.save();
                 });
         ctx.toggle(
+                "itemlist.shift_price_trend",
+                () -> c.shiftClickPriceTrend,
+                () -> {
+                    c.shiftClickPriceTrend = !c.shiftClickPriceTrend;
+                    c.save();
+                });
+        ctx.toggle(
                 "itemlist.supercraft_calc",
                 () -> c.supercraftCalculator,
                 () -> {

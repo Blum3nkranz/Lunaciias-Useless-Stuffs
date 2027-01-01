@@ -19,7 +19,18 @@ public final class MarketPrices {
             double instaBuy,
             double instaSell,
             double buyVolumeWeek,
-            double sellVolumeWeek) {}
+            double sellVolumeWeek,
+            String rawProductId) {
+        public BazaarEntry(
+                double buyPrice,
+                double sellPrice,
+                double instaBuy,
+                double instaSell,
+                double buyVolumeWeek,
+                double sellVolumeWeek) {
+            this(buyPrice, sellPrice, instaBuy, instaSell, buyVolumeWeek, sellVolumeWeek, "");
+        }
+    }
 
     public record AuctionAvg(double price, double cleanPrice, double sales, double cleanSales) {}
 
@@ -158,6 +169,14 @@ public final class MarketPrices {
 
     public BazaarEntry bazaar(String neuId) {
         return resolveBazaarEntry(neuId, null);
+    }
+
+    public String rawBazaarId(String neuId, NeuData data) {
+        var entry = resolveBazaarEntry(neuId, data);
+        if (entry != null && entry.rawProductId() != null && !entry.rawProductId().isEmpty()) {
+            return entry.rawProductId();
+        }
+        return "";
     }
 
     private BazaarEntry resolveBazaarEntry(String neuId, NeuData data) {
@@ -383,7 +402,8 @@ public final class MarketPrices {
             if (buyPrice <= 0 && sellPrice <= 0 && instaBuy <= 0 && instaSell <= 0) continue;
             map.put(
                     transformBazaarId(e.getKey()),
-                    new BazaarEntry(buyPrice, sellPrice, instaBuy, instaSell, buyWeek, sellWeek));
+                    new BazaarEntry(
+                            buyPrice, sellPrice, instaBuy, instaSell, buyWeek, sellWeek, e.getKey()));
         }
         return map;
     }

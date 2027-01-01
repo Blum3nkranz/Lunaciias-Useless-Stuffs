@@ -604,11 +604,22 @@ public final class SuperpairsHandler {
     }
 
     public static Tier tier(List<String> lore) {
+        if (lore == null || lore.isEmpty()) return Tier.NORMAL;
+        String lastNonBlank = "";
         for (String line : lore) {
+            if (line == null) continue;
             String text = normalize(line);
-            if (text.matches(".*\\bultra[\\s-]+rare\\b.*")) return Tier.ULTRA_RARE;
+            if (text.isEmpty()) continue;
+            lastNonBlank = text;
+            if (text.matches(".*\\bultra[\\s-]+rare\\b.*")
+                    || text.matches(".*\\bcombinable in anvil\\b.*")) return Tier.ULTRA_RARE;
         }
-        for (String line : lore) if (normalize(line).matches(".*\\brare\\b.*")) return Tier.RARE;
+        String footer = lastNonBlank.replaceAll("^[^a-z0-9]+|[^a-z0-9]+$", "");
+        if (footer.matches("^(?:legendary|mythic|divine|supreme)(?:\\s+.*)?$"))
+            return Tier.ULTRA_RARE;
+        if (footer.matches("^(?:epic|(?:very\\s+)?special)(?:\\s+.*)?$")) return Tier.RARE;
+        for (String line : lore)
+            if (line != null && normalize(line).matches(".*\\brare\\b.*")) return Tier.RARE;
         return Tier.NORMAL;
     }
 

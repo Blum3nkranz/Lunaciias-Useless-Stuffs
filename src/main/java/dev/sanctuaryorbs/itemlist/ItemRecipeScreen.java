@@ -1158,6 +1158,12 @@ public final class ItemRecipeScreen extends Screen {
         var slot = hoveredSlot(mx, my);
         if (slot != null && !slot.neuId.isEmpty() && !"SKYBLOCK_COIN".equals(slot.neuId)) {
             if (btn == InputConstants.MOUSE_BUTTON_LEFT) {
+                boolean shiftHeld =
+                        event.hasShiftDown() || Minecraft.getInstance().hasShiftDown();
+                if (shiftHeld && ItemListFeature.config.shiftClickPriceTrend) {
+                    if (ItemListFeature.openPriceHistory(slot.neuId)) playClick();
+                    return true;
+                }
                 if (ItemListFeature.openRecipes(slot.neuId)) playClick();
                 return true;
             }

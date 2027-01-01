@@ -31,6 +31,8 @@ import dev.sanctuaryorbs.core.OrbConfig;
 import dev.sanctuaryorbs.core.SeleneTelemetry;
 import dev.sanctuaryorbs.core.SkyblockContext;
 import dev.sanctuaryorbs.core.UpdateChecker;
+import dev.sanctuaryorbs.damage.DamageNumberRenderer;
+import dev.sanctuaryorbs.damage.DamageNumberTracker;
 import dev.sanctuaryorbs.esp.CustomEsp;
 import dev.sanctuaryorbs.esp.EspLocation;
 import dev.sanctuaryorbs.esp.EspRenderer;
@@ -108,6 +110,7 @@ public final class OrbHudClient implements ClientModInitializer {
         dev.sanctuaryorbs.hotkeys.CommandHotkeys.load();
         // #endif
         EspRenderer.init();
+        DamageNumberRenderer.init();
         WolfSlayerRenderer.init();
         GlaciteVeinRenderer.init();
         GreenhouseProjection.init();
@@ -156,6 +159,8 @@ public final class OrbHudClient implements ClientModInitializer {
                     String raw = message.getString();
                     if (!overlay) ContainerFeatures.message(raw);
                     if (!overlay) EspLocation.onMessage(raw);
+                    if (!overlay && AdventureLocation.is("safari"))
+                        dev.sanctuaryorbs.safari.SafariTracker.onMessage(raw);
                     if (!overlay) HoppityEggs.onMessage(raw);
                     if (!overlay) MineshaftCorpses.onMessage(raw);
                     // #if CHEAT
@@ -163,6 +168,7 @@ public final class OrbHudClient implements ClientModInitializer {
                     if (!overlay) AutoCloseChest.onMessage(raw);
                     if (!overlay) PickaxeAbilityFeature.onChatMessage(raw);
                     // #endif
+                    if (!overlay) dev.sanctuaryorbs.slayer.BlazeDaggerHelper.onChatMessage(raw);
                     if (!overlay && observePets()) EquipmentPetCache.onMessage(raw);
                     // #if CHEAT
                     if (!overlay) ManualLeap.chat(raw);
@@ -187,6 +193,7 @@ public final class OrbHudClient implements ClientModInitializer {
             dev.sanctuaryorbs.itemlist.ItemListFeature.tick();
             DiscoveryChat.begin();
             CustomEsp.tick();
+            dev.sanctuaryorbs.safari.SafariEsp.tick();
             // #if CHEAT
             ManualLeap.tick();
             // #endif
@@ -194,6 +201,8 @@ public final class OrbHudClient implements ClientModInitializer {
             ContainerFeatures.tick();
             PickaxeAbilityFeature.tick();
             GlaciteVeinFeature.tick();
+            DamageNumberTracker.tick(client);
+            dev.sanctuaryorbs.slayer.BlazeDaggerHelper.tick();
             if (observePets()) EquipmentPetCache.tick();
             EquipmentPetCache.savePending();
             DiscoveryChat.tick();
@@ -222,7 +231,11 @@ public final class OrbHudClient implements ClientModInitializer {
                             case "glacitevein" -> new LusScreen("glacitevein", null, false, "");
                             // #endif
                             case "esp" -> new LusScreen("esp", null, false, "");
+                            case "safari" -> new LusScreen("safari", null, false, "");
                             case "wolfslayer" -> new LusScreen("wolfslayer", null, false, "");
+                            case "blazedagger" -> new LusScreen("blazedagger", null, false, "");
+                            case "nametagtweaks" -> new LusScreen("nametagtweaks", null, false, "");
+                            case "damagenumber" -> new LusScreen("damagenumber", null, false, "");
                             case "greenhouse" -> new GreenhouseScreen(null);
                             case "invbuttons" -> new LusScreen("invbuttons", null, false, "");
                             case "invbuttons_edit" ->
@@ -310,6 +323,9 @@ public final class OrbHudClient implements ClientModInitializer {
         HudElementRegistry.addLast(
                 id("wolf_radar"),
                 (graphics, delta) -> WolfSlayerRenderer.renderHud(graphics, false));
+        HudElementRegistry.addLast(
+                id("blaze_dagger_hud"),
+                (graphics, delta) -> dev.sanctuaryorbs.slayer.BlazeDaggerHud.render(graphics));
         // #if CHEAT
         HudElementRegistry.addLast(
                 id("hollows_summary"),
@@ -379,9 +395,33 @@ public final class OrbHudClient implements ClientModInitializer {
                                                 return 1;
                                             }))
                             .then(
+                                    literal("safari")
+                                            .executes(ctx -> {
+                                                openPage = "safari";
+                                                return 1;
+                                            }))
+                            .then(
                                     literal("wolf")
                                             .executes(ctx -> {
                                                 openPage = "wolfslayer";
+                                                return 1;
+                                            }))
+                            .then(
+                                    literal("nametag")
+                                            .executes(ctx -> {
+                                                openPage = "nametagtweaks";
+                                                return 1;
+                                            }))
+                            .then(
+                                    literal("nametagtweaks")
+                                            .executes(ctx -> {
+                                                openPage = "nametagtweaks";
+                                                return 1;
+                                            }))
+                            .then(
+                                    literal("damagenumber")
+                                            .executes(ctx -> {
+                                                openPage = "damagenumber";
                                                 return 1;
                                             }))
                             .then(dev.sanctuaryorbs.lite.LiteProjection.commands())
@@ -599,6 +639,14 @@ public final class OrbHudClient implements ClientModInitializer {
                 openPage = "glacitevein";
                 return 1;
             }));
+            lusRoot.then(literal("blazedagger").executes(ctx -> {
+                openPage = "blazedagger";
+                return 1;
+            }));
+            lusRoot.then(literal("blaze").executes(ctx -> {
+                openPage = "blazedagger";
+                return 1;
+            }));
             lusRoot.then(
                     literal("resend")
                             .then(
@@ -779,6 +827,7 @@ public final class OrbHudClient implements ClientModInitializer {
         ContainerFeatures.reset();
         BetterInput.reset();
         MotionBlur.reset();
+        DamageNumberTracker.clear();
         DiscoveryChat.reset();
         if (disconnected) AdventureFeatures.disconnect();
         else AdventureFeatures.cancel();
@@ -787,6 +836,7 @@ public final class OrbHudClient implements ClientModInitializer {
         ManualLeap.reset();
         PickaxeAbilityFeature.reset(disconnected);
         GlaciteVeinFeature.reset();
+        dev.sanctuaryorbs.slayer.BlazeDaggerHelper.reset();
         // #endif
         if (disconnected) EquipmentPetCache.disconnected();
         else EquipmentPetCache.joined();
@@ -804,6 +854,7 @@ public final class OrbHudClient implements ClientModInitializer {
         EspLocation.reset();
         OrbRenderer.reset();
         CustomEsp.reset();
+        dev.sanctuaryorbs.safari.SafariEsp.reset();
     }
 
     static String resolveShortCommand(boolean selTaken) {

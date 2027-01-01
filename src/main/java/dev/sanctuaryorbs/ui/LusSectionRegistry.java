@@ -6,6 +6,8 @@ import dev.sanctuaryorbs.adventure.AdventureFeatures;
 import dev.sanctuaryorbs.adventure.HoppityEggs;
 import dev.sanctuaryorbs.core.BuildEdition;
 import dev.sanctuaryorbs.customize.ItemCustomize;
+import dev.sanctuaryorbs.damage.DamageNumberConfig;
+import dev.sanctuaryorbs.damage.DamageNumberTracker;
 import dev.sanctuaryorbs.esp.EspConfig;
 import dev.sanctuaryorbs.esp.EspShortcut;
 import dev.sanctuaryorbs.fishing.FishingHelper;
@@ -19,6 +21,10 @@ import dev.sanctuaryorbs.invbuttons.InvButtonsConfig;
 import dev.sanctuaryorbs.itemlist.ItemListConfig;
 import dev.sanctuaryorbs.itemlist.ItemListFeature;
 import dev.sanctuaryorbs.mining.MineshaftCorpses;
+import dev.sanctuaryorbs.safari.SafariConfig;
+import dev.sanctuaryorbs.safari.SafariEsp;
+import dev.sanctuaryorbs.slayer.BlazeDaggerConfig;
+import dev.sanctuaryorbs.slayer.BlazeDaggerHelper;
 import dev.sanctuaryorbs.slayer.WolfSlayerConfig;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import dev.sanctuaryorbs.storage.ContainerFeatures;
@@ -58,18 +64,27 @@ final class LusSectionRegistry {
             List.of(
                             List.of(
                                     "wolfslayer",
+                                    "blazedagger",
                                     "pickaxeability",
                                     "glacitevein",
                                     "hollows",
                                     "corpses",
                                     "hoppity",
+                                    "safari",
                                     "greenhouse",
                                     "blueprint",
                                     "betterinput"),
                             List.of("fishing", "experiments", "leftclicker", "rightclicker"),
                             List.of("leap", "closechest"),
                             List.of("itemlist", "storage", "search", "invbuttons"),
-                            List.of("hud", "esp", "scoreboard", "motionblur", "itemcustomize"),
+                            List.of(
+                                    "hud",
+                                    "esp",
+                                    "scoreboard",
+                                    "nametagtweaks",
+                                    "damagenumber",
+                                    "motionblur",
+                                    "itemcustomize"),
                             List.of("screens", "chathistory", "clickgui"))
                     .stream()
                     .map(ids -> ids.stream().filter(BuildEdition::feature).toList())
@@ -85,8 +100,12 @@ final class LusSectionRegistry {
                     "hollows",
                     "corpses",
                     "hoppity",
+                    "safari",
                     "wolfslayer",
+                    "blazedagger",
                     "scoreboard",
+                    "nametagtweaks",
+                    "damagenumber",
                     "motionblur",
                     "storage",
                     "search",
@@ -104,6 +123,8 @@ final class LusSectionRegistry {
                     "hud",
                     "esp",
                     "scoreboard",
+                    "nametagtweaks",
+                    "damagenumber",
                     "motionblur",
                     "screens",
                     "clickgui",
@@ -111,7 +132,9 @@ final class LusSectionRegistry {
                     "hollows",
                     "corpses",
                     "hoppity",
+                    "safari",
                     "wolfslayer",
+                    "blazedagger",
                     "storage",
                     "search",
                     "itemlist",
@@ -145,8 +168,12 @@ final class LusSectionRegistry {
                     "hollows",
                     "corpses",
                     "hoppity",
+                    "safari",
                     "wolfslayer",
+                    "blazedagger",
                     "scoreboard",
+                    "nametagtweaks",
+                    "damagenumber",
                     "motionblur",
                     "itemcustomize",
                     "storage",
@@ -190,7 +217,11 @@ final class LusSectionRegistry {
             case "hud" -> OrbHudClient.config.enabled;
             case "pickaxeability" -> OrbHudClient.config.pickaxeAbility.enabled;
             case "glacitevein" -> OrbHudClient.config.glaciteVein.enabled;
+            case "safari" -> OrbHudClient.config.safari.enabled;
+            case "blazedagger" -> OrbHudClient.config.blazeDagger.enabled;
             case "scoreboard" -> OrbHudClient.config.scoreboard.enabled;
+            case "nametagtweaks" -> OrbHudClient.config.nametagTweaks.enabled;
+            case "damagenumber" -> OrbHudClient.config.damageNumber.enabled;
             case "motionblur" -> OrbHudClient.config.motionBlur.enabled;
             case "esp" -> OrbHudClient.config.esp.enabled;
             // #if CHEAT
@@ -220,6 +251,14 @@ final class LusSectionRegistry {
             case "scoreboard" ->
                     OrbHudClient.config.scoreboard.enabled =
                             !OrbHudClient.config.scoreboard.enabled;
+            case "nametagtweaks" ->
+                    OrbHudClient.config.nametagTweaks.enabled =
+                            !OrbHudClient.config.nametagTweaks.enabled;
+            case "damagenumber" -> {
+                OrbHudClient.config.damageNumber.enabled =
+                        !OrbHudClient.config.damageNumber.enabled;
+                DamageNumberTracker.clear();
+            }
             case "motionblur" -> {
                 OrbHudClient.config.motionBlur.enabled = !OrbHudClient.config.motionBlur.enabled;
                 MotionBlur.reset();
@@ -234,6 +273,15 @@ final class LusSectionRegistry {
                 OrbHudClient.config.glaciteVein.enabled =
                         !OrbHudClient.config.glaciteVein.enabled;
                 GlaciteVeinFeature.reset();
+            }
+            case "safari" -> {
+                OrbHudClient.config.safari.enabled = !OrbHudClient.config.safari.enabled;
+                SafariEsp.clearTargets();
+            }
+            case "blazedagger" -> {
+                OrbHudClient.config.blazeDagger.enabled =
+                        !OrbHudClient.config.blazeDagger.enabled;
+                BlazeDaggerHelper.reset();
             }
             case "esp" -> EspShortcut.toggle();
             // #if CHEAT
@@ -278,6 +326,11 @@ final class LusSectionRegistry {
                 onEspChanged.run();
             }
             case "scoreboard" -> c.scoreboard = new ScoreboardConfig();
+            case "nametagtweaks" -> c.nametagTweaks = new NametagTweaksConfig();
+            case "damagenumber" -> {
+                c.damageNumber = new DamageNumberConfig();
+                DamageNumberTracker.clear();
+            }
             case "motionblur" -> {
                 c.motionBlur = new MotionBlurConfig();
                 MotionBlur.reset();
@@ -335,9 +388,17 @@ final class LusSectionRegistry {
                 c.hoppity = new AdventureConfig.Hoppity();
                 HoppityEggs.reset();
             }
+            case "safari" -> {
+                c.safari = new SafariConfig();
+                SafariEsp.clearTargets();
+            }
             case "wolfslayer" -> {
                 c.wolfSlayer = new WolfSlayerConfig();
                 WolfSlayerHelper.reset();
+            }
+            case "blazedagger" -> {
+                c.blazeDagger = new BlazeDaggerConfig();
+                BlazeDaggerHelper.reset();
             }
             case "storage" -> c.storage = new StorageConfig();
             case "search" -> {
@@ -376,7 +437,9 @@ final class LusSectionRegistry {
             // #endif
             case "corpses" -> LusGameplaySections.corpses(ctx);
             case "hoppity" -> LusGameplaySections.hoppity(ctx);
+            case "safari" -> LusGameplaySections.safari(ctx);
             case "wolfslayer" -> LusGameplaySections.wolfSlayer(ctx);
+            case "blazedagger" -> LusGameplaySections.blazeDagger(ctx);
             // #if CHEAT
             case "leap" -> LusGameplaySections.leap(ctx);
             case "closechest" -> LusGameplaySections.closeChest(ctx);
@@ -393,6 +456,8 @@ final class LusSectionRegistry {
             case "glacitevein" -> LusGameplaySections.glaciteVein(ctx);
             // #endif
             case "scoreboard" -> LusHudSections.scoreboard(ctx);
+            case "nametagtweaks" -> LusHudSections.nametagTweaks(ctx);
+            case "damagenumber" -> LusHudSections.damageNumber(ctx);
             case "motionblur" -> LusHudSections.motionBlur(ctx);
             case "itemcustomize" -> LusInventorySections.itemCustomize(ctx);
             case "screens" -> LusHudSections.screens(ctx);

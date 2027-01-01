@@ -33,6 +33,78 @@ public final class SettingsSearch {
                                 + " export rare drop auto favorite min value threshold"));
         for (String key :
                 List.of(
+                        "nametagtweaks.title",
+                        "nametagtweaks.enabled",
+                        "nametagtweaks.bg_opacity",
+                        "nametagtweaks.bg_color",
+                        "nametagtweaks.scale",
+                        "nametagtweaks.y_offset",
+                        "nametagtweaks.text_shadow"))
+            entries.add(
+                    new Entry(
+                            "nametagtweaks",
+                            key,
+                            null,
+                            "名称标签 铭牌 头顶 名字 背景 透明度 颜色 大小 缩放 偏移 阴影 nametag tweaks"
+                                    + " opacity alpha color scale size offset shadow"));
+        for (String key :
+                List.of(
+                        "damagenumber.title",
+                        "damagenumber.enabled",
+                        "damagenumber.compact",
+                        "damagenumber.decimals",
+                        "damagenumber.merge",
+                        "damagenumber.timeout",
+                        "damagenumber.y_offset",
+                        "damagenumber.side_offset",
+                        "damagenumber.hide_bg",
+                        "damagenumber.bg_opacity",
+                        "damagenumber.texture",
+                        "damagenumber.texture_style",
+                        "damagenumber.letter_spacing",
+                        "damagenumber.scale",
+                        "damagenumber.opacity",
+                        "damagenumber.see_through",
+                        "damagenumber.punch",
+                        "damagenumber.bounce_strength"))
+            entries.add(
+                    new Entry(
+                            "damagenumber",
+                            key,
+                            null,
+                            "伤害 数字 简略 缩写 合并 叠加 跟随 贴图 材质 风格 风格1 风格2 风格3 风格4 风格5 风格6"
+                                    + " 间距 字距 取消背景阴影 背景 阴影 透明度 大小 缩放 偏移 透视 穿透 跳动 动画 弹性"
+                                    + " better damage number compact merge follow texture sprite"
+                                    + " style spacing hide background shadow opacity alpha scale"
+                                    + " size offset see through bounce punch"));
+        for (String key :
+                List.of(
+                        "blazedagger.title",
+                        "blazedagger.enabled",
+                        "blazedagger.mode",
+                        "blazedagger.swap_delay",
+                        "blazedagger.retry_timeout",
+                        "blazedagger.target_range",
+                        "blazedagger.fallback_cone",
+                        "blazedagger.crimson_isle_only",
+                        "blazedagger.predict_last_hit",
+                        "blazedagger.predict_delay",
+                        "blazedagger.predict_rollback",
+                        "blazedagger.pre_attune_downtime",
+                        "blazedagger.post_kill_reset",
+                        "blazedagger.show_hud",
+                        "blazedagger.hud_offset_y"))
+            entries.add(
+                    new Entry(
+                            "blazedagger",
+                            key,
+                            null,
+                            "烈焰 恶魔 匕首 切刀 切属性 自动 半手动 右键 护盾 预判 预切 提前 最后一刀 分身 重组 复位 开局 击杀"
+                                    + " HUD 提示 blaze slayer dagger attunement hellion ashen auric"
+                                    + " spirit crystal auto semi manual predict pre attune split"
+                                    + " reform reset hud"));
+        for (String key :
+                List.of(
                         "itemlist.title",
                         "itemlist.enabled",
                         "itemlist.status",
@@ -61,6 +133,7 @@ public final class SettingsSearch {
                         "itemlist.tooltip_prices",
                         "itemlist.compact_prices",
                         "itemlist.tooltip_hints",
+                        "itemlist.shift_price_trend",
                         "itemlist.supercraft_calc",
                         "itemlist.shard_crocodile",
                         "itemlist.shard_buy_order",
@@ -85,7 +158,8 @@ public final class SettingsSearch {
                                 + " Mob Loot Essence Bazaar Lowest BIN price compact sort filter"
                                 + " official textures PackDisabler wiki info pane supercraft 超级合成"
                                 + " 全部制作 缺料 shard 碎片 融合 鳄鱼 crocodile reptile 买单 即买 buy order"
-                                + " instant"));
+                                + " instant 价格趋势 走势 折线图 历史 图表 coflnet skysoft shift price trend history"
+                                + " chart graph"));
         for (String key :
                 List.of(
                         "title",
@@ -575,6 +649,39 @@ public final class SettingsSearch {
                             key.startsWith("hud.text.") ? "字体大小 字号 font size text size" : ""));
         for (String key :
                 List.of(
+                        "title",
+                        "enabled",
+                        "through_walls",
+                        "uncaught_only",
+                        "tracers",
+                        "max_distance",
+                        "line_width",
+                        "reset_caught",
+                        "show_hidden",
+                        "hidden_color",
+                        "show_sparkling",
+                        "sparkling_color",
+                        "show_legendary",
+                        "legendary_color",
+                        "show_epic",
+                        "epic_color",
+                        "show_rare",
+                        "rare_color",
+                        "show_uncommon",
+                        "uncommon_color",
+                        "show_common",
+                        "common_color"))
+            entries.add(
+                    new Entry(
+                            "safari",
+                            "safari." + key,
+                            null,
+                            "safari critter 小生物 隐藏 穿墙 未抓 唯一 分级 闪光 传说 史诗 稀有 罕见 普通 rockmite"
+                                    + " hideonfloor hideonwall duplico bloodbat hideyho sparkling"
+                                    + " legendary epic rare uncommon common uncaught unique"
+                                    + " hidden through walls"));
+        for (String key :
+                List.of(
                         "esp.title",
                         "esp.enabled",
                         "esp.binding",
@@ -593,7 +700,7 @@ public final class SettingsSearch {
                             null,
                             key.equals("esp.binding")
                                     ? "快捷键 按键 keybind hotkey shortcut"
-                                    : "模板 预设 分享码 导入 导出 mobtype preset share"));
+                                    : "模板 预设 分享码 导入 导出 分组 mobtype preset share group"));
         // #if CHEAT
         for (String key :
                 List.of(
@@ -716,10 +823,12 @@ public final class SettingsSearch {
             for (String key :
                     List.of(
                             "esp.rule_name",
+                            "esp.rule_group",
                             "esp.rule_enabled",
                             "esp.color",
                             "esp.width",
                             "esp.tracer",
+                            "esp.rule_through_walls",
                             "esp.edit_conditions",
                             "esp.simple",
                             "esp.discovery_override"))
@@ -729,6 +838,12 @@ public final class SettingsSearch {
                                 key,
                                 rule,
                                 rule.name
+                                        + (key.equals("esp.rule_group")
+                                                ? " " + rule.group + " 分组 group"
+                                                : "")
+                                        + (key.equals("esp.rule_through_walls")
+                                                ? " 穿墙 x-ray xray depth through walls"
+                                                : "")
                                         + (key.equals("esp.discovery_override")
                                                 ? " 自动发送坐标 聊天框 发送频道 local coordinates channel"
                                                 : "")));
@@ -782,7 +897,10 @@ public final class SettingsSearch {
                         "温室 快捷键 按键 greenhouse keybind hotkey shortcut"));
         entries.removeIf(e ->
                 !BuildEdition.feature(e.section())
-                        || !BuildEdition.CHEAT && e.key().equals("esp.through_walls"));
+                        || !BuildEdition.CHEAT
+                                && (e.key().equals("esp.through_walls")
+                                        || e.key().equals("esp.rule_through_walls")
+                                        || e.key().equals("safari.through_walls")));
         return entries;
     }
 

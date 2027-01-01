@@ -77,6 +77,113 @@ public final class ExperimentRewards {
     private static final Pattern ENCHANT_LINE =
             Pattern.compile("(?i)^([A-Za-z][A-Za-z '\\-]+?)\\s+([IVXLCDM]+|\\d+)$");
     private static final Set<String> LOWER_WORDS = Set.of("of", "the");
+    private static final Set<String> ULTRA_RARE_IDS =
+            Set.of(
+                    "PESTHUNTING_GUIDE",
+                    "CHAIN_END_TIMES",
+                    "ENDSTONE_IDOL",
+                    "ENSNARED_SNAIL",
+                    "FATEFUL_STINGER",
+                    "GOLD_BOTTLE_CAP",
+                    "GOLDEN_BOUNTY",
+                    "OCTOPUS_TENDRIL",
+                    "SEVERED_HAND",
+                    "SEVERED_PINCER",
+                    "TROUBLED_BUBBLE",
+                    "VIBRANT_CORAL",
+                    "DYE_NADESHIKO");
+    private static final Set<String> ULTRA_RARE_NAMES =
+            Set.of(
+                    "a beginner's guide to pesthunting",
+                    "chain of the end times",
+                    "end stone idol",
+                    "ensnared snail",
+                    "fateful stinger",
+                    "gold bottle cap",
+                    "golden bounty",
+                    "octopus tendril",
+                    "severed hand",
+                    "severed pincer",
+                    "troubled bubble",
+                    "vibrant coral",
+                    "nadeshiko dye");
+    private static final Set<String> ULTRA_RARE_BOOKS =
+            Set.of(
+                    "cleave 6",
+                    "cubism 6",
+                    "execute 6",
+                    "gravity 6",
+                    "prosecute 6",
+                    "chance 5",
+                    "drain 5",
+                    "syphon 5",
+                    "first strike 5",
+                    "life steal 5",
+                    "looting 5",
+                    "triple-strike 5",
+                    "snipe 4");
+
+    private static int parseEnchantLevel(String raw) {
+        if (raw == null || raw.isBlank()) return 0;
+        String s = raw.trim().toUpperCase(Locale.ROOT);
+        if (s.chars().allMatch(Character::isDigit)) {
+            try {
+                return Integer.parseInt(s);
+            } catch (NumberFormatException ignored) {
+                return 0;
+            }
+        }
+        return switch (s) {
+            case "I" -> 1;
+            case "II" -> 2;
+            case "III" -> 3;
+            case "IV" -> 4;
+            case "V" -> 5;
+            case "VI" -> 6;
+            case "VII" -> 7;
+            case "VIII" -> 8;
+            case "IX" -> 9;
+            case "X" -> 10;
+            default -> 0;
+        };
+    }
+
+    public static boolean isUltraRareItem(
+            String itemId,
+            String name,
+            Map<String, Integer> enchants,
+            Collection<String> enchantLines) {
+        if (itemId != null && !itemId.isBlank()) {
+            String upperId = itemId.trim().toUpperCase(Locale.ROOT);
+            if (ULTRA_RARE_IDS.contains(upperId) || upperId.startsWith("DYE_")) return true;
+        }
+        if (name != null && !name.isBlank()) {
+            String lowerName = AdventureFeatures.clean(name).trim().toLowerCase(Locale.ROOT);
+            if (ULTRA_RARE_NAMES.contains(lowerName) || lowerName.endsWith(" dye")) return true;
+        }
+        if (enchants != null) {
+            for (var e : enchants.entrySet()) {
+                int lv = e.getValue() == null ? 0 : e.getValue();
+                if (lv >= 7
+                        || ULTRA_RARE_BOOKS.contains(
+                                SuperpairsHandler.normalizeRareKey(e.getKey() + " " + lv))) {
+                    return true;
+                }
+            }
+        }
+        if (enchantLines != null) {
+            for (String line : enchantLines) {
+                if (line == null) continue;
+                String clean = AdventureFeatures.clean(line).strip();
+                var m = ENCHANT_LINE.matcher(clean);
+                if (m.matches() && parseEnchantLevel(m.group(2)) >= 7) return true;
+                if (ULTRA_RARE_BOOKS.contains(SuperpairsHandler.normalizeRareKey(clean))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     public static String toRoman(int level) {
         return switch (level) {
@@ -207,6 +314,9 @@ public final class ExperimentRewards {
                         .getCompoundOrEmpty("enchantments");
         var enchants = new TreeMap<String, Integer>();
         for (String key : tag.keySet()) enchants.put(key, tag.getIntOr(key, 0));
+        var enchantLines = new TreeSet<String>();
+        String rawItemId = id;
+        String rawName = name;
         if (stack.is(Items.ENCHANTED_BOOK) || name.equalsIgnoreCase("Enchanted Book")) {
             // Superpairs stores enchantment tier in ItemStack count (e.g. count=4 for Drain IV); a
             // matched book is 1 book unless explicitly quantified.
@@ -218,19 +328,21 @@ public final class ExperimentRewards {
                                 .map(e -> formatEnchantment(e.getKey() + " " + e.getValue()))
                                 .collect(java.util.stream.Collectors.joining(", "));
             } else {
-                var lines = new TreeSet<String>();
                 for (String line : lore)
-                    if (line.matches("[A-Za-z][A-Za-z '\\-]+ [IVXLCDM]+"))
-                        lines.add(line.toLowerCase(Locale.ROOT));
-                if (name.matches("[A-Za-z][A-Za-z '\\-]+ [IVXLCDM]+"))
-                    lines.add(name.toLowerCase(Locale.ROOT));
-                if (lines.isEmpty()) return null;
-                id = "book:" + lines;
+                    if (line.matches("[A-Za-z][A-Za-z '\\-]+ (?:[IVXLCDM]+|\\d+)"))
+                        enchantLines.add(line.toLowerCase(Locale.ROOT));
+                if (name.matches("[A-Za-z][A-Za-z '\\-]+ (?:[IVXLCDM]+|\\d+)"))
+                    enchantLines.add(name.toLowerCase(Locale.ROOT));
+                if (enchantLines.isEmpty()) return null;
+                id = "book:" + enchantLines;
                 name =
-                        lines.stream()
+                        enchantLines.stream()
                                 .map(ExperimentRewards::formatEnchantment)
                                 .collect(java.util.stream.Collectors.joining(", "));
             }
+        }
+        if (isUltraRareItem(rawItemId, rawName, enchants, enchantLines)) {
+            tier = SuperpairsHandler.Tier.ULTRA_RARE;
         }
         if (id.isBlank())
             id =

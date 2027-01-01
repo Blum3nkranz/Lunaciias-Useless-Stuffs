@@ -46,6 +46,8 @@ public final class UiTheme {
         public boolean hierarchyHeader;
         public String searchTerms = "";
         public int swatch = 0;
+        public String rightLabel = "";
+        public int rightColor = 0xffffcc55;
         private float hoverAmount;
         private long frameAt;
         private String labelSource = "", labelSearch = "";
@@ -123,13 +125,30 @@ public final class UiTheme {
             if (selected) NvgUi.rounded(g, getX() + 2, getY() + 4, 3, getHeight() - 8, 1, ACCENT);
             if (keyboardFocus) border(g, getX(), getY(), getWidth(), getHeight(), ACCENT);
             var font = Minecraft.getInstance().font;
-            prepareLabel(font, getWidth() - (swatch != 0 ? 24 : 10));
+            int rightW = rightLabel.isEmpty() ? 0 : font.width(rightLabel);
+            int padRight = rightW > 0 ? rightW + 16 : 0;
+            int limit = getWidth() - (swatch != 0 ? 24 : 10) - padRight;
+            prepareLabel(font, Math.max(0, limit));
             if (swatch != 0)
                 NvgUi.rect(g, getX() + 6, getY() + 6, getX() + 16, getBottom() - 6, swatch);
-            int tx = getX() + (getWidth() - labelWidth) / 2 + (swatch != 0 ? 7 : 0),
+            int tx =
+                            rightW > 0
+                                    ? getX() + (swatch != 0 ? 20 : 10)
+                                    : getX()
+                                            + (getWidth() - labelWidth) / 2
+                                            + (swatch != 0 ? 7 : 0),
                     ty = FontSizing.centeredY(getY(), getHeight());
             g.text(font, fitted, tx, ty, active ? TEXT : 0xff666a77, false);
             for (var hit : hits) g.text(font, hit.text, tx + hit.x, ty, ACCENT, false);
+            if (rightW > 0) {
+                g.text(
+                        font,
+                        rightLabel,
+                        getRight() - 8 - rightW,
+                        ty,
+                        active ? rightColor : 0xff666a77,
+                        false);
+            }
         }
     }
 

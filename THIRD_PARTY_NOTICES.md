@@ -359,3 +359,34 @@ GZIP-compressed copy of SkyShards' `public/fusion-data.json` (325 shards,
 `src/services/fusionMath.ts`, `src/services/minCostSolver.ts`, and
 `src/services/recipeTree.ts` integrated with LUS's `MarketPrices` and
 `MarketPriceService`.
+
+## Critter Safari ESP detection references
+
+Critter Safari hidden-target identification and per-instance capture chat tracking in
+`SafariCritterCatalog`, `SafariTracker`, and `SafariEsp` were cross-checked as behavioral
+references against:
+
+- Skyblocker (`SkyblockerMod/Skyblocker`, LGPL-3.0, `SafariGlowAdder` / `SafariUtils`).
+  Complete LGPL notice: `licenses/Skyblocker-LGPL-3.0.txt`; GPL terms: `LICENSE`.
+- Devonian (`Synnerz/Devonian`, GPL-3.0, `SafariUniqueTracker`).
+
+No upstream code or assets are copied or bundled. Selene implements its own Safari
+catalog, chat tracker, entity scanner, and box rendering.
+
+## Item List multi-day price trend viewer
+
+The Shift+Left-Click price trend viewer (`PriceHistoryScreen`, `PriceHistoryService`,
+`PriceHistoryLogic`, `PriceChartCanvasState`) queries the public keyless SkyCoflnet
+market history API (`https://sky.coflnet.com`). Chart layout, time-range switching,
+clickable series legend toggles, and hover detail interaction were inspired as a
+behavioral/UI reference by Skysoft (`https://github.com/Akinsoft/Skysoft`, LGPL-3.0).
+No Skysoft source code or assets are copied or bundled.
+
+## Nametag Tweaks
+
+Nametag customization (`NametagTweaksConfig`, `SubmitNodeCollectionMixin`) adapts the
+behavior and design of Nametag Tweaks (MicrocontrollersDev,
+`https://codeberg.org/MicrocontrollersDev/NametagTweaks`, `LGPL-3.0-only`) for
+Minecraft 26.3's unified `SubmitNodeCollection` and `TextFeatureRenderer` pipeline.
+The combined Selene distribution is licensed under GPL-3.0-only (`LICENSE`);
+LGPL-3.0 terms are included in `licenses/Skyblocker-LGPL-3.0.txt`.

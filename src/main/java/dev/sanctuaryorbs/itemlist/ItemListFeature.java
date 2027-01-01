@@ -84,6 +84,9 @@ public final class ItemListFeature {
             new RecipeHistory<>();
     private static Screen recipeRootParent;
 
+    private static final RecipeHistory<String> priceHistoryNav = new RecipeHistory<>();
+    private static Screen priceHistoryRootParent;
+
     private static Path cache() {
         return FabricLoader.getInstance().getConfigDir().resolve("lus-item-list/repository.zip");
     }
@@ -688,6 +691,44 @@ public final class ItemListFeature {
         return true;
     }
 
+    public static boolean openPriceHistory(String neuId) {
+        if (neuId == null || neuId.isBlank() || "SKYBLOCK_MENU".equals(neuId)) return false;
+        var mc = Minecraft.getInstance();
+        Screen current = mc.gui.screen();
+        if (!(current instanceof PriceHistoryScreen)) {
+            priceHistoryRootParent = current;
+            priceHistoryNav.clear();
+        }
+        if (!neuId.equals(priceHistoryNav.current())) {
+            priceHistoryNav.push(neuId);
+        }
+        ItemInfoPane.close();
+        mc.gui.setScreen(new PriceHistoryScreen(priceHistoryRootParent, neuId));
+        return true;
+    }
+
+    public static boolean canPriceHistoryBack() {
+        return priceHistoryNav.canGoBack();
+    }
+
+    public static boolean canPriceHistoryForward() {
+        return priceHistoryNav.canGoForward();
+    }
+
+    public static boolean priceHistoryBack() {
+        String prev = priceHistoryNav.back();
+        if (prev == null) return false;
+        Minecraft.getInstance().gui.setScreen(new PriceHistoryScreen(priceHistoryRootParent, prev));
+        return true;
+    }
+
+    public static boolean priceHistoryForward() {
+        String next = priceHistoryNav.forward();
+        if (next == null) return false;
+        Minecraft.getInstance().gui.setScreen(new PriceHistoryScreen(priceHistoryRootParent, next));
+        return true;
+    }
+
     public static void openInfoOrWiki(String neuId) {
         if (neuId == null || neuId.isBlank()) return;
         if (config.rightClickWiki) {
@@ -875,10 +916,23 @@ public final class ItemListFeature {
             }
             return false;
         }
+        return openExternalUrl(url);
+    }
+
+    public static boolean openExternalUrl(String url) {
+        if (url == null || url.isBlank()) return false;
+        URI uri;
+        try {
+            uri = URI.create(url);
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+        } catch (RuntimeException e) {
+            return false;
+        }
+        var mc = Minecraft.getInstance();
         dev.sanctuaryorbs.ui.NativeUi.playClick();
-        CompletableFuture.runAsync(() -> com.mojang.blaze3d.Blaze3D.openUri(URI.create(url)))
+        CompletableFuture.runAsync(() -> com.mojang.blaze3d.Blaze3D.openUri(uri))
                 .exceptionally(err -> {
-                    LOG.warn("Could not open Wiki link: {}", url, err);
+                    LOG.warn("Could not open link: {}", url, err);
                     if (mc != null)
                         mc.execute(() -> {
                             if (mc.player != null) {

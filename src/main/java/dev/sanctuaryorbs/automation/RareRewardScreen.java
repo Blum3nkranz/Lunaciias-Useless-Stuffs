@@ -9,6 +9,10 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import dev.sanctuaryorbs.OrbHudClient;
+import dev.sanctuaryorbs.itemlist.ItemListFeature;
+import dev.sanctuaryorbs.itemlist.MarketPriceService;
+import dev.sanctuaryorbs.itemlist.MarketPrices;
+import dev.sanctuaryorbs.itemlist.NeuData;
 import dev.sanctuaryorbs.ui.FontSizing;
 import dev.sanctuaryorbs.ui.UiText;
 import dev.sanctuaryorbs.ui.UiTheme;
@@ -18,7 +22,9 @@ import dev.sanctuaryorbs.ui.UiTheme;
  * entries.
  */
 public final class RareRewardScreen extends Screen {
-    private record Row(String key, UiTheme.FlatButton toggle, UiTheme.FlatButton remove) {}
+    private static final int PRICE_COLOR = 0xffffcc55;
+
+    private record Row(String key, String rawName, UiTheme.FlatButton toggle, UiTheme.FlatButton remove) {}
 
     private final Screen parent;
     private EditBox search;
@@ -26,6 +32,8 @@ public final class RareRewardScreen extends Screen {
     private final List<Row> rows = new ArrayList<>();
     private final Map<String, List<String>> legacyKeys = new HashMap<>();
     private double scroll;
+    private long lastPriceRevision = -1L;
+    private NeuData lastData;
 
     public RareRewardScreen(Screen parent) {
         super(UiText.of("experiments.rare_list"));
@@ -67,6 +75,7 @@ public final class RareRewardScreen extends Screen {
         var done = new UiTheme.FlatButton(UiText.of("hud.editor.done"), this::onClose);
         done.setRectangle(btnW, 22, bx + (btnW + gap) * 2, by);
         addRenderableWidget(done);
+        MarketPriceService.tick(true);
         rebuild();
     }
 
@@ -182,9 +191,24 @@ public final class RareRewardScreen extends Screen {
                                     });
                     addRenderableWidget(remove);
                 }
-                rows.add(new Row(key, toggle, remove));
+                rows.add(new Row(key, entry.getValue(), toggle, remove));
             }
+        refreshPrices(true);
         layout();
+    }
+
+    private void refreshPrices(boolean force) {
+        long rev = MarketPriceService.revision();
+        NeuData data = ItemListFeature.data();
+        if (!force && rev == lastPriceRevision && data == lastData) return;
+        lastPriceRevision = rev;
+        lastData = data;
+        MarketPrices prices = MarketPriceService.snapshot();
+        for (var row : rows) {
+            var info = RareRewardPricing.resolve(row.key, row.rawName, prices, data);
+            row.toggle.rightLabel = info.text();
+            row.toggle.rightColor = info.priced() ? PRICE_COLOR : UiTheme.MUTED;
+        }
     }
 
     private static final Pattern QTY_EDGE =
@@ -197,7 +221,7 @@ public final class RareRewardScreen extends Screen {
     private void layout() {
         int h = FontSizing.height(26), available = Math.max(1, height - 98);
         scroll = Math.clamp(scroll, 0, Math.max(0, rows.size() * h - available));
-        int rowW = Math.min(400, width - 16), rowX = Math.max(8, width / 2 - rowW / 2), delW = 24;
+        int rowW = Math.min(440, width - 16), rowX = Math.max(8, width / 2 - rowW / 2), delW = 24;
         for (int i = 0; i < rows.size(); i++) {
             var row = rows.get(i);
             int y = 58 + i * h - (int) scroll;
@@ -234,6 +258,8 @@ public final class RareRewardScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float delta) {
+        MarketPriceService.tick(true);
+        refreshPrices(false);
         UiTheme.apply();
         g.fill(0, 0, width, height, UiTheme.BG);
         g.centeredText(font, getTitle(), width / 2, 10, UiTheme.TEXT);

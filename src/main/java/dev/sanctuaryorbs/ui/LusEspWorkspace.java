@@ -14,7 +14,9 @@ import dev.sanctuaryorbs.esp.EspSkyblockMobTypes;
 import dev.sanctuaryorbs.hud.NotificationHud;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -35,6 +37,7 @@ final class LusEspWorkspace implements LusSettingsList.BlockHost {
     final EspConfig.Rule rule;
     final boolean blocks;
     private final Set<EspCondition> collapsed = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final Set<String> collapsedGroups = new HashSet<>();
     EspCondition selectedGroup;
     private EspCondition dragged, dragParent;
     private EspCondition.Type draggedType;
@@ -186,48 +189,93 @@ final class LusEspWorkspace implements LusSettingsList.BlockHost {
                                                 UiText.of("share.failed").getString(), false);
                                     }
                                 })));
+        var grouped = new LinkedHashMap<String, List<EspConfig.Rule>>();
         for (var entry : c.rules) {
-            int index = c.rules.indexOf(entry);
-            var open =
-                    new UiTheme.FlatButton(
-                            Component.literal(
-                                    (index + 1)
-                                            + "  "
-                                            + (entry.name.isBlank()
-                                                    ? UiText.of("esp.unnamed").getString()
-                                                    : entry.name)),
-                            () -> ctx.navigate(new LusScreen("esp", entry, false, "")));
-            open.swatch = entry.argb();
-            var enabled =
-                    new UiTheme.ToggleButton(
-                            () -> entry.enabled,
-                            () -> {
-                                entry.enabled = !entry.enabled;
-                                ctx.changed();
-                                OrbHudClient.config.save();
-                                NotificationHud.showNamed(entry.name, entry.enabled);
-                            });
-            var up =
-                    new UiTheme.FlatButton(
-                            Component.literal("↑"),
-                            () -> {
-                                ConditionModules.move(c, entry, -1);
-                                ctx.changed();
-                                ctx.refresh();
-                            });
-            up.active = index > 0;
-            up.setTooltip(Tooltip.create(UiText.of("esp.up")));
-            var down =
-                    new UiTheme.FlatButton(
-                            Component.literal("↓"),
-                            () -> {
-                                ConditionModules.move(c, entry, 1);
-                                ctx.changed();
-                                ctx.refresh();
-                            });
-            down.active = index < c.rules.size() - 1;
-            down.setTooltip(Tooltip.create(UiText.of("esp.down")));
-            rows.add("", null, List.of(open, enabled, up, down));
+            grouped.computeIfAbsent(EspConfig.normalizeGroup(entry.group), k -> new ArrayList<>())
+                    .add(entry);
+        }
+        boolean showGroups = grouped.keySet().stream().anyMatch(k -> !k.isEmpty());
+        if (!showGroups) {
+            for (var entry : c.rules) {
+                addOverviewRuleRow(ctx, c, entry, false);
+            }
+        } else {
+            for (var groupEntry : grouped.entrySet()) {
+                String groupKey = groupEntry.getKey();
+                var groupRules = groupEntry.getValue();
+                int enabledCount = 0;
+                for (var r : groupRules) if (r.enabled) enabledCount++;
+                boolean isCollapsed = collapsedGroups.contains(groupKey);
+                String groupTitle =
+                        groupKey.isEmpty()
+                                ? UiText.of("esp.group.ungrouped").getString()
+                                : groupKey;
+                var headerBtn =
+                        new UiTheme.FlatButton(
+                                Component.literal(
+                                        (isCollapsed ? "▸ " : "▾ ")
+                                                + groupTitle
+                                                + " ("
+                                                + enabledCount
+                                                + "/"
+                                                + groupRules.size()
+                                                + ")"),
+                                () -> {
+                                    if (!collapsedGroups.remove(groupKey))
+                                        collapsedGroups.add(groupKey);
+                                    ctx.refresh();
+                                });
+                final boolean nextEnabled = enabledCount == 0;
+                final boolean anyEnabled = enabledCount > 0;
+                var groupToggle =
+                        new UiTheme.ToggleButton(
+                                () -> anyEnabled,
+                                () -> {
+                                    for (var r : groupRules) r.enabled = nextEnabled;
+                                    ctx.changed();
+                                    OrbHudClient.config.save();
+                                    NotificationHud.showNamed(groupTitle, nextEnabled);
+                                    ctx.refresh();
+                                });
+                var addInGroup =
+                        new UiTheme.FlatButton(
+                                Component.literal("+"),
+                                () -> {
+                                    var next = new EspConfig.Rule();
+                                    next.group = groupKey;
+                                    next.name =
+                                            UiText.of("esp.new_rule", c.rules.size() + 1)
+                                                    .getString();
+                                    c.rules.add(
+                                            ConditionModules.insertIndexForGroup(c, groupKey),
+                                            next);
+                                    collapsedGroups.remove(groupKey);
+                                    ctx.changed();
+                                    ctx.navigate(new LusScreen("esp", next, false, ""));
+                                });
+                addInGroup.setTooltip(Tooltip.create(UiText.of("esp.group.add_rule")));
+                var exportGroup =
+                        new UiTheme.FlatButton(
+                                Component.literal("⇪"),
+                                () -> {
+                                    try {
+                                        ctx.minecraft.keyboardHandler.setClipboard(
+                                                ConfigShareCodec.exportEspRules(groupRules));
+                                        NotificationHud.showNamed(
+                                                UiText.of("share.exported").getString(), true);
+                                    } catch (Exception ex) {
+                                        NotificationHud.showNamed(
+                                                UiText.of("share.failed").getString(), false);
+                                    }
+                                });
+                exportGroup.setTooltip(Tooltip.create(UiText.of("esp.group.export")));
+                rows.add("", null, List.of(headerBtn, groupToggle, addInGroup, exportGroup));
+                if (!isCollapsed) {
+                    for (var entry : groupRules) {
+                        addOverviewRuleRow(ctx, c, entry, true);
+                    }
+                }
+            }
         }
         if (c.rules.isEmpty()) rows.note("esp.empty");
         rows.heading("esp.presets");
@@ -247,6 +295,69 @@ final class LusEspWorkspace implements LusSettingsList.BlockHost {
         }
     }
 
+    private void addOverviewRuleRow(
+            LusSectionContext ctx, EspConfig c, EspConfig.Rule entry, boolean withinGroup) {
+        int index = c.rules.indexOf(entry);
+        String prefix = withinGroup ? "  " : "";
+        var open =
+                new UiTheme.FlatButton(
+                        Component.literal(
+                                prefix
+                                        + (index + 1)
+                                        + "  "
+                                        + (entry.name.isBlank()
+                                                ? UiText.of("esp.unnamed").getString()
+                                                : entry.name)),
+                        () -> ctx.navigate(new LusScreen("esp", entry, false, "")));
+        open.swatch = entry.argb();
+        var enabled =
+                new UiTheme.ToggleButton(
+                        () -> entry.enabled,
+                        () -> {
+                            entry.enabled = !entry.enabled;
+                            ctx.changed();
+                            OrbHudClient.config.save();
+                            NotificationHud.showNamed(entry.name, entry.enabled);
+                        });
+        boolean canUp =
+                withinGroup ? hasNeighborInGroup(c, entry, -1) : index > 0;
+        boolean canDown =
+                withinGroup ? hasNeighborInGroup(c, entry, 1) : index < c.rules.size() - 1;
+        var up =
+                new UiTheme.FlatButton(
+                        Component.literal("↑"),
+                        () -> {
+                            if (withinGroup) ConditionModules.moveWithinGroup(c, entry, -1);
+                            else ConditionModules.move(c, entry, -1);
+                            ctx.changed();
+                            ctx.refresh();
+                        });
+        up.active = canUp;
+        up.setTooltip(Tooltip.create(UiText.of("esp.up")));
+        var down =
+                new UiTheme.FlatButton(
+                        Component.literal("↓"),
+                        () -> {
+                            if (withinGroup) ConditionModules.moveWithinGroup(c, entry, 1);
+                            else ConditionModules.move(c, entry, 1);
+                            ctx.changed();
+                            ctx.refresh();
+                        });
+        down.active = canDown;
+        down.setTooltip(Tooltip.create(UiText.of("esp.down")));
+        ctx.rows().add("", null, List.of(open, enabled, up, down));
+    }
+
+    private static boolean hasNeighborInGroup(EspConfig c, EspConfig.Rule rule, int step) {
+        int index = c.rules.indexOf(rule);
+        if (index < 0) return false;
+        String group = EspConfig.normalizeGroup(rule.group);
+        for (int i = index + step; i >= 0 && i < c.rules.size(); i += step) {
+            if (group.equals(EspConfig.normalizeGroup(c.rules.get(i).group))) return true;
+        }
+        return false;
+    }
+
     private void rulePage(LusSectionContext ctx) {
         var rows = ctx.rows();
         rows.add(
@@ -263,6 +374,31 @@ final class LusEspWorkspace implements LusSettingsList.BlockHost {
                 List.of(
                         ctx.input(
                                 rule.name, 128, s -> true, s -> rule.name = s, "esp.rule_name")));
+        var pickGroup =
+                new UiTheme.FlatButton(
+                        Component.literal("▾"),
+                        () ->
+                                ctx.navigate(
+                                        new EspGroupPickerScreen(
+                                                ctx.screen,
+                                                rule.group,
+                                                g -> {
+                                                    rule.group = EspConfig.normalizeGroup(g);
+                                                    ctx.changed();
+                                                    OrbHudClient.config.save();
+                                                })));
+        pickGroup.setTooltip(Tooltip.create(UiText.of("esp.rule_group.picker")));
+        rows.add(
+                "esp.rule_group",
+                UiText.of("esp.rule_group"),
+                List.of(
+                        ctx.input(
+                                rule.group,
+                                32,
+                                s -> true,
+                                s -> rule.group = EspConfig.normalizeGroup(s),
+                                "esp.rule_group"),
+                        pickGroup));
         ctx.toggle("esp.rule_enabled", () -> rule.enabled, () -> rule.enabled = !rule.enabled);
         var color =
                 new UiTheme.FlatButton(
@@ -280,6 +416,12 @@ final class LusEspWorkspace implements LusSettingsList.BlockHost {
         thickness.onChange = ctx::changed;
         rows.add("esp.width", UiText.of("esp.width"), List.of(thickness));
         ctx.toggle("esp.tracer", () -> rule.tracer, () -> rule.tracer = !rule.tracer);
+        // #if CHEAT
+        ctx.toggle(
+                "esp.rule_through_walls",
+                () -> rule.throughWalls,
+                () -> rule.throughWalls = !rule.throughWalls);
+        // #endif
         ctx.discoveryOverride(
                 "esp",
                 () -> rule.discoveryOverride,

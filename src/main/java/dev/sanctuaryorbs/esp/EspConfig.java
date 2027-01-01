@@ -15,10 +15,12 @@ public final class EspConfig {
     public static final class Rule {
         public boolean simpleMode = true;
         public String name = "";
+        public String group = "";
         public boolean enabled = true;
         public String color = "#55FFFF";
         public float width = 2;
         public boolean tracer = false;
+        public boolean throughWalls = false;
         public EspCondition condition;
         public String nameContains = "";
         public String skyblockMobType = "";
@@ -68,10 +70,12 @@ public final class EspConfig {
         rules.removeIf(java.util.Objects::isNull);
         for (var rule : rules) {
             if (rule.name == null) rule.name = "";
+            rule.group = normalizeGroup(rule.group);
             if (rule.nameContains == null) rule.nameContains = "";
             rule.skyblockMobType = EspSkyblockMobTypes.normalize(rule.skyblockMobType);
             rule.mobType = EspMobTypes.normalize(rule.mobType);
             rule.location = EspLocation.normalize(rule.location);
+            rule.throughWalls = !BuildEdition.espDepth(!rule.throughWalls);
             if (!validColor(rule.color)) rule.color = "#55FFFF";
             if (!Float.isFinite(rule.width)) rule.width = 2;
             rule.width = Math.clamp(rule.width, 1, 10);
@@ -80,6 +84,13 @@ public final class EspConfig {
             if (rule.discovery == null) rule.discovery = new DiscoveryConfig();
             rule.discovery.normalize();
         }
+    }
+
+    public static String normalizeGroup(String raw) {
+        if (raw == null) return "";
+        String collapsed = raw.trim().replaceAll("\\s+", " ");
+        if (collapsed.isEmpty()) return "";
+        return collapsed.length() > 32 ? collapsed.substring(0, 32).trim() : collapsed;
     }
 
     public static boolean validColor(String color) {

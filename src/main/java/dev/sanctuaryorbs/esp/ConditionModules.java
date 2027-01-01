@@ -1,6 +1,8 @@
 package dev.sanctuaryorbs.esp;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 /** Edits existing trees without changing their logical meaning during migration. */
 public final class ConditionModules {
@@ -56,6 +58,38 @@ public final class ConditionModules {
         if (index < 0 || to < 0 || to >= config.rules.size()) return false;
         java.util.Collections.swap(config.rules, index, to);
         return true;
+    }
+
+    public static boolean moveWithinGroup(EspConfig config, EspConfig.Rule rule, int delta) {
+        int index = config.rules.indexOf(rule);
+        if (index < 0 || delta == 0) return false;
+        String group = EspConfig.normalizeGroup(rule.group);
+        int step = delta < 0 ? -1 : 1;
+        for (int i = index + step; i >= 0 && i < config.rules.size(); i += step) {
+            if (group.equals(EspConfig.normalizeGroup(config.rules.get(i).group))) {
+                java.util.Collections.swap(config.rules, index, i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static int insertIndexForGroup(EspConfig config, String group) {
+        String norm = EspConfig.normalizeGroup(group);
+        int last = -1;
+        for (int i = 0; i < config.rules.size(); i++) {
+            if (norm.equals(EspConfig.normalizeGroup(config.rules.get(i).group))) last = i;
+        }
+        return last >= 0 ? last + 1 : config.rules.size();
+    }
+
+    public static List<String> groupNames(EspConfig config) {
+        var names = new LinkedHashSet<String>();
+        for (var rule : config.rules) {
+            String g = EspConfig.normalizeGroup(rule.group);
+            if (!g.isEmpty()) names.add(g);
+        }
+        return List.copyOf(names);
     }
 
     public static boolean insert(

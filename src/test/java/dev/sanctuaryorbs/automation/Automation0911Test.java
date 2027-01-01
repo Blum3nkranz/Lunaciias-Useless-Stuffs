@@ -144,7 +144,9 @@ class Automation0911Test {
         assertEquals(Tier.ULTRA_RARE, tier(List.of("ultra rare reward")));
         assertEquals(Tier.ULTRA_RARE, tier(List.of("ULTRA–RARE")));
         assertEquals(Tier.RARE, tier(List.of("RARE BOOK")));
-        assertEquals(Tier.NORMAL, tier(List.of("§dLEGENDARY")));
+        assertEquals(Tier.ULTRA_RARE, tier(List.of("§dLEGENDARY")));
+        assertEquals(Tier.NORMAL, tier(List.of("Deals damage to legendary mobs", "COMMON")));
+        assertEquals(Tier.NORMAL, tier(List.of("Skill Exp Reward")));
     }
 
     @Test
@@ -1217,5 +1219,148 @@ class Automation0911Test {
         assertTrue(
                 dev.sanctuaryorbs.ui.SettingsSearch.find(cfg, "background").stream()
                         .anyMatch(e -> e.key().equals("experiments.allow_background")));
+    }
+
+    @Test
+    void goldenBountyAndNonBookJackpotsAreUltraRare() {
+        var goldenBountyLore =
+                List.of(
+                        "Combinable in Anvil",
+                        "",
+                        "When applied to a weapon, increases",
+                        "its Scavenger level by 1!",
+                        "Can be applied once.",
+                        "Requires Scavenger V!",
+                        "",
+                        "LEGENDARY");
+        assertEquals(Tier.ULTRA_RARE, tier(goldenBountyLore));
+        assertEquals(Tier.ULTRA_RARE, tier(List.of("Enchanting Pet", "", "LEGENDARY PET")));
+        assertEquals(Tier.RARE, tier(List.of("Fish me once", "", "SPECIAL")));
+        assertEquals(Tier.RARE, tier(List.of("Special fish", "", "VERY SPECIAL")));
+        assertEquals(Tier.ULTRA_RARE, tier(List.of("Cosmetic", "", "MYTHIC")));
+        assertEquals(Tier.RARE, tier(List.of("Permanent boost", "", "EPIC")));
+        assertEquals(Tier.RARE, tier(List.of("Enchanting Pet", "", "EPIC PET")));
+        assertEquals(
+                Tier.NORMAL,
+                tier(List.of("Deals bonus damage to legendary sea creatures", "UNCOMMON")));
+
+        for (String id :
+                List.of(
+                        "PESTHUNTING_GUIDE",
+                        "CHAIN_END_TIMES",
+                        "ENDSTONE_IDOL",
+                        "ENSNARED_SNAIL",
+                        "FATEFUL_STINGER",
+                        "GOLD_BOTTLE_CAP",
+                        "GOLDEN_BOUNTY",
+                        "OCTOPUS_TENDRIL",
+                        "SEVERED_HAND",
+                        "SEVERED_PINCER",
+                        "TROUBLED_BUBBLE",
+                        "VIBRANT_CORAL",
+                        "DYE_NADESHIKO")) {
+            assertTrue(
+                    ExperimentRewards.isUltraRareItem(id, "", Map.of(), List.of()),
+                    "Expected ULTRA_RARE for id=" + id);
+        }
+        assertTrue(
+                ExperimentRewards.isUltraRareItem("DYE_CYCLAMEN", "Cyclamen Dye", Map.of(), List.of()));
+        assertTrue(ExperimentRewards.isUltraRareItem("", "Golden Bounty", Map.of(), List.of()));
+        assertFalse(
+                ExperimentRewards.isUltraRareItem(
+                        "EXPERIMENT_THE_FISH", "Experiment the Fish", Map.of(), List.of()));
+        for (String book :
+                List.of(
+                        "Cleave VI",
+                        "Cubism VI",
+                        "Execute VI",
+                        "Gravity VI",
+                        "Prosecute VI",
+                        "Chance V",
+                        "Drain V",
+                        "Syphon V",
+                        "First Strike V",
+                        "Life Steal V",
+                        "Looting V",
+                        "Triple-Strike V",
+                        "Snipe IV")) {
+            assertTrue(
+                    ExperimentRewards.isUltraRareItem(
+                            "", "Enchanted Book", Map.of(), List.of(book)),
+                    "Expected ULTRA_RARE for book=" + book);
+        }
+        assertTrue(
+                ExperimentRewards.isUltraRareItem(
+                        "", "Enchanted Book", Map.of("prosecute", 6), List.of()));
+        assertTrue(
+                ExperimentRewards.isUltraRareItem(
+                        "", "Enchanted Book", Map.of("power", 7), List.of()));
+        assertTrue(
+                ExperimentRewards.isUltraRareItem(
+                        "", "Enchanted Book", Map.of(), List.of("critical vii")));
+        for (String rareBook :
+                List.of("Power VI", "Sharpness VI", "Drain IV", "Chance IV", "Venomous VI")) {
+            assertFalse(
+                    ExperimentRewards.isUltraRareItem(
+                            "", "Enchanted Book", Map.of(), List.of(rareBook)),
+                    "Regular RARE book must not be ULTRA_RARE: " + rareBook);
+        }
+        assertFalse(
+                ExperimentRewards.isUltraRareItem(
+                        "TITANIC_EXP_BOTTLE", "Titanic Experience Bottle", Map.of(), List.of()));
+    }
+
+    @Test
+    void goldenBountyInstantFindAndPairMatch() {
+        var goldenBounty =
+                new Reward(
+                        "GOLDEN_BOUNTY:1",
+                        "Golden Bounty",
+                        tier(
+                                List.of(
+                                        "Combinable in Anvil",
+                                        "",
+                                        "When applied to a weapon, increases",
+                                        "its Scavenger level by 1!",
+                                        "LEGENDARY")),
+                        RewardKind.ITEM,
+                        1);
+        assertEquals(Tier.ULTRA_RARE, goldenBounty.tier());
+        var xp = reward("xp:1", Tier.NORMAL, RewardKind.EXPERIENCE);
+
+        var h = new SuperpairsHandler(bound -> 0);
+        h.policy(
+                new Policy(
+                        true,
+                        true,
+                        4,
+                        false,
+                        false,
+                        true,
+                        ExperimentConfig.InstantFindMode.HIGH_OR_BLIND));
+        h.observe(List.of(shown(28, goldenBounty), back(21), back(15)), 21, true, Turn.INSTANT, 1);
+        assertEquals(
+                28,
+                h.recommendation(),
+                "Instant Find must immediately pick known Golden Bounty");
+
+        // Without Instant Find: after both Golden Bounty cards are revealed, immediately pair 21 & 28.
+        var h2 = new SuperpairsHandler(bound -> 0);
+        h2.policy(
+                new Policy(
+                        true,
+                        true,
+                        4,
+                        false,
+                        false,
+                        true,
+                        ExperimentConfig.InstantFindMode.HIGH_OR_BLIND));
+        h2.observe(List.of(shown(28, goldenBounty), back(21), back(15)), 18, false, Turn.FIRST, 1);
+        h2.observe(List.of(back(28), back(21), shown(15, xp)), 17, false, Turn.SECOND, 2);
+        h2.observe(List.of(back(28), shown(21, goldenBounty), back(15)), 16, false, Turn.FIRST, 3);
+        int first = h2.recommendation();
+        assertTrue(first == 21 || first == 28, "Must immediately start pairing Golden Bounty");
+        h2.observe(List.of(shown(21, goldenBounty), back(28), back(15)), 15, false, Turn.SECOND, 4);
+        assertEquals(28, h2.recommendation(), "Must complete the Golden Bounty pair");
     }
 }

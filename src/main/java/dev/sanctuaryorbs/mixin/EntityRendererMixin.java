@@ -3,6 +3,7 @@
 // licensed under GNU LGPL v3 or later (licenses/SkyPocket-LGPL-3.0.txt).
 package dev.sanctuaryorbs.mixin;
 
+import dev.sanctuaryorbs.damage.DamageNumberTracker;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -19,8 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityRendererMixin {
     @Inject(method = "getNameTag", at = @At("HEAD"), cancellable = true, require = 0)
     private void lus$hideWolfSummonNameTag(Entity entity, CallbackInfoReturnable<Component> cir) {
-        if (Minecraft.getInstance().level != null && WolfSlayerHelper.shouldHideLabel(entity)) {
+        if (Minecraft.getInstance().level == null) return;
+        if (WolfSlayerHelper.shouldHideLabel(entity)) {
             cir.setReturnValue(Component.empty());
+            return;
+        }
+        Component dmg = DamageNumberTracker.resolveNameTag(entity);
+        if (dmg != null) {
+            cir.setReturnValue(dmg);
         }
     }
 
@@ -40,7 +47,8 @@ public abstract class EntityRendererMixin {
         Component nameTag = state.nameTag;
         if (nameTag != null
                 && nameTag.getString().isEmpty()
-                && WolfSlayerHelper.shouldHideLabel(entity)) {
+                && (WolfSlayerHelper.shouldHideLabel(entity)
+                        || DamageNumberTracker.shouldSuppressNameTag(entity))) {
             state.nameTag = null;
         }
     }

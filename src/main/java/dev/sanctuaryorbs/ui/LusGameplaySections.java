@@ -8,6 +8,11 @@ import dev.sanctuaryorbs.mining.CorpseIdentity;
 import dev.sanctuaryorbs.mining.GlaciteVeinFeature;
 import dev.sanctuaryorbs.mining.MineshaftCorpses;
 import dev.sanctuaryorbs.mining.PickaxeAbilityFeature;
+import dev.sanctuaryorbs.safari.SafariCritterCatalog;
+import dev.sanctuaryorbs.safari.SafariEsp;
+import dev.sanctuaryorbs.safari.SafariTracker;
+import dev.sanctuaryorbs.slayer.BlazeDaggerConfig;
+import dev.sanctuaryorbs.slayer.BlazeDaggerHelper;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -1216,4 +1221,214 @@ final class LusGameplaySections {
     }
 
     // #endif
+
+    static void safari(LusSectionContext ctx) {
+        var c = OrbHudClient.config.safari;
+        var rows = ctx.rows();
+        ctx.toggle(
+                "safari.enabled",
+                () -> c.enabled,
+                () -> {
+                    c.enabled = !c.enabled;
+                    SafariEsp.clearTargets();
+                });
+        // #if CHEAT
+        ctx.toggle(
+                "safari.through_walls",
+                () -> c.throughWalls,
+                () -> c.throughWalls = !c.throughWalls);
+        // #endif
+        ctx.toggle(
+                "safari.uncaught_only",
+                () -> c.uncaughtOnly,
+                () -> c.uncaughtOnly = !c.uncaughtOnly);
+        ctx.toggle("safari.tracers", () -> c.tracers, () -> c.tracers = !c.tracers);
+        ctx.integerSetting(
+                "safari.max_distance", 16, 256, () -> c.maxDistance, v -> c.maxDistance = v, "m");
+        var width =
+                ctx.slider(
+                        1,
+                        6,
+                        () -> c.lineWidth,
+                        v -> c.lineWidth = Math.round(v * 10) / 10f,
+                        v -> String.format(Locale.ROOT, "%.1f px", v));
+        rows.add("safari.line_width", UiText.of("safari.line_width"), List.of(width));
+        ctx.liveStatus(
+                "safari.caught_status",
+                () ->
+                        UiText.of(
+                                        "safari.caught_status",
+                                        SafariTracker.caughtCount(),
+                                        SafariCritterCatalog.CRITTERS.size())
+                                .getString());
+        rows.add(
+                "safari.reset_caught",
+                null,
+                List.of(
+                        LusSectionContext.flat(
+                                "safari.reset_caught",
+                                () -> {
+                                    SafariTracker.reset();
+                                    dev.sanctuaryorbs.hud.NotificationHud.showNamed(
+                                            UiText.of("safari.reset_caught.done").getString(),
+                                            true);
+                                    ctx.refresh();
+                                })));
+        rows.heading("safari.group.targets");
+        ctx.toggle("safari.show_hidden", () -> c.showHidden, () -> c.showHidden = !c.showHidden);
+        ctx.colorSetting("safari.hidden_color", c.hiddenColor, v -> c.hiddenColor = v);
+        ctx.toggle(
+                "safari.show_sparkling",
+                () -> c.showSparkling,
+                () -> c.showSparkling = !c.showSparkling);
+        ctx.colorSetting("safari.sparkling_color", c.sparklingColor, v -> c.sparklingColor = v);
+        ctx.toggle(
+                "safari.show_legendary",
+                () -> c.showLegendary,
+                () -> c.showLegendary = !c.showLegendary);
+        ctx.colorSetting("safari.legendary_color", c.legendaryColor, v -> c.legendaryColor = v);
+        ctx.toggle("safari.show_epic", () -> c.showEpic, () -> c.showEpic = !c.showEpic);
+        ctx.colorSetting("safari.epic_color", c.epicColor, v -> c.epicColor = v);
+        ctx.toggle("safari.show_rare", () -> c.showRare, () -> c.showRare = !c.showRare);
+        ctx.colorSetting("safari.rare_color", c.rareColor, v -> c.rareColor = v);
+        ctx.toggle(
+                "safari.show_uncommon",
+                () -> c.showUncommon,
+                () -> c.showUncommon = !c.showUncommon);
+        ctx.colorSetting("safari.uncommon_color", c.uncommonColor, v -> c.uncommonColor = v);
+        ctx.toggle("safari.show_common", () -> c.showCommon, () -> c.showCommon = !c.showCommon);
+        ctx.colorSetting("safari.common_color", c.commonColor, v -> c.commonColor = v);
+    }
+
+    static void blazeDagger(LusSectionContext ctx) {
+        var c = OrbHudClient.config.blazeDagger;
+        var rows = ctx.rows();
+        ctx.toggle(
+                "blazedagger.enabled",
+                () -> c.enabled,
+                () -> {
+                    c.enabled = !c.enabled;
+                    BlazeDaggerHelper.reset();
+                });
+        ctx.liveStatus("blazedagger.status", BlazeDaggerHelper::status);
+        var modeBtn =
+                LusSectionContext.flat(
+                        c.mode == BlazeDaggerConfig.Mode.AUTO
+                                ? "blazedagger.mode.auto"
+                                : "blazedagger.mode.semi_manual",
+                        () -> {
+                            c.mode =
+                                    c.mode == BlazeDaggerConfig.Mode.AUTO
+                                            ? BlazeDaggerConfig.Mode.SEMI_MANUAL
+                                            : BlazeDaggerConfig.Mode.AUTO;
+                            BlazeDaggerHelper.reset();
+                            ctx.changed();
+                            ctx.refresh();
+                        });
+        rows.add("blazedagger.mode", UiText.of("blazedagger.mode"), List.of(modeBtn));
+        rows.note("blazedagger.mode.hint");
+        var delaySlider =
+                ctx.slider(
+                        0,
+                        300,
+                        () -> c.swapDelayMs,
+                        v -> c.swapDelayMs = (int) Math.round(v),
+                        v -> {
+                            int n = (int) Math.round(v);
+                            return n == 0
+                                    ? UiText.of("blazedagger.swap_delay.instant").getString()
+                                    : n + " ms";
+                        });
+        delaySlider.keyboardStep = 5;
+        rows.add("blazedagger.swap_delay", UiText.of("blazedagger.swap_delay"), List.of(delaySlider));
+        var retrySlider =
+                ctx.slider(
+                        200,
+                        1000,
+                        () -> c.attuneRetryTimeoutMs,
+                        v -> c.attuneRetryTimeoutMs = (int) Math.round(v),
+                        v -> Math.round(v) + " ms");
+        retrySlider.keyboardStep = 20;
+        rows.add(
+                "blazedagger.retry_timeout",
+                UiText.of("blazedagger.retry_timeout"),
+                List.of(retrySlider));
+        var rangeSlider =
+                ctx.slider(
+                        3.0,
+                        12.0,
+                        () -> c.targetRange,
+                        v -> c.targetRange = Math.round(v * 2.0) / 2.0,
+                        v -> String.format(Locale.ROOT, "%.1f m", v));
+        rangeSlider.keyboardStep = 0.5;
+        rows.add(
+                "blazedagger.target_range",
+                UiText.of("blazedagger.target_range"),
+                List.of(rangeSlider));
+        ctx.toggle(
+                "blazedagger.fallback_cone",
+                () -> c.fallbackNearestInCone,
+                () -> c.fallbackNearestInCone = !c.fallbackNearestInCone);
+        rows.note("blazedagger.fallback_cone.hint");
+        ctx.toggle(
+                "blazedagger.crimson_isle_only",
+                () -> c.crimsonIsleOnly,
+                () -> {
+                    c.crimsonIsleOnly = !c.crimsonIsleOnly;
+                    BlazeDaggerHelper.reset();
+                });
+
+        rows.heading("blazedagger.group.prediction");
+        ctx.toggle(
+                "blazedagger.predict_last_hit",
+                () -> c.predictLastHit,
+                () -> c.predictLastHit = !c.predictLastHit);
+        rows.note("blazedagger.predict_last_hit.hint");
+        var predDelay =
+                ctx.slider(
+                        0,
+                        150,
+                        () -> c.predictDelayMs,
+                        v -> c.predictDelayMs = (int) Math.round(v),
+                        v -> Math.round(v) + " ms");
+        predDelay.keyboardStep = 10;
+        rows.add(
+                "blazedagger.predict_delay",
+                UiText.of("blazedagger.predict_delay"),
+                List.of(predDelay));
+        var predRollback =
+                ctx.slider(
+                        200,
+                        800,
+                        () -> c.predictRollbackMs,
+                        v -> c.predictRollbackMs = (int) Math.round(v),
+                        v -> Math.round(v) + " ms");
+        predRollback.keyboardStep = 20;
+        rows.add(
+                "blazedagger.predict_rollback",
+                UiText.of("blazedagger.predict_rollback"),
+                List.of(predRollback));
+        ctx.toggle(
+                "blazedagger.pre_attune_downtime",
+                () -> c.preAttuneDowntime,
+                () -> c.preAttuneDowntime = !c.preAttuneDowntime);
+        rows.note("blazedagger.pre_attune_downtime.hint");
+        ctx.toggle(
+                "blazedagger.post_kill_reset",
+                () -> c.postKillReset,
+                () -> c.postKillReset = !c.postKillReset);
+        rows.note("blazedagger.post_kill_reset.hint");
+
+        rows.heading("blazedagger.group.hud");
+        ctx.toggle("blazedagger.show_hud", () -> c.showHud, () -> c.showHud = !c.showHud);
+        var hudY =
+                ctx.slider(
+                        -160,
+                        120,
+                        () -> c.hudOffsetY,
+                        v -> c.hudOffsetY = (int) Math.round(v),
+                        v -> Math.round(v) + " px");
+        hudY.keyboardStep = 2;
+        rows.add("blazedagger.hud_offset_y", UiText.of("blazedagger.hud_offset_y"), List.of(hudY));
+    }
 }

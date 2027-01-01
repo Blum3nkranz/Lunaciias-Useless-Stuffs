@@ -30,8 +30,9 @@ public final class ItemInfoPane {
     private static int recipeBtnX, recipeBtnY, recipeBtnW, recipeBtnH;
     private static int usageBtnX, usageBtnY, usageBtnW, usageBtnH;
     private static int marketBtnX, marketBtnY, marketBtnW, marketBtnH;
+    private static int trendBtnX, trendBtnY, trendBtnW, trendBtnH;
     private static int copyIdX, copyIdY, copyIdW, copyIdH;
-    private static boolean hasRecipeBtn, hasUsageBtn, hasWikiBtn, hasMarketBtn;
+    private static boolean hasRecipeBtn, hasUsageBtn, hasWikiBtn, hasMarketBtn, hasTrendBtn;
 
     private static String cachedItemId;
     private static int cachedContentW = -1;
@@ -267,6 +268,30 @@ public final class ItemInfoPane {
                     lbl,
                     inside(mx, my, marketBtnX, marketBtnY, marketBtnW, marketBtnH),
                     UiTheme.CARD);
+            bx += marketBtnW + gap;
+        }
+        hasTrendBtn = !"SKYBLOCK_MENU".equals(itemId);
+        if (hasTrendBtn) {
+            String lbl = zh ? "趋势" : "Trend";
+            int w = font.width(lbl) + 10;
+            if (bx + w > paneX + paneW - 8) {
+                bx = contentX;
+                btnY += btnH + 3;
+            }
+            trendBtnX = bx;
+            trendBtnY = btnY;
+            trendBtnW = Math.min(contentW, w);
+            trendBtnH = btnH;
+            drawButton(
+                    g,
+                    font,
+                    trendBtnX,
+                    trendBtnY,
+                    trendBtnW,
+                    trendBtnH,
+                    lbl,
+                    inside(mx, my, trendBtnX, trendBtnY, trendBtnW, trendBtnH),
+                    UiTheme.CARD);
         }
 
         int bodyTop = btnY + btnH + 6;
@@ -452,6 +477,11 @@ public final class ItemInfoPane {
         if (hasMarketBtn && inside(mx, my, marketBtnX, marketBtnY, marketBtnW, marketBtnH)) {
             playClick();
             ItemListFeature.openAhBz(itemId, ItemListFeature.stackFor(itemId));
+            return true;
+        }
+        if (hasTrendBtn && inside(mx, my, trendBtnX, trendBtnY, trendBtnW, trendBtnH)) {
+            playClick();
+            ItemListFeature.openPriceHistory(itemId);
             return true;
         }
         if (inside(mx, my, copyIdX, copyIdY, copyIdW, copyIdH) && itemId != null) {

@@ -24,6 +24,9 @@ public final class ItemListConfig {
     public boolean tooltipPrices = true;
     public boolean compactTooltipPrices = false;
     public boolean tooltipHints = true;
+    public boolean shiftClickPriceTrend = true;
+    public String priceTrendRange = "7D";
+    public boolean priceTrendStepLine = false;
     public boolean supercraftCalculator = true;
     public int shardCrocodileLevel = 0;
     public boolean shardBuyOrder = false;
@@ -82,6 +85,7 @@ public final class ItemListConfig {
         slotOpacity = Math.clamp(slotOpacity, 0f, 1f);
         sortMode = NeuCatalogFilter.SortMode.parse(sortMode).name();
         filterMode = NeuCatalogFilter.FilterMode.parse(filterMode).name();
+        priceTrendRange = PriceHistoryData.Range.parse(priceTrendRange).label();
         if (favourites == null) favourites = new ArrayList<>();
         else {
             var clean = new LinkedHashSet<String>();

@@ -8,7 +8,9 @@ import dev.sanctuaryorbs.fishing.AutoFishing;
 import dev.sanctuaryorbs.mining.GlaciteVeinFeature;
 import dev.sanctuaryorbs.mining.HollowsScanner;
 // #endif
+import dev.sanctuaryorbs.damage.DamageNumberTracker;
 import dev.sanctuaryorbs.hud.InventoryHudRenderer;
+import dev.sanctuaryorbs.slayer.BlazeDaggerHelper;
 import dev.sanctuaryorbs.slayer.WolfSlayerHelper;
 import dev.sanctuaryorbs.storage.ContainerFeatures;
 import net.minecraft.client.Minecraft;
@@ -22,8 +24,10 @@ import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -31,6 +35,7 @@ import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -61,17 +66,30 @@ public abstract class ClientPacketListenerMixin {
         }
     }
 
+    @Inject(method = "setSubtitleText", at = @At("HEAD"))
+    private void lus$observeSubtitle(
+            ClientboundSetSubtitleTextPacket packet, CallbackInfo ci) {
+        if (!Minecraft.getInstance().isSameThread()) return;
+        BlazeDaggerHelper.onSubtitle(packet.text());
+    }
+
     // --- Container & equipment updates ---
 
     @Inject(method = "handleContainerSetSlot", at = @At("RETURN"))
     private void lus$slot(ClientboundContainerSetSlotPacket p, CallbackInfo ci) {
-        if (p.getContainerId() == 0) InventoryHudRenderer.snapshotPlayerArmor();
+        if (p.getContainerId() == 0) {
+            InventoryHudRenderer.snapshotPlayerArmor();
+            BlazeDaggerHelper.onInventoryUpdated();
+        }
         ContainerFeatures.updated(p.getContainerId(), false);
     }
 
     @Inject(method = "handleContainerContent", at = @At("RETURN"))
     private void lus$content(ClientboundContainerSetContentPacket p, CallbackInfo ci) {
-        if (p.containerId() == 0) InventoryHudRenderer.snapshotPlayerArmor();
+        if (p.containerId() == 0) {
+            InventoryHudRenderer.snapshotPlayerArmor();
+            BlazeDaggerHelper.onInventoryUpdated();
+        }
         ContainerFeatures.updated(p.containerId());
     }
 
@@ -121,6 +139,25 @@ public abstract class ClientPacketListenerMixin {
         if (entity instanceof Wolf wolf) {
             WolfSlayerHelper.onEntityMovePacket(wolf, wolf.getPositionCodec().getBase());
         }
+    }
+
+    // --- Better Damage Number ArmorStand tracking ---
+
+    @Inject(method = "handleSetEntityData", at = @At("TAIL"), require = 0)
+    private void lus$observeDamageStandData(
+            ClientboundSetEntityDataPacket packet, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) return;
+        Entity entity = mc.level.getEntity(packet.id());
+        if (entity instanceof ArmorStand stand) {
+            DamageNumberTracker.onArmorStandMetadata(stand);
+        }
+    }
+
+    @Inject(method = "handleRemoveEntities", at = @At("TAIL"), require = 0)
+    private void lus$cleanupRemovedDamageEntities(
+            ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
+        DamageNumberTracker.onEntitiesRemoved(packet.entityIds());
     }
 
     // #if CHEAT

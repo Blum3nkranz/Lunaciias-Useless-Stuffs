@@ -43,6 +43,7 @@
     "PauseScreenMixin",
     "PictureInPictureRendererMixin",
     "ScreenMixin",
+    "SubmitNodeCollectionMixin",
     "TextDisplayAccessor",
     "WolfAccessor"
   ],

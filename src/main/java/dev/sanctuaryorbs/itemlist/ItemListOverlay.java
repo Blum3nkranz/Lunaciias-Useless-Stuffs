@@ -115,7 +115,7 @@ public final class ItemListOverlay {
 
     public static boolean activeFor(Screen screen) {
         if (!ItemListFeature.config.enabled || temporarilyDisabled || screen == null) return false;
-        if (screen instanceof ItemRecipeScreen) return true;
+        if (screen instanceof ItemRecipeScreen || screen instanceof PriceHistoryScreen) return true;
         return screen instanceof AbstractContainerScreen<?> && !StorageOverlay.owns(screen);
     }
 
@@ -199,7 +199,9 @@ public final class ItemListOverlay {
         clearSubgroup();
         queuedItemTooltipId = null;
         queuedSimpleTooltip = null;
-        if (!(next instanceof AbstractContainerScreen<?>) && !(next instanceof ItemRecipeScreen)) {
+        if (!(next instanceof AbstractContainerScreen<?>)
+                && !(next instanceof ItemRecipeScreen)
+                && !(next instanceof PriceHistoryScreen)) {
             ItemInfoPane.close();
             if (!ItemListFeature.config.keepOpen && !searchHighlightActive()) {
                 paneOpen = false;
@@ -824,6 +826,15 @@ public final class ItemListOverlay {
                                 Component.literal(zh ? "U : 查看用途" : "U : View usages")
                                         .withColor(0xffffdd55));
                     }
+                    if (ItemListFeature.config.shiftClickPriceTrend
+                            && !"SKYBLOCK_MENU".equals(queuedItemTooltipId)) {
+                        lines.add(
+                                Component.literal(
+                                                zh
+                                                        ? "Shift + 左键 : 查看价格趋势"
+                                                        : "Shift + LMB : Price trend")
+                                        .withColor(0xff55e6ff));
+                    }
                     lines.add(
                             Component.literal(
                                             ItemListFeature.config.rightClickWiki
@@ -866,6 +877,8 @@ public final class ItemListOverlay {
 
         double mx = event.x(), my = event.y();
         int btn = event.button();
+        var mc = Minecraft.getInstance();
+        boolean shiftHeld = event.hasShiftDown() || (mc != null && mc.hasShiftDown());
 
         // Always allow interacting with the bottom search row even when collapsed
         boolean hitSearch = searchBox != null && inside(mx, my, searchX, searchY, searchW, searchH);
@@ -937,7 +950,7 @@ public final class ItemListOverlay {
                 int cx = subgroupBarX + 1 + i * 18;
                 int cy = subgroupBarY + 1;
                 if (inside(mx, my, cx - 1, cy - 1, 18, 18)) {
-                    handleItemClick(subgroupItems.get(i), btn);
+                    handleItemClick(subgroupItems.get(i), btn, shiftHeld);
                     return true;
                 }
             }
@@ -1013,14 +1026,18 @@ public final class ItemListOverlay {
         // Grid item click
         String clickedId = gridItemAt(mx, my);
         if (clickedId != null) {
-            handleItemClick(clickedId, btn);
+            handleItemClick(clickedId, btn, shiftHeld);
             return true;
         }
         return true;
     }
 
-    private static void handleItemClick(String neuId, int button) {
+    private static void handleItemClick(String neuId, int button, boolean shiftHeld) {
         if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+            if (shiftHeld && ItemListFeature.config.shiftClickPriceTrend) {
+                if (ItemListFeature.openPriceHistory(neuId)) playClick();
+                return;
+            }
             if (ItemListFeature.openItemAction(neuId)) playClick();
         } else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             ItemListFeature.openInfoOrWiki(neuId);

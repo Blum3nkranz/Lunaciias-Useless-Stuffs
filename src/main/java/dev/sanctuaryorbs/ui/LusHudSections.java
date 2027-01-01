@@ -1,6 +1,8 @@
 package dev.sanctuaryorbs.ui;
 
 import dev.sanctuaryorbs.OrbHudClient;
+import dev.sanctuaryorbs.damage.DamageNumberConfig;
+import dev.sanctuaryorbs.damage.DamageNumberTracker;
 import dev.sanctuaryorbs.core.ConfigShareCodec;
 import dev.sanctuaryorbs.core.UpdateChecker;
 import dev.sanctuaryorbs.esp.CustomEsp;
@@ -466,6 +468,219 @@ final class LusHudSections {
         var box = ctx.input(value, ScoreboardConfig.MAX_TEXT_LENGTH, s -> true, setter, key);
         box.setTooltip(Tooltip.create(UiText.of("scoreboard.format_hint")));
         return box;
+    }
+
+    static void nametagTweaks(LusSectionContext ctx) {
+        var c = OrbHudClient.config.nametagTweaks;
+        ctx.toggle("nametagtweaks.enabled", () -> c.enabled, () -> c.enabled = !c.enabled);
+        ctx.percentSetting(
+                "nametagtweaks.bg_opacity",
+                NametagTweaksConfig.MIN_OPACITY,
+                NametagTweaksConfig.MAX_OPACITY,
+                () -> c.backgroundOpacity,
+                v -> c.backgroundOpacity = v);
+        ctx.colorSetting(
+                "nametagtweaks.bg_color",
+                c.backgroundColor,
+                v -> c.backgroundColor = 0xff000000 | (v & 0x00ffffff));
+        var scale =
+                ctx.slider(
+                        NametagTweaksConfig.MIN_SCALE,
+                        NametagTweaksConfig.MAX_SCALE,
+                        () -> c.scale,
+                        v -> c.scale = Math.round(v * 20.0) / 20.0,
+                        v -> Math.round(v * 100) + "%");
+        scale.keyboardStep = 0.05;
+        ctx.add("nametagtweaks.scale", UiText.of("nametagtweaks.scale"), List.of(scale));
+        ctx.integerSetting(
+                "nametagtweaks.y_offset",
+                NametagTweaksConfig.MIN_Y_OFFSET,
+                NametagTweaksConfig.MAX_Y_OFFSET,
+                () -> c.yOffset,
+                v -> c.yOffset = v,
+                " px");
+        ctx.toggle(
+                "nametagtweaks.text_shadow",
+                () -> c.textShadow,
+                () -> c.textShadow = !c.textShadow);
+        ctx.note("nametagtweaks.hint");
+    }
+
+    static void damageNumber(LusSectionContext ctx) {
+        var c = OrbHudClient.config.damageNumber;
+        var rows = ctx.rows();
+        ctx.toggle(
+                "damagenumber.enabled",
+                () -> c.enabled,
+                () -> {
+                    c.enabled = !c.enabled;
+                    DamageNumberTracker.clear();
+                });
+
+        rows.heading("damagenumber.group.compact");
+        ctx.toggle(
+                "damagenumber.compact",
+                () -> c.compactNumbers,
+                () -> {
+                    c.compactNumbers = !c.compactNumbers;
+                    DamageNumberTracker.clear();
+                });
+        var decimalsBtn =
+                new UiTheme.FlatButton(
+                        UiText.of("damagenumber.decimals.value", c.decimalPlaces),
+                        () -> {
+                            c.decimalPlaces = (c.decimalPlaces + 1) % 3;
+                            DamageNumberTracker.clear();
+                            ctx.refresh();
+                        });
+        rows.add("damagenumber.decimals", UiText.of("damagenumber.decimals"), List.of(decimalsBtn));
+        ctx.note("damagenumber.compact.hint");
+
+        rows.heading("damagenumber.group.merge");
+        ctx.toggle(
+                "damagenumber.merge",
+                () -> c.mergeDamage,
+                () -> {
+                    c.mergeDamage = !c.mergeDamage;
+                    DamageNumberTracker.clear();
+                    ctx.refresh();
+                });
+        var timeoutSlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_TIMEOUT_SECONDS,
+                        DamageNumberConfig.MAX_TIMEOUT_SECONDS,
+                        () -> c.mergeTimeoutSeconds,
+                        v -> c.mergeTimeoutSeconds = Math.round(v * 10.0) / 10.0,
+                        v -> String.format(java.util.Locale.ROOT, "%.1f s", v));
+        timeoutSlider.keyboardStep = 0.1;
+        rows.add("damagenumber.timeout", UiText.of("damagenumber.timeout"), List.of(timeoutSlider));
+        var ySlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_Y_OFFSET,
+                        DamageNumberConfig.MAX_Y_OFFSET,
+                        () -> c.yOffset,
+                        v -> c.yOffset = Math.round(v * 20.0) / 20.0,
+                        v -> String.format(java.util.Locale.ROOT, "%.2f", v));
+        ySlider.keyboardStep = 0.05;
+        rows.add("damagenumber.y_offset", UiText.of("damagenumber.y_offset"), List.of(ySlider));
+        var sideSlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_SIDE_OFFSET,
+                        DamageNumberConfig.MAX_SIDE_OFFSET,
+                        () -> c.sideOffset,
+                        v -> c.sideOffset = Math.round(v * 20.0) / 20.0,
+                        v -> String.format(java.util.Locale.ROOT, "%.2f", v));
+        sideSlider.keyboardStep = 0.05;
+        rows.add(
+                "damagenumber.side_offset",
+                UiText.of("damagenumber.side_offset"),
+                List.of(sideSlider));
+        var hideBgToggle =
+                ctx.toggle(
+                        "damagenumber.hide_bg",
+                        () -> c.hideNametagBackground,
+                        () -> {
+                            c.hideNametagBackground = !c.hideNametagBackground;
+                            ctx.refresh();
+                        });
+        hideBgToggle.active = !c.isTextureActive();
+        var bgOpacitySlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_BG_OPACITY,
+                        DamageNumberConfig.MAX_BG_OPACITY,
+                        () -> c.nametagBackgroundOpacity,
+                        v -> c.nametagBackgroundOpacity = Math.round(v * 100.0) / 100.0,
+                        v -> Math.round(v * 100) + "%");
+        bgOpacitySlider.active = !c.isTextureActive() && !c.hideNametagBackground;
+        rows.add(
+                "damagenumber.bg_opacity",
+                UiText.of("damagenumber.bg_opacity"),
+                List.of(bgOpacitySlider));
+        ctx.note("damagenumber.merge.hint");
+
+        rows.heading("damagenumber.group.texture");
+        var textureToggle =
+                ctx.toggle(
+                        "damagenumber.texture",
+                        () -> c.mergeDamage && c.useTexture,
+                        () -> {
+                            if (!c.mergeDamage) return;
+                            c.useTexture = !c.useTexture;
+                            ctx.refresh();
+                        });
+        textureToggle.active = c.mergeDamage;
+        if (!c.mergeDamage) {
+            textureToggle.setTooltip(
+                    net.minecraft.client.gui.components.Tooltip.create(
+                            UiText.of("damagenumber.texture.requires_merge")));
+            ctx.warning("damagenumber.texture.requires_merge");
+        }
+        var styleBtn =
+                new UiTheme.FlatButton(
+                        UiText.of(c.textureStyle.langKey()),
+                        () -> {
+                            c.textureStyle = c.textureStyle.next();
+                            ctx.refresh();
+                        });
+        styleBtn.active = c.mergeDamage && c.useTexture;
+        rows.add(
+                "damagenumber.texture_style",
+                UiText.of("damagenumber.texture_style"),
+                List.of(styleBtn));
+        var spacingSlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_LETTER_SPACING,
+                        DamageNumberConfig.MAX_LETTER_SPACING,
+                        () -> c.letterSpacing,
+                        v -> c.letterSpacing = Math.round(v * 20.0) / 20.0,
+                        v -> Math.round(v * 100) + "%");
+        spacingSlider.keyboardStep = 0.05;
+        spacingSlider.active = c.mergeDamage && c.useTexture;
+        rows.add(
+                "damagenumber.letter_spacing",
+                UiText.of("damagenumber.letter_spacing"),
+                List.of(spacingSlider));
+
+        rows.heading("damagenumber.group.appearance");
+        var scaleSlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_SCALE,
+                        DamageNumberConfig.MAX_SCALE,
+                        () -> c.scale,
+                        v -> c.scale = Math.round(v * 20.0) / 20.0,
+                        v -> Math.round(v * 100) + "%");
+        scaleSlider.keyboardStep = 0.05;
+        rows.add("damagenumber.scale", UiText.of("damagenumber.scale"), List.of(scaleSlider));
+        ctx.percentSetting(
+                "damagenumber.opacity",
+                DamageNumberConfig.MIN_OPACITY,
+                DamageNumberConfig.MAX_OPACITY,
+                () -> c.opacity,
+                v -> c.opacity = v);
+        ctx.toggle(
+                "damagenumber.see_through",
+                () -> c.seeThrough,
+                () -> c.seeThrough = !c.seeThrough);
+        ctx.toggle(
+                "damagenumber.punch",
+                () -> c.punchAnimation,
+                () -> {
+                    c.punchAnimation = !c.punchAnimation;
+                    ctx.refresh();
+                });
+        var bounceSlider =
+                ctx.slider(
+                        DamageNumberConfig.MIN_BOUNCE_STRENGTH,
+                        DamageNumberConfig.MAX_BOUNCE_STRENGTH,
+                        () -> c.bounceStrength,
+                        v -> c.bounceStrength = Math.round(v * 20.0) / 20.0,
+                        v -> Math.round(v * 100) + "%");
+        bounceSlider.keyboardStep = 0.05;
+        bounceSlider.active = c.punchAnimation;
+        rows.add(
+                "damagenumber.bounce_strength",
+                UiText.of("damagenumber.bounce_strength"),
+                List.of(bounceSlider));
     }
 
     static void motionBlur(LusSectionContext ctx) {

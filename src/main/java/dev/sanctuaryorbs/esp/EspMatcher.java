@@ -1,11 +1,16 @@
 package dev.sanctuaryorbs.esp;
 
+import dev.sanctuaryorbs.core.BuildEdition;
 import java.util.List;
 import java.util.function.Predicate;
 
 /** Compiles once after edits. Earlier rules win if several rules match one entity. */
 public final class EspMatcher {
-    public record Style(int color, float width, boolean tracer) {}
+    public record Style(int color, float width, boolean tracer, boolean throughWalls) {
+        public Style(int color, float width, boolean tracer) {
+            this(color, width, tracer, false);
+        }
+    }
 
     private record Compiled(
             Predicate<EspCondition.Subject> condition,
@@ -67,7 +72,11 @@ public final class EspMatcher {
                             }
                             return new Compiled(
                                     predicate,
-                                    new Style(r.argb(), r.width, r.tracer),
+                                    new Style(
+                                            r.argb(),
+                                            r.width,
+                                            r.tracer,
+                                            !BuildEdition.espDepth(!r.throughWalls)),
                                     r.name,
                                     r,
                                     max);

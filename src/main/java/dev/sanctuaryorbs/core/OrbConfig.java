@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import dev.sanctuaryorbs.adventure.AdventureConfig;
+import dev.sanctuaryorbs.damage.DamageNumberConfig;
 import dev.sanctuaryorbs.hud.numeric.NumericConfig;
 import dev.sanctuaryorbs.esp.EspConfig;
 import dev.sanctuaryorbs.hud.HudPlacementConfig;
@@ -18,11 +19,14 @@ import dev.sanctuaryorbs.hud.ScoreboardConfig;
 import dev.sanctuaryorbs.input.BetterInputConfig;
 import dev.sanctuaryorbs.mining.GlaciteVeinConfig;
 import dev.sanctuaryorbs.mining.PickaxeAbilityConfig;
+import dev.sanctuaryorbs.safari.SafariConfig;
+import dev.sanctuaryorbs.slayer.BlazeDaggerConfig;
 import dev.sanctuaryorbs.slayer.WolfSlayerConfig;
 import dev.sanctuaryorbs.storage.InventorySearchConfig;
 import dev.sanctuaryorbs.storage.StorageConfig;
 import dev.sanctuaryorbs.ui.ClickGuiConfig;
 import dev.sanctuaryorbs.ui.MotionBlurConfig;
+import dev.sanctuaryorbs.ui.NametagTweaksConfig;
 import dev.sanctuaryorbs.ui.ScreenTweaksConfig;
 import dev.sanctuaryorbs.ui.UiLanguage;
 // #if CHEAT
@@ -77,7 +81,9 @@ public final class OrbConfig {
     // #endif
     public AdventureConfig.Corpses corpses = new AdventureConfig.Corpses();
     public AdventureConfig.Hoppity hoppity = new AdventureConfig.Hoppity();
+    public SafariConfig safari = new SafariConfig();
     public WolfSlayerConfig wolfSlayer = new WolfSlayerConfig();
+    public BlazeDaggerConfig blazeDagger = new BlazeDaggerConfig();
     public ScreenTweaksConfig screens = new ScreenTweaksConfig();
     public BetterInputConfig betterInput = new BetterInputConfig();
     // #if CHEAT
@@ -87,6 +93,8 @@ public final class OrbConfig {
     public ClickGuiConfig clickGui = new ClickGuiConfig();
     public NotificationConfig notifications = new NotificationConfig();
     public ScoreboardConfig scoreboard = new ScoreboardConfig();
+    public NametagTweaksConfig nametagTweaks = new NametagTweaksConfig();
+    public DamageNumberConfig damageNumber = new DamageNumberConfig();
     public MotionBlurConfig motionBlur = new MotionBlurConfig();
     public HudTextSettings hudText = new HudTextSettings();
     public StorageConfig storage = new StorageConfig();
@@ -167,8 +175,12 @@ public final class OrbConfig {
         corpses.normalize();
         if (hoppity == null) hoppity = new AdventureConfig.Hoppity();
         hoppity.normalize();
+        if (safari == null) safari = new SafariConfig();
+        safari.normalize();
         if (wolfSlayer == null) wolfSlayer = new WolfSlayerConfig();
         wolfSlayer.normalize();
+        if (blazeDagger == null) blazeDagger = new BlazeDaggerConfig();
+        blazeDagger.normalize();
         if (screens == null) screens = new ScreenTweaksConfig();
         screens.normalize();
         if (betterInput == null) betterInput = new BetterInputConfig();
@@ -185,6 +197,10 @@ public final class OrbConfig {
         notifications.normalize();
         if (scoreboard == null) scoreboard = new ScoreboardConfig();
         scoreboard.normalize();
+        if (nametagTweaks == null) nametagTweaks = new NametagTweaksConfig();
+        nametagTweaks.normalize();
+        if (damageNumber == null) damageNumber = new DamageNumberConfig();
+        damageNumber.normalize();
         if (motionBlur == null) motionBlur = new MotionBlurConfig();
         motionBlur.normalize();
         if (hudText == null) hudText = new HudTextSettings();
